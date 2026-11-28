@@ -125,10 +125,6 @@ jobs:
       - name: Install WiX Toolset (x64)
         run: choco install wixtoolset --no-progress -y
 
-      - name: Install light.exe shim (skip ICE validation)
-        shell: pwsh
-        run: ./.github/scripts/wix-light-shim.ps1
-
       - name: Verify Java and WiX architecture
         shell: pwsh
         run: |
