@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import tech.arnav.twofac.companion.CompanionSyncCoordinator
 import tech.arnav.twofac.lib.TwoFacLib
 import tech.arnav.twofac.lib.importer.BulkImportResult
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import twofac.composeapp.generated.resources.Res
 import twofac.composeapp.generated.resources.add_account_migration_failed
@@ -163,6 +164,16 @@ class AccountsViewModel(
 
     private var bulkImportJob: Job? = null
 
+    /** Error reporting must never depend on resource loading succeeding (onComplete must always fire). */
+    private suspend fun messageOrFallback(resource: StringResource, fallback: String): String =
+        try {
+            getString(resource)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            fallback
+        }
+
     fun importAccounts(
         uris: List<String>,
         passkey: String?,
@@ -189,14 +200,14 @@ class AccountsViewModel(
                     throw e
                 } catch (failure: Throwable) {
                     if (failure is Error) throw failure
-                    _error.value = getString(Res.string.add_account_migration_refresh_failed)
+                    _error.value = messageOrFallback(Res.string.add_account_migration_refresh_failed, "Imported, but the account list could not be refreshed")
                 }
                 onComplete(result)
             } catch (e: CancellationException) {
                 throw e
             } catch (failure: Throwable) {
                 if (failure is Error) throw failure
-                _error.value = getString(Res.string.add_account_migration_failed)
+                _error.value = messageOrFallback(Res.string.add_account_migration_failed, "Unable to import accounts")
                 onComplete(null)
             } finally {
                 _isLoading.value = false
