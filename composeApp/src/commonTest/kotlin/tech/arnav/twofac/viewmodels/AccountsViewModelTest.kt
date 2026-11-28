@@ -1,7 +1,11 @@
 package tech.arnav.twofac.viewmodels
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import androidx.lifecycle.ViewModelStore
 import tech.arnav.twofac.companion.CompanionSyncCoordinator
 import tech.arnav.twofac.lib.importer.BulkImportResult
@@ -47,6 +51,9 @@ class AccountsViewModelTest {
 
     @Test
     fun `bulk import without passkey rejects locked vault`() = runTest {
+        // On Kotlin/Native runTest blocks the main thread, so a real Dispatchers.Main
+        // (used by viewModelScope) cannot resume after a thread hop such as resource loading.
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         val lib = TwoFacLib.initialise(MemoryStorage())
         val viewModel = AccountsViewModel(lib)
         val store = ViewModelStore().apply { put("test", viewModel) }
@@ -58,7 +65,10 @@ class AccountsViewModelTest {
             val error = assertNotNull(viewModel.error.value)
             assertTrue(error.isNotBlank())
             assertTrue(!error.contains("secret payload"))
-        } finally { store.clear() }
+        } finally {
+            store.clear()
+            Dispatchers.resetMain()
+        }
     }
 
     @Test
