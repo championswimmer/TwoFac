@@ -55,7 +55,9 @@ jobs:
       - name: Shim log
         if: always()
         shell: pwsh
-        run: Get-Content "$env:TEMP\light-shim.log"
+        run: |
+          Get-ChildItem C:\Users,C:\Windows\Temp -Recurse -Filter light-shim.log -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName; Get-Content $_.FullName }
+          Get-ChildItem "C:\Program Files (x86)\WiX Toolset v3.14\bin\light*"
 
       - name: Upload release build logs (Windows) on failure
         if: ${{ failure() }}
