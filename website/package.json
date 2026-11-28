@@ -12,24 +12,24 @@
     "validate:ssg": "node scripts/validate-ssg-output.js"
   },
   "dependencies": {
-    "@fortawesome/fontawesome-free": "^7.2.0",
-    "@tailwindcss/typography": "^0.5.19",
-    "@tailwindcss/vite": "^4.2.2",
-    "@unhead/vue": "^2.1.15",
-    "mermaid": "^11.13.0",
-    "tailwindcss": "^4.2.2",
-    "vue": "^3.5.30",
-    "vue-router": "^5.1.0"
+    "@fortawesome/fontawesome-free": "^7.3.1",
+    "@tailwindcss/typography": "^0.5.20",
+    "@tailwindcss/vite": "^4.3.5",
+    "@unhead/vue": "^3.5.3",
+    "mermaid": "^12.4.0",
+    "tailwindcss": "^4.3.5",
+    "vue": "^3.5.46",
+    "vue-router": "^5.5.3"
   },
   "devDependencies": {
-    "@types/node": "^25.9.1",
-    "@vitejs/plugin-vue": "^6.0.5",
+    "@types/node": "^26.6.11",
+    "@vitejs/plugin-vue": "^6.0.11",
     "@vue/tsconfig": "^0.9.0",
     "gray-matter": "^4.0.3",
-    "marked": "^18.0.4",
-    "typescript": "^6.0.3",
-    "vite": "^8.0.1",
+    "marked": "^18.3.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.0",
     "vite-ssg": "^28.3.0",
-    "vue-tsc": "^3.2.5"
+    "vue-tsc": "^3.3.14"
   }
 }
