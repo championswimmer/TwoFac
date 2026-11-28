@@ -130,6 +130,13 @@ jobs:
       - name: Install WiX Toolset (x64)
         run: choco install wixtoolset --no-progress -y
 
+      # light.exe ICE validation fails (exit 216) when the Windows Installer service is stopped
+      - name: Start Windows Installer service
+        shell: pwsh
+        run: |
+          Start-Service msiserver
+          Get-Service msiserver
+
       - name: Verify Java and WiX architecture
         shell: pwsh
         run: |
