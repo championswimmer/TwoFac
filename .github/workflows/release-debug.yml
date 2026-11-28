@@ -16,7 +16,7 @@ jobs:
         run: |
           Get-Service msiserver | Format-List
           Get-ChildItem "C:\Program Files (x86)\WiX Toolset*\bin\light.exe"
-          $env:PATH -split ';' | Select-String -i wix
+          Start-Service msiserver; Get-Service msiserver
       - run: .\gradlew.bat :composeApp:packageMsi --info
       - uses: actions/upload-artifact@v4
         if: always()
