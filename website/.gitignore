@@ -25,6 +25,7 @@ dist-ssr
 
 # Generated at build time
 src/data/blogs.json
+src/data/store-links.json
 public/images/blogs/
 
 # Logo assets copied at build time from canonical sources (logo/, docs/)

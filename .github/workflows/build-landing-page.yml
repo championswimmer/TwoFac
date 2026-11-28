@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'website/**'
+      - 'store-links.yml'
       - '.github/workflows/build-landing-page.yml'
   workflow_dispatch:
 
