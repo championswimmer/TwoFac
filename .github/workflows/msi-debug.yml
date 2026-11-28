@@ -2,6 +2,7 @@ name: MSI Debug
 on:
   push:
     branches: [fix-msi2]
+    tags: ['debug-msi-*']
 jobs:
   win:
     name: "Build Windows Desktop and CLI"
@@ -56,8 +57,7 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          Get-ChildItem C:\Users,C:\Windows\Temp -Recurse -Filter light-shim.log -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName; Get-Content $_.FullName }
-          Get-ChildItem "C:\Program Files (x86)\WiX Toolset v3.14\bin\light*"
+          Get-Content "$env:RUNNER_TEMP\light-shim.log"
 
       - name: Upload release build logs (Windows) on failure
         if: ${{ failure() }}
