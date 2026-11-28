@@ -12,6 +12,8 @@
     "validate:ssg": "node scripts/validate-ssg-output.js"
   },
   "dependencies": {
+    "@fontsource/dm-mono": "^5.3.0",
+    "@fontsource/epilogue": "^5.3.0",
     "@fortawesome/fontawesome-free": "^7.3.1",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.5",
