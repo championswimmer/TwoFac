@@ -138,3 +138,7 @@ kotlin {
     }
 
 }
+
+// Kotlin 2.4.20+ emits `import.meta` which Karma/webpack cannot load (KT-87116).
+// Wasm tests still run on Node via wasmJsNodeTest; re-enable once the Kotlin fix lands.
+tasks.matching { it.name == "wasmJsBrowserTest" }.configureEach { enabled = false }

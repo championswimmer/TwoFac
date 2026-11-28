@@ -18,6 +18,7 @@ kotlinAndroid = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 
 agp = "9.5.3"
 android-compileSdk = "37"
+android-compileSdkMinor = "2"
 android-minSdk = "30"
 android-targetSdk = "36"
 androidx-activity = "1.13.0"

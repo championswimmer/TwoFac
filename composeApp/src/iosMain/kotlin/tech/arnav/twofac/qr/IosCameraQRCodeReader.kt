@@ -63,7 +63,6 @@ class IosCameraQRCodeReader : ComposableCameraQRCodeReader {
                     QRCodeReadResult.DecodeFailure(
                         result.exception.message ?: "Failed to scan QR code",
                     )
-                BarcodeResult.OnCanceled -> QRCodeReadResult.Canceled
             }
 
             scan.complete(mappedResult)

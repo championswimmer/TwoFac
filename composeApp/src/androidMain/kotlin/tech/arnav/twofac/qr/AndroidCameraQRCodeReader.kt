@@ -147,8 +147,6 @@ class AndroidCameraQRCodeReader : ComposableCameraQRCodeReader {
                         ),
                     )
 
-                BarcodeResult.OnCanceled ->
-                    finishScan(activeScan, QRCodeReadResult.Canceled)
             }
         }
     }
