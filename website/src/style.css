@@ -29,8 +29,8 @@
   --color-secondary-950: #171e1e;
 
   /* Font families */
-  --font-sans: "Inter", system-ui, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Code", "Fira Code", Consolas, monospace;
+  --font-sans: "Epilogue", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "Cascadia Code", "Fira Code", Consolas, monospace;
 
   /* Custom spacing / sizes */
   --spacing-18: 4.5rem;

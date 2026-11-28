@@ -39,8 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import tech.arnav.twofac.theme.TwoFacFonts
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -196,7 +196,7 @@ fun OTPCard(
                             text = formatOTPCode(targetCode),
                             style = MaterialTheme.typography.headlineLarge.copy(
                                 fontWeight = FontWeight.Bold,
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = TwoFacFonts.monoFamily,
                                 fontSize = 32.sp,
                                 letterSpacing = 2.sp
                             ),
@@ -220,13 +220,13 @@ fun OTPCard(
                                         Text(
                                             text = "NEXT",
                                             style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Black,
+                                            fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.outline.copy(alpha = 0.8f)
                                         )
                                         Text(
                                             text = formatOTPCode(it),
                                             style = MaterialTheme.typography.titleMedium,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = TwoFacFonts.monoFamily,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.outline
                                         )
@@ -245,8 +245,8 @@ fun OTPCard(
                     Text(
                         text = timeRemaining.toString(),
                         style = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            fontFamily = FontFamily.Monospace
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = TwoFacFonts.monoFamily
                         ),
                         color = progressColor
                     )
