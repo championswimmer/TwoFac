@@ -1,16 +1,16 @@
 ---
 name: Common Secure-Unlock Genericity Plan
-status: Proposed
+status: Completed
 progress:
   - "[x] Inspect common/session contracts and call-sites"
   - "[x] Compare wasmJs vs Android/iOS readiness semantics"
   - "[x] Assess scope to remove web-specific coupling from commonMain"
   - "[x] Propose generic contract directions"
-  - "[ ] Phase 1 - Add generic secure-readiness contract in commonMain"
-  - "[ ] Phase 2 - Implement readiness in wasmJs/androidMain/iosMain session managers"
-  - "[ ] Phase 3 - Commonify ViewModel and screen APIs (remove WebAuthn naming)"
-  - "[ ] Phase 4 - Unify Settings enrollment flow around SecureSessionManager"
-  - "[ ] Phase 5 - Update tests and verify with composeApp checks"
+  - "[x] Phase 1 - Add generic secure-readiness contract in commonMain"
+  - "[x] Phase 2 - Implement readiness in wasmJs/androidMain/iosMain session managers"
+  - "[x] Phase 3 - Commonify ViewModel and screen APIs (remove WebAuthn naming)"
+  - "[x] Phase 4 - Unify Settings enrollment flow around SecureSessionManager"
+  - "[x] Phase 5 - Update tests and verify with composeApp checks"
 ---
 
 # Common Secure-Unlock Genericity Research

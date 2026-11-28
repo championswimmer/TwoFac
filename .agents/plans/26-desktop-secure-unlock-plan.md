@@ -5,7 +5,7 @@ progress:
   - "[x] Phase 0 - Research platform APIs, constraints, and candidate libraries"
   - "[x] Phase 0.5 - Validate research assumptions with independent verification"
   - "[ ] Phase 1 - Finalize desktop secure-unlock product contract and UX copy"
-  - "[ ] Phase 2 - Build macOS native helper + biometric backend"
+  - "[x] Phase 2 - Build macOS native helper + biometric backend"
   - "[ ] Phase 3 - Build Windows secure-storage backend and Hello consent/helper spike"
   - "[ ] Phase 4 - Build Linux Secret Service backend and polkit auth gate"
   - "[ ] Phase 5 - Wire desktop DI, settings, and unlock flows"

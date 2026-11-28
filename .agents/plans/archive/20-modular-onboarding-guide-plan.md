@@ -1,14 +1,14 @@
 ---
 name: Modular Onboarding Guide
-status: Planned
+status: Completed
 progress:
-  - "[ ] Phase 0 - Lock onboarding shape, first-run triggers, and required-vs-optional step policy"
-  - "[ ] Phase 1 - Add common onboarding domain models, registry, and progress persistence"
-  - "[ ] Phase 2 - Add onboarding UI route, screen, and reusable step components"
-  - "[ ] Phase 3 - Add common onboarding steps for first account, manage accounts, and import/export guidance"
-  - "[ ] Phase 4 - Add platform-specific contributors for secure unlock and other capability-gated steps"
-  - "[ ] Phase 5 - Wire contextual entry points and completion updates across Home, Add Account, and Settings"
-  - "[ ] Phase 6 - Add tests and validate Android, iOS, Desktop, and Web assembly"
+  - "[x] Phase 0 - Lock onboarding shape, first-run triggers, and required-vs-optional step policy"
+  - "[x] Phase 1 - Add common onboarding domain models, registry, and progress persistence"
+  - "[x] Phase 2 - Add onboarding UI route, screen, and reusable step components"
+  - "[x] Phase 3 - Add common onboarding steps for first account, manage accounts, and import/export guidance"
+  - "[x] Phase 4 - Add platform-specific contributors for secure unlock and other capability-gated steps"
+  - "[x] Phase 5 - Wire contextual entry points and completion updates across Home, Add Account, and Settings"
+  - "[x] Phase 6 - Add tests and validate Android, iOS, Desktop, and Web assembly"
 ---
 
 # Modular Onboarding Guide
