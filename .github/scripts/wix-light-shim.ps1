@@ -10,8 +10,13 @@ class Shim {
     var sb = new StringBuilder("-sval");
     foreach (var s in a) sb.Append(" \"").Append(s.Replace("\"", "\\\"")).Append("\"");
     var dir = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
-    var p = Process.Start(new ProcessStartInfo(Path.Combine(dir, "light-real.exe"), sb.ToString()) { UseShellExecute = false });
-    p.WaitForExit(); return p.ExitCode;
+    var psi = new ProcessStartInfo(Path.Combine(dir, "light-real.exe"), sb.ToString()) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+    var p = Process.Start(psi);
+    string o = p.StandardOutput.ReadToEnd(), e = p.StandardError.ReadToEnd();
+    p.WaitForExit();
+    File.AppendAllText(Path.Combine(Path.GetTempPath(), "light-shim.log"), "ARGS: " + sb + "\nEXIT: " + p.ExitCode + "\n" + o + e + "\n");
+    Console.Out.Write(o); Console.Error.Write(e);
+    return p.ExitCode;
   }
 }
 '@
