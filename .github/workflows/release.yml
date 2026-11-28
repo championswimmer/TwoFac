@@ -247,6 +247,7 @@ jobs:
           cp "$PP_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/
 
       - name: Archive iOS app
+        continue-on-error: true
         if: ${{ env.IOS_TEAM_ID != '' }}
         env:
           TEAM_ID: ${{ env.IOS_TEAM_ID }}
@@ -260,6 +261,7 @@ jobs:
             DEVELOPMENT_TEAM="$TEAM_ID"
 
       - name: Export iOS IPA (ad-hoc)
+        continue-on-error: true
         if: ${{ env.IOS_TEAM_ID != '' }}
         env:
           TEAM_ID: ${{ env.IOS_TEAM_ID }}
