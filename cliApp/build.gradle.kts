@@ -21,7 +21,7 @@ kotlin {
                 entryPoint = "tech.arnav.twofac.cli.main"
                 if (target.name == "linuxX64") {
                     disableNativeCache(
-                        version = org.jetbrains.kotlin.gradle.plugin.mpp.DisableCacheInKotlinVersion.`2_3_21`,
+                        version = org.jetbrains.kotlin.gradle.plugin.mpp.DisableCacheInKotlinVersion.`2_4_21`,
                         reason = "Clikt has duplicate symbol",
                         issueUrl = URI("https://github.com/ajalt/clikt/issues/598"),
                     )
