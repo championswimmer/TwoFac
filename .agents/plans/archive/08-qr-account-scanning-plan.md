@@ -1,14 +1,14 @@
 ---
 name: QR Account Scanning (Camera + Clipboard)
-status: In Progress
+status: Completed
 progress:
   - "[x] Phase 0 - Lock QR stack and DI contract shape"
   - "[x] Phase 1 - Add common QR reader contracts and result model"
   - "[x] Phase 2 - Implement Android+iOS camera QR readers with permission flows"
   - "[x] Phase 3 - Implement Desktop+Web clipboard image QR readers"
   - "[x] Phase 4 - Wire Add Account UX for scan/paste/manual entry"
-  - "[ ] Phase 5 - Register per-platform DI modules and host configuration"
-  - "[ ] Phase 6 - Add tests and run cross-target validation"
+  - "[x] Phase 5 - Register per-platform DI modules and host configuration"
+  - "[x] Phase 6 - Add tests and run cross-target validation"
 ---
 
 # QR Account Scanning (Camera + Clipboard)
