@@ -415,7 +415,18 @@ tasks.matching { it.name == "prepareAppResources" }
 // keychain-access-groups entitlement at runtime.
 // This is separate from the distribution signing path (Developer ID Application),
 // which is used for DMG/notarization releases.
-val macSigningIdentity = "Apple Development: Arnav Gupta (NR7UC33DNY)"
+val localMacSigningIdentity = "Apple Development: Arnav Gupta (NR7UC33DNY)"
+// Use the local Apple Development cert when it exists in the keychain; otherwise
+// (e.g. CI runners) fall back to an ad-hoc signature ("-") so packaging still works.
+val macSigningIdentity: Provider<String> = providers.environmentVariable("MAC_SIGNING_IDENTITY")
+    .orElse(
+        providers.exec {
+            commandLine("security", "find-identity", "-v", "-p", "codesigning")
+            isIgnoreExitValue = true
+        }.standardOutput.asText.map { out ->
+            if (out.contains(localMacSigningIdentity)) localMacSigningIdentity else "-"
+        }
+    )
 val macAppBundlePath = layout.buildDirectory
     .dir("compose/binaries/main/app/TwoFac.app")
     .get().asFile.absolutePath
@@ -426,13 +437,15 @@ val signMacAppBundle by tasks.registering(Exec::class) {
     description = "Re-signs the .app bundle with the local Apple Development cert for Keychain access."
 
     val entitlementsPath = project.file("macos.entitlements").absolutePath
-    commandLine(
-        "codesign", "--force", "--deep", "--sign", macSigningIdentity,
+    val identity = macSigningIdentity.get()
+    val args = mutableListOf(
+        "codesign", "--force", "--deep", "--sign", identity,
         "--entitlements", entitlementsPath,
         "--options", "runtime",
-        "--timestamp",
-        macAppBundlePath,
     )
+    if (identity != "-") args += "--timestamp"
+    args += macAppBundlePath
+    commandLine(args)
 }
 
 // packageDmg packages whatever is in the distributable directory, so signing
