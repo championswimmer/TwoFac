@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import MainLayout from '../layouts/MainLayout.vue'
 import { useSEO } from '../composables/useSEO'
+import storeLinks from '../data/store-links.json'
 
 useSEO({
   title: 'Download',
@@ -29,7 +30,7 @@ const categories: { title: string; icon: string; cards: DownloadCard[] }[] = [
         icon: 'fa-brands fa-android',
         name: 'Android',
         description: 'Full-featured 2FA app with biometric lock and Wear OS companion.',
-        link: 'https://play.google.com/store/apps/details?id=tech.arnav.twofac.app',
+        link: storeLinks.android_play_store ?? '#',
         linkText: 'Google Play',
         external: true,
       },
@@ -37,7 +38,7 @@ const categories: { title: string; icon: string; cards: DownloadCard[] }[] = [
         icon: 'fa-brands fa-apple',
         name: 'iOS',
         description: 'Native iOS app with Face ID / Touch ID and watchOS companion.',
-        link: '#',
+        link: storeLinks.ios_app_store ?? '#',
         linkText: 'App Store',
         external: true,
       },
@@ -89,7 +90,7 @@ const categories: { title: string; icon: string; cards: DownloadCard[] }[] = [
         icon: 'fa-brands fa-chrome',
         name: 'Chrome Extension',
         description: 'Access your 2FA codes directly from the Chrome toolbar.',
-        link: '#',
+        link: storeLinks.chrome_web_store ?? '#',
         linkText: 'Chrome Web Store',
         external: true,
       },
@@ -97,7 +98,7 @@ const categories: { title: string; icon: string; cards: DownloadCard[] }[] = [
         icon: 'fa-brands fa-firefox-browser',
         name: 'Firefox Extension',
         description: 'Access your 2FA codes directly from the Firefox toolbar.',
-        link: '#',
+        link: storeLinks.firefox_addons ?? '#',
         linkText: 'Firefox Add-ons',
         external: true,
       },

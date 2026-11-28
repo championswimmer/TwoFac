@@ -1,0 +1,9 @@
+# Canonical store / distribution links for TwoFac.
+#
+# This is the SINGLE place where store URLs are defined. The website reads it
+# at build time (website/scripts/build-store-links.js). Leave a value empty
+# (null) until the app is published there; the website shows it as unavailable.
+android_play_store: https://play.google.com/store/apps/details?id=tech.arnav.twofac.app
+ios_app_store: null
+chrome_web_store: https://chromewebstore.google.com/detail/albmfcdjbemaakmaemedjdnlmbbggkbg
+firefox_addons: null

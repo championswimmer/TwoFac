@@ -4,8 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "prebuild": "node scripts/copy-assets.js && node scripts/build-blogs.js",
-    "predev": "node scripts/copy-assets.js && node scripts/build-blogs.js",
+    "prebuild": "node scripts/copy-assets.js && node scripts/build-store-links.js && node scripts/build-blogs.js",
+    "predev": "node scripts/copy-assets.js && node scripts/build-store-links.js && node scripts/build-blogs.js",
     "dev": "vite",
     "build": "vue-tsc -b && vite-ssg build && node scripts/finalize-static-output.js && node scripts/generate-sitemap.js",
     "preview": "vite preview",
@@ -30,6 +30,7 @@
     "typescript": "~6.0.3",
     "vite": "^8.4.0",
     "vite-ssg": "^28.3.0",
-    "vue-tsc": "^3.3.14"
+    "vue-tsc": "^3.3.14",
+    "yaml": "^2.9.1"
   }
 }
