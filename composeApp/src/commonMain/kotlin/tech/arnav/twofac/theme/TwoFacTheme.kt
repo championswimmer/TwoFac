@@ -36,6 +36,7 @@ object TwoFacTheme {
         CompositionLocalProvider(LocalTwoFacExtendedColors provides extendedColors) {
             MaterialTheme(
                 colorScheme = colorScheme,
+                typography = twoFacTypography(),
                 content = content,
             )
         }
