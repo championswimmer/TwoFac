@@ -1,6 +1,17 @@
 package tech.arnav.twofac.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -87,105 +98,145 @@ fun AccountDetailScreen(
             )
         }
     ) { paddingValues ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+                .padding(paddingValues),
+            contentAlignment = Alignment.TopCenter,
         ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 560.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
 
-            if (isLoading) {
-                Text(
-                    text = stringResource(Res.string.account_detail_loading),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                return@Column
-            }
-
-            if (account != null) {
-                Text(
-                    text = stringResource(Res.string.account_detail_account_label, account.accountLabel),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-
-                if (!isLibUnlocked) {
-                    OutlinedTextField(
-                        value = passkeyText,
-                        onValueChange = { passkeyText = it },
-                        label = { Text(stringResource(Res.string.label_passkey)) },
-                        placeholder = { Text(stringResource(Res.string.label_passkey_placeholder)) },
-                        modifier = Modifier.fillMaxWidth()
+                if (isLoading) {
+                    Text(
+                        text = stringResource(Res.string.account_detail_loading),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
                     )
+                    return@Column
                 }
 
-                AccountColorSelector(
-                    selectedColor = account.color,
-                    onColorSelected = { selectedColor ->
-                        viewModel.updateAccountColor(accountId, selectedColor)
-                    },
-                    enabled = isLibUnlocked && !isLoading,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                if (account != null) {
+                    Text(
+                        text = stringResource(Res.string.account_detail_account_label, account.accountLabel),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
 
-                Button(
-                    onClick = {
-                        coroutineScope.launch {
-                            currentOtp = viewModel.getFreshOtpForAccount(accountId)
+                    if (!isLibUnlocked) {
+                        OutlinedTextField(
+                            value = passkeyText,
+                            onValueChange = { passkeyText = it },
+                            label = { Text(stringResource(Res.string.label_passkey)) },
+                            placeholder = { Text(stringResource(Res.string.label_passkey_placeholder)) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                        AccountColorSelector(
+                            selectedColor = account.color,
+                            onColorSelected = { selectedColor ->
+                                viewModel.updateAccountColor(accountId, selectedColor)
+                            },
+                            enabled = isLibUnlocked && !isLoading,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                        )
+                    }
+
+                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Button(
+                                onClick = {
+                                    coroutineScope.launch {
+                                        currentOtp = viewModel.getFreshOtpForAccount(accountId)
+                                    }
+                                },
+                                enabled = isLibUnlocked,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(stringResource(Res.string.account_detail_generate_otp))
+                            }
+
+                            currentOtp?.let { otp ->
+                                Text(
+                                    text = stringResource(Res.string.account_detail_otp_display, otp.currentOTP),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    modifier = Modifier
+                                        .align(Alignment.CenterHorizontally)
+                                        .padding(vertical = 4.dp),
+                                )
+                            }
+
+                            FilledTonalButton(
+                                onClick = { onNavigateToExportQr(accountId) },
+                                enabled = isLibUnlocked,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.QrCode2,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(ButtonDefaults.IconSize),
+                                )
+                                Text(
+                                    text = stringResource(Res.string.account_detail_export_qr),
+                                    modifier = Modifier.padding(start = ButtonDefaults.IconSpacing),
+                                )
+                            }
                         }
-                    },
-                    enabled = isLibUnlocked
-                ) {
-                    Text(stringResource(Res.string.account_detail_generate_otp))
-                }
+                    }
 
-                currentOtp?.let { otp ->
+                    OutlinedButton(
+                        onClick = { showDeleteDialog = true },
+                        enabled = !isDeleteInProgress && !isLoading,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error,
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = null,
+                            modifier = Modifier.size(ButtonDefaults.IconSize),
+                        )
+                        Text(
+                            text = stringResource(Res.string.account_detail_delete),
+                            modifier = Modifier.padding(start = ButtonDefaults.IconSpacing),
+                        )
+                    }
+
+                    error?.let { errorMessage ->
+                        Text(
+                            text = stringResource(Res.string.error_prefix, errorMessage),
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(8.dp)
+                        )
+                    }
+                } else {
                     Text(
-                        text = stringResource(Res.string.account_detail_otp_display, otp.currentOTP),
-                        style = MaterialTheme.typography.headlineSmall
+                        text = stringResource(Res.string.account_detail_not_found),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
                     )
                 }
 
-                Button(
-                    onClick = { onNavigateToExportQr(accountId) },
-                    enabled = isLibUnlocked,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.QrCode2,
-                        contentDescription = null,
-                    )
-                    Text(
-                        text = stringResource(Res.string.account_detail_export_qr),
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
-                }
-
-                Button(
-                    onClick = { showDeleteDialog = true },
-                    enabled = !isDeleteInProgress && !isLoading,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    )
-                ) {
-                    Text(stringResource(Res.string.account_detail_delete))
-                }
-
-                error?.let { errorMessage ->
-                    Text(
-                        text = stringResource(Res.string.error_prefix, errorMessage),
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(8.dp)
-                    )
-                }
-            } else {
-                Text(
-                    text = stringResource(Res.string.account_detail_not_found),
-                    style = MaterialTheme.typography.bodyLarge
-                )
             }
-
         }
     }
 
