@@ -33,8 +33,9 @@ import twofac.composeapp.generated.resources.settings_quit_app
 @Composable
 actual fun PlatformSettingsContent(onQuit: (() -> Unit)?) {
     val settingsManager = koinInject<DesktopSettingsManager>()
-    val initialTrayEnabled = remember { settingsManager.isTrayIconEnabledSync() }
-    val isTrayIconEnabled by settingsManager.isTrayIconEnabledFlow.collectAsState(initial = initialTrayEnabled)
+    // Don't read the store with runBlocking here: composition runs on the UI thread, and the
+    // store's coroutines need that same thread, which deadlocks and freezes the Settings screen.
+    val isTrayIconEnabled by settingsManager.isTrayIconEnabledFlow.collectAsState(initial = false)
     val coroutineScope = rememberCoroutineScope()
 
     val osName = System.getProperty("os.name").lowercase()

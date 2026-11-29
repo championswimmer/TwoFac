@@ -6,7 +6,6 @@ import io.github.xxfast.kstore.file.storeOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.runBlocking
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -75,20 +74,20 @@ private fun ensureDesktopSettingsFileExists(filePath: Path) {
 class DesktopSettingsManager {
     private val store = DesktopSettingsStore.store
 
-    private fun currentSettings(): DesktopSettings {
+    // These must stay suspend (no runBlocking): callers may run on the UI thread, which the
+    // store's coroutines also need, so blocking it deadlocks the app.
+    private suspend fun currentSettings(): DesktopSettings {
         return try {
-            runBlocking { store?.get() } ?: DesktopSettings()
+            store?.get() ?: DesktopSettings()
         } catch (_: Exception) {
             DesktopSettings()
         }
     }
 
-    private fun updateSettings(update: (DesktopSettings) -> DesktopSettings) {
+    private suspend fun updateSettings(update: (DesktopSettings) -> DesktopSettings) {
         try {
             val current = currentSettings()
-            runBlocking {
-                store?.set(update(current))
-            }
+            store?.set(update(current))
         } catch (e: Exception) {
             println("Failed to save desktop settings: ${e.message}")
         }
@@ -97,8 +96,6 @@ class DesktopSettingsManager {
     suspend fun isTrayIconEnabled(): Boolean {
         return currentSettings().trayIconEnabled
     }
-
-    fun isTrayIconEnabledSync(): Boolean = currentSettings().trayIconEnabled
 
     val isTrayIconEnabledFlow: Flow<Boolean> = store?.updates?.map { (it ?: DesktopSettings()).trayIconEnabled }
         ?: flowOf(false)
