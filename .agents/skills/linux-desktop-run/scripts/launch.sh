@@ -13,6 +13,7 @@ sleep 2
 export DISPLAY=:98
 export XDG_DATA_HOME="$WORK/xdg"        # fresh settings/accounts; avoids tray hang + keeps real data safe
 export SKIKO_RENDER_API=SOFTWARE_COMPAT  # no GL context on Xvfb
+export DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent GSETTINGS_BACKEND=memory  # else Skiko theme lookup blocks the UI thread on D-Bus
 python3 -I "$SK/minwm.py" "$WORK/pylib" >"$WORK/wm.log" 2>&1 &
 cd "$REPO"
 exec ./gradlew :composeApp:run --console=plain >"$WORK/run.log" 2>&1

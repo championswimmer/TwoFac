@@ -47,6 +47,14 @@ Look at every screenshot: a fully black frame means a failed launch (see gotchas
 5. Fresh data dir -> first screen is the "Enter Passkey" dialog ("No account store found"): entering any
    passkey creates the store and lands on an empty Home. Bottom nav: Home / Accounts / Settings.
 
+6. **UI freezes ("Adding..." forever, countdown stuck)**: Skiko's native `getCurrentSystemTheme` blocks on D-Bus
+   in a headless session. launch.sh sets `DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent` and
+   `GSETTINGS_BACKEND=memory` so it fails fast. If it still hangs, `jstack <pid>` and read the `AWT-EventQueue-0` stack.
+7. Click coordinates are root coordinates = window crop + (48,48). Useful targets (790x570 window): bottom nav
+   Home/Accounts/Settings at (176|442|756, 590); Accounts "+" FAB (794,494); first account row (398,221).
+   Screenshots for docs live in `docs/screenshots/linux-NN-*.png` (same numbering as android-/ios-);
+   use a short workdir like `/tmp/twofac-linux` so the Settings screen's storage path is clean.
+
 ## Cleanup
 
 Kill the process group as in gotcha 4 (stops Xvfb, WM and the app); the workdir (default `build/linux-run`, gitignored
