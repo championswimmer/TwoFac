@@ -51,16 +51,16 @@ detect_arch() {
   esac
 }
 
-asset_name_for_platform() {
+asset_names_for_platform() {
   case "$1-$2" in
     macos-arm64)
-      printf '2fac-macos-arm64.tar.gz\n'
+      printf '%s\n' 'twofac-macos-cli-arm64.tar.gz' '2fac-macos-arm64.tar.gz'
       ;;
     macos-x64)
-      printf '2fac-macos-x64.tar.gz\n'
+      printf '%s\n' 'twofac-macos-cli-x64.tar.gz' '2fac-macos-x64.tar.gz'
       ;;
     linux-x64)
-      printf '2fac-linux-x64.tar.gz\n'
+      printf '%s\n' 'twofac-linux-cli-x64.tar.gz' '2fac-linux-x64.tar.gz'
       ;;
     linux-arm64)
       fail "Linux arm64 releases are not published yet. Use ${RELEASES_BASE_URL} for manual downloads."
@@ -150,6 +150,7 @@ cleanup() {
 main() {
   local os arch asset_name release_tag asset_url install_dir target_path target_tmp
   local archive_path extracted_dir extracted_binary staged_binary
+  local candidate
 
   require_command curl
   require_command tar
@@ -158,24 +159,31 @@ main() {
 
   os="$(detect_os)"
   arch="$(detect_arch)"
-  asset_name="$(asset_name_for_platform "${os}" "${arch}")"
   release_tag="$(resolve_release_tag)"
-  asset_url="${RELEASES_BASE_URL}/download/${release_tag}/${asset_name}"
   install_dir="$(choose_install_dir)"
 
   WORK_DIR="$(mktemp -d)"
   trap cleanup EXIT
 
-  archive_path="${WORK_DIR}/${asset_name}"
   extracted_dir="${WORK_DIR}/extract"
   staged_binary="${WORK_DIR}/2fac"
 
   log "Resolved ${release_tag} for ${os}/${arch}"
-  log "Downloading ${asset_name}"
+  asset_name=""
+  archive_path=""
+  asset_url=""
+  while IFS= read -r candidate; do
+    asset_url="${RELEASES_BASE_URL}/download/${release_tag}/${candidate}"
+    archive_path="${WORK_DIR}/${candidate}"
+    log "Downloading ${candidate}"
+    if curl -fsSL "${asset_url}" -o "${archive_path}"; then
+      asset_name="${candidate}"
+      break
+    fi
+  done < <(asset_names_for_platform "${os}" "${arch}")
 
-  if ! curl -fsSL "${asset_url}" -o "${archive_path}"; then
-    fail "Download failed for ${asset_url}. Visit ${RELEASES_BASE_URL}/tag/${release_tag} for manual downloads."
-  fi
+  [ -n "${asset_name}" ] ||
+    fail "No compatible CLI asset found for ${os}/${arch} in ${release_tag}. Visit ${RELEASES_BASE_URL}/tag/${release_tag} for manual downloads."
 
   case "${asset_name}" in
     *.tar.gz)

@@ -13,8 +13,8 @@ plugins {
 }
 
 // Centralized app versioning — all subprojects inherit from here
-extra["appVersionCode"] = 261101090 // eg: 2026 02(Feb) 01 00 3 (1.0.3)
-extra["appVersionName"] = "1.9.0"
+extra["appVersionCode"] = 261101091 // eg: 2026 02(Feb) 01 00 3 (1.0.3)
+extra["appVersionName"] = "1.9.1"
 
 subprojects {
     if (path !in setOf(":androidApp", ":watchApp")) {

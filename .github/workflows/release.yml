@@ -33,6 +33,9 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
 
+      - name: Verify Linux architecture
+        run: test "$(uname -m)" = x86_64
+
       - name: Prepare Android signing keystore
         run: |
           if [ -z "$ANDROID_SIGNING_KEYSTORE_BASE64" ] || [ -z "$ANDROID_SIGNING_KEY_ALIAS" ] || [ -z "$ANDROID_SIGNING_KEY_PASSWORD" ] || [ -z "$ANDROID_SIGNING_STORE_PASSWORD" ]; then
@@ -57,44 +60,51 @@ jobs:
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: android-apk
+          name: twofac-android-universal
           path: androidApp/build/outputs/apk/release/*.apk
+          if-no-files-found: error
 
       - name: Upload Watch APK
         uses: actions/upload-artifact@v4
         with:
-          name: watch-apk
+          name: twofac-wearos-universal
           path: watchApp/build/outputs/apk/release/*.apk
+          if-no-files-found: error
 
       - name: Upload Linux Desktop (Deb)
         uses: actions/upload-artifact@v4
         with:
-          name: linux-desktop-deb
+          name: twofac-linux-gui-x64
           path: composeApp/build/compose/binaries/main/deb/*.deb
+          if-no-files-found: error
 
       - name: Upload Web PWA Distribution
         uses: actions/upload-artifact@v4
         with:
-          name: web-pwa-distribution
+          name: twofac-web-pwa-universal
           path: composeApp/build/dist/wasmJs/productionExecutable/
+          if-no-files-found: error
 
       - name: Upload Chrome Extension
         uses: actions/upload-artifact@v4
         with:
-          name: chrome-extension
+          name: twofac-chrome-extension-universal
           path: composeApp/build/extension/dist/twofac-chrome-extension-*.zip
+          if-no-files-found: error
 
       - name: Upload Firefox Extension
         uses: actions/upload-artifact@v4
         with:
-          name: firefox-extension
+          name: twofac-firefox-extension-universal
           path: composeApp/build/extension/dist/twofac-firefox-extension-*.zip
+          if-no-files-found: error
 
       - name: Upload CLI (Linux x64)
         uses: actions/upload-artifact@v4
         with:
-          name: cli-linux-x64
+          name: twofac-linux-cli-x64
           path: cliApp/build/bin/linuxX64/releaseExecutable/2fac.kexe
+          if-no-files-found: error
 
       - name: Upload release build logs (Ubuntu) on failure
         if: ${{ failure() }}
@@ -130,6 +140,9 @@ jobs:
         run: |
           java -XshowSettings:properties -version
           where.exe light
+          if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne [System.Runtime.InteropServices.Architecture]::X64) {
+            throw "Expected an x64 runner"
+          }
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
@@ -140,8 +153,9 @@ jobs:
       - name: Upload CLI (Windows)
         uses: actions/upload-artifact@v4
         with:
-          name: cli-windows-x64
+          name: twofac-windows-cli-x64
           path: cliApp/build/bin/mingwX64/releaseExecutable/2fac.exe
+          if-no-files-found: error
 
       - name: Build Windows Desktop (MSI)
         run: .\gradlew.bat :composeApp:packageMsi
@@ -149,8 +163,9 @@ jobs:
       - name: Upload Windows Desktop (MSI)
         uses: actions/upload-artifact@v4
         with:
-          name: windows-desktop-msi
+          name: twofac-windows-gui-x64
           path: composeApp/build/compose/binaries/main/msi/*.msi
+          if-no-files-found: error
 
       - name: Upload release build logs (Windows) on failure
         if: ${{ failure() }}
@@ -185,14 +200,25 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
 
-      - name: Build CLI (macOS arm64)
-        run: ./gradlew :cliApp:linkReleaseExecutableMacosArm64
+      - name: Verify macOS architecture
+        run: test "$(uname -m)" = arm64
+
+      - name: Build CLI (macOS arm64 and x64)
+        run: ./gradlew :cliApp:linkReleaseExecutableMacosArm64 :cliApp:linkReleaseExecutableMacosX64
 
       - name: Upload CLI (macOS arm64)
         uses: actions/upload-artifact@v4
         with:
-          name: cli-macos-arm64
+          name: twofac-macos-cli-arm64
           path: cliApp/build/bin/macosArm64/releaseExecutable/2fac.kexe
+          if-no-files-found: error
+
+      - name: Upload CLI (macOS x64)
+        uses: actions/upload-artifact@v4
+        with:
+          name: twofac-macos-cli-x64
+          path: cliApp/build/bin/macosX64/releaseExecutable/2fac.kexe
+          if-no-files-found: error
 
       - name: Build macOS Desktop (DMG)
         run: ./gradlew :composeApp:packageDmg
@@ -200,8 +226,9 @@ jobs:
       - name: Upload macOS Desktop (DMG)
         uses: actions/upload-artifact@v4
         with:
-          name: macos-desktop-dmg
+          name: twofac-macos-gui-arm64
           path: composeApp/build/compose/binaries/main/dmg/*.dmg
+          if-no-files-found: error
 
 
       - name: Build iOS frameworks (arm64, simulator)
@@ -215,7 +242,7 @@ jobs:
             -framework composeApp/build/bin/iosSimulatorArm64/releaseFramework/TwoFacUIKit.framework \
             -output composeApp/build/XCFrameworks/release/TwoFacUIKit.xcframework
           cd composeApp/build/XCFrameworks/release
-          zip -r TwoFacUIKit.xcframework.zip TwoFacUIKit.xcframework
+          zip -r twofac-ios-arm64.xcframework.zip TwoFacUIKit.xcframework
 
       - name: Import signing certificate
         if: ${{ env.IOS_SIGNING_CERTIFICATE_P12_BASE64 != '' }}
@@ -284,14 +311,15 @@ jobs:
       - name: Upload iOS XCFramework
         uses: actions/upload-artifact@v4
         with:
-          name: ios-xcframework
-          path: composeApp/build/XCFrameworks/release/TwoFacUIKit.xcframework.zip
+          name: twofac-ios-arm64-xcframework
+          path: composeApp/build/XCFrameworks/release/twofac-ios-arm64.xcframework.zip
+          if-no-files-found: error
 
       - name: Upload iOS IPA
         if: ${{ env.IOS_TEAM_ID != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: ios-ipa
+          name: twofac-ios-arm64-ipa
           path: ${{ runner.temp }}/ipa/*.ipa
 
       - name: Upload release build logs (macOS) on failure
@@ -308,7 +336,6 @@ jobs:
   release:
     name: "Create GitHub Release"
     needs: [ build-ubuntu, build-windows, build-macos ]
-    if: always() && (needs.build-ubuntu.result == 'success' || needs.build-windows.result == 'success' || needs.build-macos.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -317,50 +344,100 @@ jobs:
 
       - name: Download all artifacts
         uses: actions/download-artifact@v4
-        continue-on-error: true
         with:
           path: artifacts/
 
-      - name: Zip Web PWA Distribution
-        continue-on-error: true
+      - name: Package canonical release assets
         run: |
-          cd artifacts/web-pwa-distribution
-          zip -r ../web-pwa-distribution.zip .
-          cd ../..
+          set -euo pipefail
+          mkdir -p release-assets
 
-      - name: Package *nix CLI binaries as tar.gz to preserve executable bit
-        continue-on-error: true
+          copy_one() {
+            local pattern="$1"
+            local destination="$2"
+            local matches=()
+            while IFS= read -r match; do
+              matches+=("$match")
+            done < <(compgen -G "$pattern")
+            if [ "${#matches[@]}" -ne 1 ]; then
+              echo "Expected exactly one file matching $pattern, found ${#matches[@]}"
+              exit 1
+            fi
+            cp "${matches[0]}" "$destination"
+          }
+
+          copy_one 'artifacts/twofac-android-universal/*.apk' 'release-assets/twofac-android-universal.apk'
+          copy_one 'artifacts/twofac-wearos-universal/*.apk' 'release-assets/twofac-wearos-universal.apk'
+          copy_one 'artifacts/twofac-linux-gui-x64/*.deb' 'release-assets/twofac-linux-gui-x64.deb'
+          copy_one 'artifacts/twofac-chrome-extension-universal/*.zip' 'release-assets/twofac-chrome-extension-universal.zip'
+          copy_one 'artifacts/twofac-firefox-extension-universal/*.zip' 'release-assets/twofac-firefox-extension-universal.zip'
+          copy_one 'artifacts/twofac-windows-gui-x64/*.msi' 'release-assets/twofac-windows-gui-x64.msi'
+          copy_one 'artifacts/twofac-macos-gui-arm64/*.dmg' 'release-assets/twofac-macos-gui-arm64.dmg'
+          copy_one 'artifacts/twofac-ios-arm64-xcframework/*.zip' 'release-assets/twofac-ios-arm64.xcframework.zip'
+          copy_one 'artifacts/twofac-windows-cli-x64/*.exe' 'release-assets/twofac-windows-cli-x64.exe'
+
+          chmod +x \
+            artifacts/twofac-linux-cli-x64/2fac.kexe \
+            artifacts/twofac-macos-cli-arm64/2fac.kexe \
+            artifacts/twofac-macos-cli-x64/2fac.kexe
+          (cd artifacts/twofac-web-pwa-universal && zip -qr ../../release-assets/twofac-web-pwa-universal.zip .)
+          tar -czf release-assets/twofac-linux-cli-x64.tar.gz -C artifacts/twofac-linux-cli-x64 2fac.kexe
+          tar -czf release-assets/twofac-macos-cli-arm64.tar.gz -C artifacts/twofac-macos-cli-arm64 2fac.kexe
+          tar -czf release-assets/twofac-macos-cli-x64.tar.gz -C artifacts/twofac-macos-cli-x64 2fac.kexe
+
+          if [ -d artifacts/twofac-ios-arm64-ipa ]; then
+            copy_one 'artifacts/twofac-ios-arm64-ipa/*.ipa' 'release-assets/twofac-ios-arm64.ipa'
+          fi
+
+      - name: Verify canonical release assets
         run: |
-          if [ -d "artifacts/cli-linux-x64" ]; then
-            tar -czf artifacts/2fac-linux-x64.tar.gz -C artifacts/cli-linux-x64 2fac.kexe
-          fi
-          if [ -d "artifacts/cli-macos-arm64" ]; then
-            tar -czf artifacts/2fac-macos-arm64.tar.gz -C artifacts/cli-macos-arm64 2fac.kexe
-          fi
-          if [ -d "artifacts/cli-macos-x64" ]; then
-            tar -czf artifacts/2fac-macos-x64.tar.gz -C artifacts/cli-macos-x64 2fac.kexe
-          fi
-          if [ -d "artifacts/cli-windows-x64" ]; then
-            mv artifacts/cli-windows-x64/2fac.exe artifacts/2fac-windows-x64.exe
-          fi
+          set -euo pipefail
+          required_assets=(
+            twofac-android-universal.apk
+            twofac-wearos-universal.apk
+            twofac-linux-gui-x64.deb
+            twofac-linux-cli-x64.tar.gz
+            twofac-windows-gui-x64.msi
+            twofac-windows-cli-x64.exe
+            twofac-macos-gui-arm64.dmg
+            twofac-macos-cli-arm64.tar.gz
+            twofac-macos-cli-x64.tar.gz
+            twofac-ios-arm64.xcframework.zip
+            twofac-web-pwa-universal.zip
+            twofac-chrome-extension-universal.zip
+            twofac-firefox-extension-universal.zip
+          )
+          for asset in "${required_assets[@]}"; do
+            test -s "release-assets/$asset" || {
+              echo "Missing or empty release asset: $asset"
+              exit 1
+            }
+          done
+          ls -lh release-assets
 
-      - name: Create GitHub Release
+      - name: Create GitHub Release with required assets
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
-          fail_on_unmatched_files: false
+          fail_on_unmatched_files: true
           files: |
-            artifacts/android-apk/*.apk
-            artifacts/watch-apk/*.apk
-            artifacts/linux-desktop-deb/*.deb
-            artifacts/web-pwa-distribution.zip
-            artifacts/chrome-extension/*.zip
-            artifacts/firefox-extension/*.zip
-            artifacts/2fac-linux-x64.tar.gz
-            artifacts/windows-desktop-msi/*.msi
-            artifacts/2fac-windows-x64.exe
-            artifacts/macos-desktop-dmg/*.dmg
-            artifacts/ios-xcframework/TwoFacUIKit.xcframework.zip
-            artifacts/ios-ipa/*.ipa
-            artifacts/2fac-macos-arm64.tar.gz
-            artifacts/2fac-macos-x64.tar.gz
+            release-assets/twofac-android-universal.apk
+            release-assets/twofac-wearos-universal.apk
+            release-assets/twofac-linux-gui-x64.deb
+            release-assets/twofac-linux-cli-x64.tar.gz
+            release-assets/twofac-windows-gui-x64.msi
+            release-assets/twofac-windows-cli-x64.exe
+            release-assets/twofac-macos-gui-arm64.dmg
+            release-assets/twofac-macos-cli-arm64.tar.gz
+            release-assets/twofac-macos-cli-x64.tar.gz
+            release-assets/twofac-ios-arm64.xcframework.zip
+            release-assets/twofac-web-pwa-universal.zip
+            release-assets/twofac-chrome-extension-universal.zip
+            release-assets/twofac-firefox-extension-universal.zip
+
+      - name: Upload optional iOS IPA
+        if: ${{ hashFiles('release-assets/twofac-ios-arm64.ipa') != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          fail_on_unmatched_files: true
+          files: release-assets/twofac-ios-arm64.ipa
