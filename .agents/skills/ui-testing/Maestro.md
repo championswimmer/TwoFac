@@ -34,6 +34,39 @@ Use a local emulator or a connected USB device.
 .maestro/scripts/run-android-local.sh --suite smoke --usb
 ```
 
+### Wear OS
+
+Use the latest Wear image available from the Android SDK. At present this is the
+Wear OS 5 (API 34) x86_64 image. Create and boot a large round AVD with:
+
+```bash
+sdkmanager \
+  'emulator' \
+  'system-images;android-34;android-wear;x86_64'
+avdmanager create avd \
+  --name Wear_OS_5_Large_Round \
+  --package 'system-images;android-34;android-wear;x86_64' \
+  --device wearos_large_round
+emulator -avd Wear_OS_5_Large_Round -no-audio -no-boot-anim
+```
+
+The debug watch app package is debuggable, so local documentation screenshots
+can be populated without adding a production launch hook. The capture helper
+clears the app, records its real empty state, writes three synthetic OTP accounts
+to the watch sync cache through `run-as`, and captures each pager screen:
+
+```bash
+ANDROID_SERIAL=emulator-5554 \
+  .agents/skills/ui-testing/scripts/capture-wearos-screenshots.sh
+```
+
+Set `SKIP_BUILD=1` to reuse an already-installed debug APK. Never use production
+credentials for screenshot data; the helper uses public test secrets from the
+repository's unit fixtures. Hardware-accelerated AVDs normally render within the
+five-second default wait. For a KVM-less host, set `CAPTURE_WAIT_SECONDS=90` so
+the TCG-rendered UI is fully visible before each capture, and
+`CAPTURE_SWIPE_WAIT_SECONDS=30` so pager gestures settle before the next image.
+
 ### iOS
 
 Use a local simulator or a connected USB device.

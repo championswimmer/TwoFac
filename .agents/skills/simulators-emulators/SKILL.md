@@ -26,6 +26,36 @@ It also supports clearing app data for a specific Android package or resetting a
 
 ## Android emulators
 
+### Wear OS
+
+Preferred local watch AVD: `Wear_OS_5_Large_Round` (Wear OS 5, API 34,
+`wearos_large_round`). It is the newest Wear-specific system image currently
+published by the Android SDK.
+
+```bash
+emulator -avd Wear_OS_5_Large_Round
+```
+
+Run the watch from the repository root with:
+
+```bash
+ANDROID_SERIAL=emulator-5554 ./gradlew :watchApp:installDebug
+adb -s emulator-5554 shell am start \
+  -n tech.arnav.twofac.app/tech.arnav.twofac.watch.presentation.MainActivity
+```
+
+For KVM-less Linux hosts, the emulator can be forced into slow software mode:
+
+```bash
+ANDROID_I_WANT_MY_TCG=yes emulator \
+  -avd Wear_OS_5_Large_Round \
+  -accel off \
+  -qemu -cpu max
+```
+
+Use hardware acceleration for normal development; TCG is intended only as a
+fallback for screenshot and smoke-test work.
+
 ### List and pick
 
 - List with script: `node .agents/skills/simulators-emulators/scripts/android-emulator-picker.mjs --list`
