@@ -272,6 +272,8 @@ dependencies {
 }
 
 val appVersionName = rootProject.extra["appVersionName"] as String
+@Suppress("UNCHECKED_CAST")
+val versionCodeForDeviceVariant = rootProject.extra["versionCodeForDeviceVariant"] as (String) -> Int
 val desktopPackageName = "TwoFac"
 val wasmInteropTypescriptDir = file("src/wasmJsMain/typescript")
 val wasmInteropGeneratedResourcesDir = layout.buildDirectory.dir("generated/wasmJs/resources")
@@ -392,6 +394,7 @@ compose.desktop {
             macOS {
                 iconFile.set(project.file("src/desktopMain/resources/icons/macos.icns"))
                 bundleID = "tech.arnav.twofac"
+                packageBuildVersion = versionCodeForDeviceVariant("macosDesktop").toString()
                 entitlementsFile.set(project.file("macos.entitlements"))
             }
         }

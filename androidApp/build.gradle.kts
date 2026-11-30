@@ -16,7 +16,9 @@ android {
         applicationId = "tech.arnav.twofac.app"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = rootProject.extra["appVersionCode"] as Int
+        @Suppress("UNCHECKED_CAST")
+        val versionCodeForDeviceVariant = rootProject.extra["versionCodeForDeviceVariant"] as (String) -> Int
+        versionCode = versionCodeForDeviceVariant("androidPhone")
         versionName = rootProject.extra["appVersionName"] as String
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

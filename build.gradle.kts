@@ -13,8 +13,50 @@ plugins {
 }
 
 // Centralized app versioning — all subprojects inherit from here
-extra["appVersionCode"] = 261101091 // eg: 2026 02(Feb) 01 00 3 (1.0.3)
-extra["appVersionName"] = "1.9.1"
+// Version code layout (9-10 digits, <= 2,100,000,000): MM mm pp bb dd
+//   MM = major (03..20), mm = minor (00..99), pp = patch (00..99),
+//   bb = build/respin (00..99), dd = device variant:
+//     10 = Android Phone, 11 = Wear OS
+//     20 = iOS,           21 = watchOS
+//     30 = Windows CLI,   31 = Windows Desktop
+//     40 = Linux CLI,     41 = Linux Desktop
+//     50 = macOS CLI,     51 = macOS Desktop
+//     60 = Web PWA,       61 = Chrome Extension, 62 = Firefox Extension
+//     (remaining 00..99 slots open for future targets)
+extra["appVersionCode"] = 300000000 // 03 00 00 00 00 (3.0.0 base; dd=00)
+extra["appVersionName"] = "3.0.0"
+
+val appDeviceVariants = mapOf(
+    "androidPhone" to 10,
+    "androidWear" to 11,
+    "iosPhone" to 20,
+    "watchOs" to 21,
+    "windowsCli" to 30,
+    "windowsDesktop" to 31,
+    "linuxCli" to 40,
+    "linuxDesktop" to 41,
+    "macosCli" to 50,
+    "macosDesktop" to 51,
+    "webPwa" to 60,
+    "chromeExtension" to 61,
+    "firefoxExtension" to 62,
+)
+extra["appDeviceVariants"] = appDeviceVariants
+
+val versionCodeForDeviceVariant: (String) -> Int = { variantKey ->
+    val deviceVariant = appDeviceVariants[variantKey]
+        ?: error("Unknown device variant '$variantKey'. Known: ${appDeviceVariants.keys}")
+    require(deviceVariant in 0..99) {
+        "Device variant code must be in 0..99, got $deviceVariant"
+    }
+    val baseCode = rootProject.extra["appVersionCode"] as Int
+    val versionCode = (baseCode / 100) * 100 + deviceVariant
+    require(versionCode in 261_101_092..2_100_000_000) {
+        "Version code $versionCode must stay within 261101092..2100000000"
+    }
+    versionCode
+}
+extra["versionCodeForDeviceVariant"] = versionCodeForDeviceVariant
 
 subprojects {
     if (path !in setOf(":androidApp", ":watchApp")) {

@@ -16,7 +16,9 @@ android {
         applicationId = "tech.arnav.twofac.app"
         minSdk = 30
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = rootProject.extra["appVersionCode"] as Int
+        @Suppress("UNCHECKED_CAST")
+        val versionCodeForDeviceVariant = rootProject.extra["versionCodeForDeviceVariant"] as (String) -> Int
+        versionCode = versionCodeForDeviceVariant("androidWear")
         versionName = rootProject.extra["appVersionName"] as String
 
     }
