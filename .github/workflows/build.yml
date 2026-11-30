@@ -45,17 +45,17 @@ jobs:
       - name: Upload Web PWA Distribution
         uses: actions/upload-artifact@v4
         with:
-          name: web-pwa-distribution
+          name: twofac-web-pwa-universal
           path: composeApp/build/dist/wasmJs/productionExecutable/
 
       - name: Upload Chrome Extension
         uses: actions/upload-artifact@v4
         with:
-          name: chrome-extension
+          name: twofac-chrome-extension-universal
           path: composeApp/build/extension/dist/twofac-chrome-extension-*.zip
 
       - name: Upload Firefox Extension
         uses: actions/upload-artifact@v4
         with:
-          name: firefox-extension
+          name: twofac-firefox-extension-universal
           path: composeApp/build/extension/dist/twofac-firefox-extension-*.zip

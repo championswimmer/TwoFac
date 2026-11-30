@@ -42,14 +42,16 @@ jobs:
       - name: Upload Android AAB
         uses: actions/upload-artifact@v4
         with:
-          name: android-aab
+          name: twofac-android-universal
           path: androidApp/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
 
       - name: Upload Watch AAB
         uses: actions/upload-artifact@v4
         with:
-          name: watch-aab
+          name: twofac-wearos-universal
           path: watchApp/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
 
       - name: Upload build logs on failure
         if: ${{ failure() }}

@@ -10,16 +10,17 @@ useSEO({
   canonicalPath: '/download',
 })
 
- interface DownloadCard {
-   icon: string
-   name: string
-   description: string
-   link: string
+interface DownloadCard {
+  icon: string
+  name: string
+  description: string
+  link: string
   linkText: string
-   external?: boolean
- }
+  external?: boolean
+}
 
 const cliInstallCommand = 'curl -fsSL https://twofac.app/install.sh | bash -s --'
+const latestDownloads = 'https://github.com/championswimmer/TwoFac/releases/latest/download'
 
 const categories: { title: string; icon: string; cards: DownloadCard[] }[] = [
   {
@@ -51,24 +52,24 @@ const categories: { title: string; icon: string; cards: DownloadCard[] }[] = [
       {
         icon: 'fa-brands fa-apple',
         name: 'macOS',
-        description: 'Native desktop app packaged as a DMG.',
-        link: 'https://github.com/championswimmer/TwoFac/releases',
+        description: 'Native desktop GUI for Apple Silicon, packaged as a DMG.',
+        link: `${latestDownloads}/twofac-macos-gui-arm64.dmg`,
         linkText: 'Download DMG',
         external: true,
       },
       {
         icon: 'fa-brands fa-windows',
         name: 'Windows',
-        description: 'Windows installer packaged as an MSI.',
-        link: 'https://github.com/championswimmer/TwoFac/releases',
+        description: 'Windows x64 desktop GUI installer packaged as an MSI.',
+        link: `${latestDownloads}/twofac-windows-gui-x64.msi`,
         linkText: 'Download MSI',
         external: true,
       },
       {
         icon: 'fa-brands fa-linux',
         name: 'Linux',
-        description: 'Debian package for Ubuntu and other distributions.',
-        link: 'https://github.com/championswimmer/TwoFac/releases',
+        description: 'Linux x64 desktop GUI package for Debian-based distributions.',
+        link: `${latestDownloads}/twofac-linux-gui-x64.deb`,
         linkText: 'Download DEB',
         external: true,
       },
@@ -110,26 +111,34 @@ const categories: { title: string; icon: string; cards: DownloadCard[] }[] = [
     cards: [
       {
         icon: 'fa-brands fa-apple',
-        name: 'macOS CLI',
-        description: 'Native CLI binary for macOS (arm64 and x86_64).',
-        link: 'https://github.com/championswimmer/TwoFac/releases',
-        linkText: 'GitHub Releases',
+        name: 'macOS CLI (arm64)',
+        description: 'Native CLI binary for Apple Silicon Macs.',
+        link: `${latestDownloads}/twofac-macos-cli-arm64.tar.gz`,
+        linkText: 'Download arm64',
+        external: true,
+      },
+      {
+        icon: 'fa-brands fa-apple',
+        name: 'macOS CLI (x64)',
+        description: 'Native CLI binary for Intel Macs.',
+        link: `${latestDownloads}/twofac-macos-cli-x64.tar.gz`,
+        linkText: 'Download x64',
         external: true,
       },
       {
         icon: 'fa-brands fa-windows',
         name: 'Windows CLI',
-        description: 'Native CLI binary for Windows.',
-        link: 'https://github.com/championswimmer/TwoFac/releases',
-        linkText: 'GitHub Releases',
+        description: 'Native CLI binary for Windows x64.',
+        link: `${latestDownloads}/twofac-windows-cli-x64.exe`,
+        linkText: 'Download x64',
         external: true,
       },
       {
         icon: 'fa-brands fa-linux',
         name: 'Linux CLI',
-        description: 'Native CLI binary for Linux (x86_64).',
-        link: 'https://github.com/championswimmer/TwoFac/releases',
-        linkText: 'GitHub Releases',
+        description: 'Native CLI binary for Linux x64.',
+        link: `${latestDownloads}/twofac-linux-cli-x64.tar.gz`,
+        linkText: 'Download x64',
         external: true,
       },
     ],
