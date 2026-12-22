@@ -31,7 +31,7 @@ jobs:
           node-version: '26'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v5.0.2
+        uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Verify Linux architecture
         run: test "$(uname -m)" = x86_64
@@ -145,7 +145,7 @@ jobs:
           }
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v5.0.2
+        uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Build CLI (Windows)
         run: .\gradlew.bat :cliApp:linkReleaseExecutableMingwX64
@@ -203,7 +203,7 @@ jobs:
           distribution: 'temurin'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v5.0.2
+        uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Verify macOS architecture
         run: test "$(uname -m)" = arm64
