@@ -23,4 +23,4 @@ jobs:
           node-version: '26'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v5.0.2
+        uses: gradle/actions/setup-gradle@v6.5.0
