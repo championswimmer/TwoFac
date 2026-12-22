@@ -1,0 +1,35 @@
+# Warm artifacts through the root build, including the CLI for supported hosts.
+[[add_step]]
+name = "gradle"
+warm = '''
+set -- :kotlinWasmNpmInstall :composeApp:compileKotlinDesktop
+case "$(uname -s):$(uname -m)" in
+  Linux:x86_64) set -- "$@" :cliApp:compileKotlinLinuxX64 ;;
+  Darwin:arm64) set -- "$@" :cliApp:compileKotlinMacosArm64 ;;
+  Darwin:x86_64) set -- "$@" :cliApp:compileKotlinMacosX64 ;;
+esac
+./gradlew --no-daemon --console=plain "$@"
+'''
+watch = [
+  "*.gradle.kts",
+  "*/build.gradle.kts",
+  "gradle.properties",
+  "gradle/",
+  "gradlew",
+  "gradlew.bat",
+  "kotlin-js-store/",
+  "sharedLib/src/",
+  "composeApp/src/",
+  "cliApp/src/",
+]
+
+# cliApp belongs to the root build; its nested wrapper is obsolete.
+[[add_step]]
+name = "gradle-cliApp"
+
+# Gradle installs these generated npm projects using their stored lockfiles.
+[[add_step]]
+name = "yarn-kotlin-js-store"
+
+[[add_step]]
+name = "yarn-kotlin-js-store-wasm"
