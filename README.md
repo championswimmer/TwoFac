@@ -1,7 +1,7 @@
 | <img src="docs/twofac-logo.png" alt="TwoFac logo" width="128" height="128" /> | <h1 align="left">TwoFac</h1> <br> Open Source, Native, Cross-Platform 2FA App for Watch, Mobile, Desktop, Web and CLI! | 
 |---|---|
 
-[![Kotlin](https://img.shields.io/badge/kotlin-2.3.10-blue.svg?logo=kotlin)](https://kotlinlang.org/)
+[![Kotlin](https://img.shields.io/badge/kotlin-2.5.0-blue.svg?logo=kotlin)](https://kotlinlang.org/)
 [![Compose Multiplatform](https://img.shields.io/badge/compose-multiplatform-blue.svg?logo=jetbrains)](https://github.com/JetBrains/compose-multiplatform)
 
 [![Android](https://img.shields.io/badge/android-11%2B-3DDC84.svg?logo=android)](https://developer.android.com/)
@@ -43,6 +43,8 @@ It is designed to be practical and privacy-friendly: local code generation, biom
 - **Website:** [twofac.app](https://twofac.app)
 - **Web app:** [web.twofac.app](https://web.twofac.app)
 - **Desktop and CLI releases:** [GitHub Releases](https://github.com/championswimmer/TwoFac/releases)
+
+macOS desktop and CLI releases support Apple Silicon (arm64).
 
 For macOS and Linux, the CLI can also be installed with:
 

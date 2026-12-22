@@ -3,7 +3,7 @@ import CoreText
 import TwoFacKit
 
 private enum WatchBrandIconFont {
-    static let postScriptName = "FontAwesome6Brands-Regular"
+    static let postScriptName = "FontAwesome7Brands-Regular"
 
     static let isAvailable: Bool = {
         let postScriptNames = CTFontManagerCopyAvailablePostScriptNames() as? [String] ?? []

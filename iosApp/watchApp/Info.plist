@@ -28,7 +28,7 @@
     <false />
     <key>UIAppFonts</key>
     <array>
-        <string>fa_brands_400_regular.ttf</string>
+        <string>fa_brands_400_regular.otf</string>
     </array>
     <key>WKWatchOnly</key>
     <false />

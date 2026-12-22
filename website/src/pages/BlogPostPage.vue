@@ -43,7 +43,6 @@ async function renderMermaidDiagrams(): Promise<void> {
   mermaid.initialize({
     startOnLoad: false,
     theme: getMermaidTheme(),
-    htmlLabels: true,
     securityLevel: 'loose',
   })
 

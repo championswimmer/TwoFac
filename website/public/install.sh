@@ -57,7 +57,7 @@ asset_names_for_platform() {
       printf '%s\n' 'twofac-macos-cli-arm64.tar.gz' '2fac-macos-arm64.tar.gz'
       ;;
     macos-x64)
-      printf '%s\n' 'twofac-macos-cli-x64.tar.gz' '2fac-macos-x64.tar.gz'
+      fail "Intel Mac releases are no longer published. Use the web app at https://web.twofac.app."
       ;;
     linux-x64)
       printf '%s\n' 'twofac-linux-cli-x64.tar.gz' '2fac-linux-x64.tar.gz'
@@ -150,7 +150,7 @@ cleanup() {
 main() {
   local os arch asset_name release_tag asset_url install_dir target_path target_tmp
   local archive_path extracted_dir extracted_binary staged_binary
-  local candidate
+  local candidate asset_names
 
   require_command curl
   require_command tar
@@ -159,6 +159,7 @@ main() {
 
   os="$(detect_os)"
   arch="$(detect_arch)"
+  asset_names="$(asset_names_for_platform "${os}" "${arch}")"
   release_tag="$(resolve_release_tag)"
   install_dir="$(choose_install_dir)"
 
@@ -180,7 +181,7 @@ main() {
       asset_name="${candidate}"
       break
     fi
-  done < <(asset_names_for_platform "${os}" "${arch}")
+  done <<< "${asset_names}"
 
   [ -n "${asset_name}" ] ||
     fail "No compatible CLI asset found for ${os}/${arch} in ${release_tag}. Visit ${RELEASES_BASE_URL}/tag/${release_tag} for manual downloads."
