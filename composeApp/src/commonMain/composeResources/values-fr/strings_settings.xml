@@ -24,6 +24,27 @@ Un nouveau fichier de stockage sera créé lors de la prochaine exécution/utili
     <string name="settings_upcoming_code_title">Afficher le code à venir</string>
     <string name="settings_upcoming_code_description">Affiche le prochain code TOTP quelques secondes avant qu'il ne devienne actif.</string>
 
+    <!-- Vérification périodique manuelle du mot de passe -->
+    <string name="settings_password_reauthentication_title">Vérification périodique du mot de passe</string>
+    <string name="settings_password_reauthentication_description">Exige une saisie manuelle du mot de passe du coffre après l'intervalle choisi. La biométrie, les identifiants de l'appareil et WebAuthn ne satisfont pas cette exigence manuelle périodique.</string>
+    <string name="settings_password_reauthentication_card_content_description">Vérification périodique du mot de passe. Intervalle actuel : %1$s</string>
+    <string name="settings_password_reauthentication_current">Intervalle actuel : %1$s</string>
+    <string name="settings_password_reauthentication_next_due">Prochaine saisie manuelle requise le %1$s</string>
+    <string name="settings_password_reauthentication_not_scheduled">Aucune vérification périodique programmée</string>
+    <string name="settings_password_reauthentication_change">Modifier l'intervalle</string>
+    <string name="settings_password_reauthentication_change_content_description">Modifier l'intervalle périodique du mot de passe</string>
+    <string name="settings_password_reauthentication_dialog_title">Exiger une vérification périodique du mot de passe</string>
+    <string name="settings_password_reauthentication_dialog_description">Choisissez la durée de validité d'une saisie manuelle correcte. Une vérification manuelle est demandée lors du choix d'un intervalle sans vérification récente.</string>
+    <string name="settings_password_reauthentication_manual_title">Vérifiez le mot de passe du coffre</string>
+    <string name="settings_password_reauthentication_manual_description">Saisissez manuellement le mot de passe du coffre pour activer cet intervalle. La biométrie, un identifiant de l'appareil ou WebAuthn ne peut pas remplacer cette vérification.</string>
+    <string name="settings_password_reauthentication_verify_unavailable">La vérification du mot de passe n'est pas disponible</string>
+    <string name="settings_password_reauthentication_interval_off">Désactivé</string>
+    <string name="settings_password_reauthentication_interval_2_days">Tous les 2 jours</string>
+    <string name="settings_password_reauthentication_interval_7_days">Tous les 7 jours</string>
+    <string name="settings_password_reauthentication_interval_15_days">Tous les 15 jours</string>
+    <string name="settings_password_reauthentication_interval_30_days">Tous les 30 jours</string>
+    <string name="settings_password_reauthentication_interval_90_days">Tous les 90 jours</string>
+
     <!-- Secure/biometric unlock snackbars -->
     <string name="settings_secure_unlock_unavailable">Le déverrouillage sécurisé n'est pas disponible</string>
     <string name="settings_secure_unlock_enabled">Déverrouillage sécurisé activé</string>

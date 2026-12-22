@@ -22,6 +22,27 @@
     <string name="settings_upcoming_code_title">显示即将生效的代码</string>
     <string name="settings_upcoming_code_description">在下一个 TOTP 代码生效前几秒显示它。</string>
 
+    <!-- 定期手动密码验证 -->
+    <string name="settings_password_reauthentication_title">定期密码验证</string>
+    <string name="settings_password_reauthentication_description">在所选间隔后要求手动输入保管库密码。生物识别、设备凭据和 WebAuthn 不能满足此定期手动验证要求。</string>
+    <string name="settings_password_reauthentication_card_content_description">定期密码验证。当前间隔：%1$s</string>
+    <string name="settings_password_reauthentication_current">当前间隔：%1$s</string>
+    <string name="settings_password_reauthentication_next_due">下次需要手动输入密码的日期：%1$s</string>
+    <string name="settings_password_reauthentication_not_scheduled">未安排定期密码验证</string>
+    <string name="settings_password_reauthentication_change">更改间隔</string>
+    <string name="settings_password_reauthentication_change_content_description">更改定期密码验证间隔</string>
+    <string name="settings_password_reauthentication_dialog_title">要求定期密码验证</string>
+    <string name="settings_password_reauthentication_dialog_description">选择一次成功的手动密码输入保持有效的时长。如果没有近期验证，选择间隔时将要求进行手动验证。</string>
+    <string name="settings_password_reauthentication_manual_title">验证保管库密码</string>
+    <string name="settings_password_reauthentication_manual_description">手动输入保管库密码以启用此间隔。生物识别、设备凭据或 WebAuthn 无法取代此验证。</string>
+    <string name="settings_password_reauthentication_verify_unavailable">密码验证不可用</string>
+    <string name="settings_password_reauthentication_interval_off">关闭</string>
+    <string name="settings_password_reauthentication_interval_2_days">每 2 天</string>
+    <string name="settings_password_reauthentication_interval_7_days">每 7 天</string>
+    <string name="settings_password_reauthentication_interval_15_days">每 15 天</string>
+    <string name="settings_password_reauthentication_interval_30_days">每 30 天</string>
+    <string name="settings_password_reauthentication_interval_90_days">每 90 天</string>
+
     <!-- Secure/biometric unlock snackbars -->
     <string name="settings_secure_unlock_unavailable">安全解锁不可用</string>
     <string name="settings_secure_unlock_enabled">已启用安全解锁</string>

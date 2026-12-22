@@ -20,8 +20,8 @@ import tech.arnav.twofac.lib.storage.Storage
 import tech.arnav.twofac.qr.CameraQRCodeReader
 import tech.arnav.twofac.qr.ClipboardQRCodeReader
 import tech.arnav.twofac.settings.AppPreferencesRepository
+import tech.arnav.twofac.settings.AppPreferencesPasswordReauthenticationPolicyProvider
 import tech.arnav.twofac.settings.createPlatformAppPreferencesRepository
-import tech.arnav.twofac.session.InMemoryPasswordReauthenticationPolicyProvider
 import tech.arnav.twofac.session.PasswordReauthenticationPolicyProvider
 import tech.arnav.twofac.session.VaultUnlockCoordinator
 import tech.arnav.twofac.storage.FileStorage
@@ -40,9 +40,6 @@ val appModule = module {
     single<TwoFacLib> {
         TwoFacLib.initialise(storage = get())
     }
-    single<PasswordReauthenticationPolicyProvider> {
-        InMemoryPasswordReauthenticationPolicyProvider()
-    }
     single {
         VaultUnlockCoordinator(
             twoFacLib = get(),
@@ -53,6 +50,9 @@ val appModule = module {
 
 val settingsModule = module {
     single<AppPreferencesRepository> { createPlatformAppPreferencesRepository() }
+    single<PasswordReauthenticationPolicyProvider> {
+        AppPreferencesPasswordReauthenticationPolicyProvider(get())
+    }
 }
 
 val backupModule = module {

@@ -29,6 +29,27 @@
     <string name="settings_upcoming_code_title">Show Upcoming Code</string>
     <string name="settings_upcoming_code_description">Show the next TOTP code a few seconds before it becomes active.</string>
 
+    <!-- Periodic manual password reauthentication -->
+    <string name="settings_password_reauthentication_title">Periodic password check</string>
+    <string name="settings_password_reauthentication_description">Require manual vault password entry after the selected interval. Biometrics, device credentials, and WebAuthn do not satisfy this periodic manual requirement.</string>
+    <string name="settings_password_reauthentication_card_content_description">Periodic password check. Current interval: %1$s</string>
+    <string name="settings_password_reauthentication_current">Current interval: %1$s</string>
+    <string name="settings_password_reauthentication_next_due">Next manual password required on %1$s</string>
+    <string name="settings_password_reauthentication_not_scheduled">No periodic password check is scheduled</string>
+    <string name="settings_password_reauthentication_change">Change interval</string>
+    <string name="settings_password_reauthentication_change_content_description">Change periodic password interval</string>
+    <string name="settings_password_reauthentication_dialog_title">Require a periodic password check</string>
+    <string name="settings_password_reauthentication_dialog_description">Choose how long a successful manual vault password entry remains valid. Selecting an interval starts with a manual password check when no recent verification is available.</string>
+    <string name="settings_password_reauthentication_manual_title">Verify your vault password</string>
+    <string name="settings_password_reauthentication_manual_description">Enter the vault password manually to enable this interval. A biometric, device credential, or WebAuthn prompt cannot replace this check.</string>
+    <string name="settings_password_reauthentication_verify_unavailable">Password verification is unavailable</string>
+    <string name="settings_password_reauthentication_interval_off">Off</string>
+    <string name="settings_password_reauthentication_interval_2_days">Every 2 days</string>
+    <string name="settings_password_reauthentication_interval_7_days">Every 7 days</string>
+    <string name="settings_password_reauthentication_interval_15_days">Every 15 days</string>
+    <string name="settings_password_reauthentication_interval_30_days">Every 30 days</string>
+    <string name="settings_password_reauthentication_interval_90_days">Every 90 days</string>
+
     <!-- Secure/biometric unlock snackbars -->
     <string name="settings_secure_unlock_unavailable">Secure unlock is unavailable</string>
     <string name="settings_secure_unlock_enabled">Secure unlock enabled</string>

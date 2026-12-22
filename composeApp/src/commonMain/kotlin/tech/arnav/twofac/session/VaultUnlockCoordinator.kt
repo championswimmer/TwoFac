@@ -16,8 +16,11 @@ import tech.arnav.twofac.lib.security.VaultUnlockSource
 import kotlin.concurrent.Volatile
 
 interface PasswordReauthenticationPolicyProvider {
+    val isReady: Boolean
     fun load(): PasswordReauthenticationPolicy
     fun save(policy: PasswordReauthenticationPolicy)
+    suspend fun initialize()
+    suspend fun flush()
 }
 
 class InMemoryPasswordReauthenticationPolicyProvider(
@@ -25,11 +28,17 @@ class InMemoryPasswordReauthenticationPolicyProvider(
 ) : PasswordReauthenticationPolicyProvider {
     private var policy = initialPolicy
 
+    override val isReady: Boolean = true
+
     override fun load(): PasswordReauthenticationPolicy = policy
 
     override fun save(policy: PasswordReauthenticationPolicy) {
         this.policy = policy
     }
+
+    override suspend fun initialize() = Unit
+
+    override suspend fun flush() = Unit
 }
 
 enum class VaultAccessTrigger {
@@ -113,6 +122,13 @@ class VaultUnlockCoordinator(
     fun evaluateAccess(trigger: VaultAccessTrigger): VaultUnlockGateState =
         evaluateState(trigger, emitLockEvent = true).also { _state.value = it }
 
+    suspend fun initialize(): VaultUnlockGateState {
+        policyProvider.initialize()
+        return evaluateAccess(VaultAccessTrigger.APPLICATION_START).also {
+            policyProvider.flush()
+        }
+    }
+
     /**
      * Runs a platform secure/cached prompt only after the policy has permitted a
      * non-manual source. A null result represents failure or user cancellation.
@@ -166,6 +182,7 @@ class VaultUnlockCoordinator(
         policyProvider.save(
             evaluator.recordSuccessfulUnlock(policy, source)
         )
+        policyProvider.flush()
         val state = evaluateState(
             trigger = VaultAccessTrigger.VAULT_ACCESS,
             emitLockEvent = true,
@@ -189,6 +206,15 @@ class VaultUnlockCoordinator(
         trigger: VaultAccessTrigger,
         emitLockEvent: Boolean,
     ): VaultUnlockGateState {
+        if (!policyProvider.isReady) {
+            twoFacLib.lock()
+            return VaultUnlockGateState(
+                decision = VaultAccessDecision.LOCKED,
+                reason = null,
+                deadlineAtEpochSeconds = null,
+                trigger = trigger,
+            )
+        }
         if (unlockInProgress) {
             return VaultUnlockGateState(
                 decision = VaultAccessDecision.LOCKED,

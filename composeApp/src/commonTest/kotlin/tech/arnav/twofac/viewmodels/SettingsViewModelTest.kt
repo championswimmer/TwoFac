@@ -8,6 +8,9 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.yield
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import tech.arnav.twofac.companion.CompanionSyncCoordinator
 import tech.arnav.twofac.lib.TwoFacLib
@@ -17,6 +20,8 @@ import tech.arnav.twofac.lib.security.PasswordReauthenticationInterval
 import tech.arnav.twofac.lib.security.PasswordReauthenticationPolicy
 import tech.arnav.twofac.lib.storage.MemoryStorage
 import tech.arnav.twofac.session.InMemoryPasswordReauthenticationPolicyProvider
+import tech.arnav.twofac.lib.storage.Storage
+import tech.arnav.twofac.lib.storage.StoredAccount
 import tech.arnav.twofac.session.SecureSessionManager
 import tech.arnav.twofac.session.SecureUnlockRetentionPolicy
 import tech.arnav.twofac.session.SecureUnlockRetentionScope
@@ -30,6 +35,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
     @Test
     fun `expired vault blocks backup export and companion sync`() = runTest {
@@ -342,6 +348,208 @@ class SettingsViewModelTest {
             viewModel.uiState.value.sessionRetentionPolicy,
         )
     }
+
+    @Test
+    fun `enabling without recent manual verification prompts before saving`() = runTest {
+        val repository = FakeAppPreferencesRepository()
+        val viewModel = reauthenticationViewModel(repository)
+        runCurrent()
+
+        viewModel.requestPasswordReauthenticationChange()
+        viewModel.onPasswordReauthenticationIntervalSelected(
+            PasswordReauthenticationInterval.SEVEN_DAYS,
+        )
+        runCurrent()
+
+        assertEquals(
+            PasswordReauthenticationInterval.SEVEN_DAYS,
+            viewModel.uiState.value.pendingPasswordReauthenticationInterval,
+        )
+        assertEquals(
+            PasswordReauthenticationInterval.OFF,
+            repository.load().passwordReauthenticationPolicy.interval,
+        )
+    }
+
+    @Test
+    fun `manual authentication success records verification and enables interval`() = runTest {
+        val repository = FakeAppPreferencesRepository()
+        val viewModel = reauthenticationViewModel(repository)
+        runCurrent()
+
+        viewModel.onPasswordReauthenticationIntervalSelected(
+            PasswordReauthenticationInterval.TWO_DAYS,
+        )
+        runCurrent()
+        viewModel.submitPasswordReauthenticationPasskey("correct-passkey")
+        runCurrent()
+
+        assertEquals(
+            PasswordReauthenticationInterval.TWO_DAYS,
+            repository.load().passwordReauthenticationPolicy.interval,
+        )
+        assertEquals(
+            REAUTHENTICATION_NOW,
+            repository.load().passwordReauthenticationPolicy
+                .lastSuccessfulManualVerificationAtEpochSeconds,
+        )
+        assertEquals(null, viewModel.uiState.value.pendingPasswordReauthenticationInterval)
+    }
+
+    @Test
+    fun `manual authentication failure keeps interval unsaved and dialog open`() = runTest {
+        val repository = FakeAppPreferencesRepository()
+        val viewModel = reauthenticationViewModel(
+            repository = repository,
+            twoFacLib = TwoFacLib.initialise(storage = FailingManualVerificationStorage()),
+        )
+        runCurrent()
+
+        viewModel.onPasswordReauthenticationIntervalSelected(
+            PasswordReauthenticationInterval.THIRTY_DAYS,
+        )
+        runCurrent()
+        viewModel.submitPasswordReauthenticationPasskey("incorrect-passkey")
+        runCurrent()
+
+        assertEquals(
+            PasswordReauthenticationInterval.OFF,
+            repository.load().passwordReauthenticationPolicy.interval,
+        )
+        assertEquals(
+            PasswordReauthenticationInterval.THIRTY_DAYS,
+            viewModel.uiState.value.pendingPasswordReauthenticationInterval,
+        )
+        assertTrue(viewModel.uiState.value.passwordReauthenticationPasskeyError != null)
+    }
+
+    @Test
+    fun `cancelling manual authentication does not save interval`() = runTest {
+        val repository = FakeAppPreferencesRepository()
+        val viewModel = reauthenticationViewModel(repository)
+        runCurrent()
+
+        viewModel.onPasswordReauthenticationIntervalSelected(
+            PasswordReauthenticationInterval.NINETY_DAYS,
+        )
+        runCurrent()
+        viewModel.dismissPasswordReauthenticationDialog()
+
+        assertEquals(
+            PasswordReauthenticationInterval.OFF,
+            repository.load().passwordReauthenticationPolicy.interval,
+        )
+        assertEquals(null, viewModel.uiState.value.pendingPasswordReauthenticationInterval)
+    }
+
+    @Test
+    fun `recent manual verification enables without another prompt`() = runTest {
+        val repository = FakeAppPreferencesRepository(
+            AppPreferences(
+                passwordReauthenticationPolicy = PasswordReauthenticationPolicy(
+                    interval = PasswordReauthenticationInterval.OFF,
+                    lastSuccessfulManualVerificationAtEpochSeconds =
+                        REAUTHENTICATION_NOW - 24 * 60 * 60,
+                    maxObservedAtEpochSeconds = REAUTHENTICATION_NOW - 24 * 60 * 60,
+                ),
+            ),
+        )
+        val viewModel = reauthenticationViewModel(repository)
+        runCurrent()
+
+        viewModel.onPasswordReauthenticationIntervalSelected(
+            PasswordReauthenticationInterval.SEVEN_DAYS,
+        )
+        runCurrent()
+
+        assertEquals(
+            PasswordReauthenticationInterval.SEVEN_DAYS,
+            repository.load().passwordReauthenticationPolicy.interval,
+        )
+        assertEquals(null, viewModel.uiState.value.pendingPasswordReauthenticationInterval)
+    }
+
+    @Test
+    fun `shortening interval keeps last manual timestamp and can become immediately due`() = runTest {
+        val verifiedAt = REAUTHENTICATION_NOW - 10 * 24 * 60 * 60
+        val repository = FakeAppPreferencesRepository(
+            AppPreferences(
+                passwordReauthenticationPolicy = PasswordReauthenticationPolicy(
+                    interval = PasswordReauthenticationInterval.THIRTY_DAYS,
+                    lastSuccessfulManualVerificationAtEpochSeconds = verifiedAt,
+                    maxObservedAtEpochSeconds = verifiedAt,
+                ),
+            ),
+        )
+        val viewModel = reauthenticationViewModel(repository)
+        runCurrent()
+
+        viewModel.onPasswordReauthenticationIntervalSelected(
+            PasswordReauthenticationInterval.TWO_DAYS,
+        )
+        runCurrent()
+        runCurrent()
+
+        assertEquals(verifiedAt, repository.load().passwordReauthenticationPolicy
+            .lastSuccessfulManualVerificationAtEpochSeconds)
+        assertEquals(
+            verifiedAt + 2 * 24 * 60 * 60,
+            viewModel.uiState.value.passwordReauthenticationNextRequiredAtEpochSeconds,
+        )
+        assertEquals(null, viewModel.uiState.value.pendingPasswordReauthenticationInterval)
+    }
+
+    @Test
+    fun `disabling changes interval to off immediately`() = runTest {
+        val verifiedAt = REAUTHENTICATION_NOW - 24 * 60 * 60
+        val repository = FakeAppPreferencesRepository(
+            AppPreferences(
+                passwordReauthenticationPolicy = PasswordReauthenticationPolicy(
+                    interval = PasswordReauthenticationInterval.SEVEN_DAYS,
+                    lastSuccessfulManualVerificationAtEpochSeconds = verifiedAt,
+                    maxObservedAtEpochSeconds = verifiedAt,
+                ),
+            ),
+        )
+        val viewModel = reauthenticationViewModel(repository)
+        runCurrent()
+
+        viewModel.onPasswordReauthenticationIntervalSelected(
+            PasswordReauthenticationInterval.OFF,
+        )
+        runCurrent()
+
+        assertEquals(
+            PasswordReauthenticationInterval.OFF,
+            repository.load().passwordReauthenticationPolicy.interval,
+        )
+        assertEquals(
+            PasswordReauthenticationInterval.OFF,
+            viewModel.uiState.value.passwordReauthenticationInterval,
+        )
+        assertEquals(null, viewModel.uiState.value.passwordReauthenticationNextRequiredAtEpochSeconds)
+    }
+
+    private fun TestScope.reauthenticationViewModel(
+        repository: AppPreferencesRepository,
+        twoFacLib: TwoFacLib = TwoFacLib.initialise(storage = MemoryStorage()),
+    ) = SettingsViewModel(
+        twoFacLib = twoFacLib,
+        appPreferencesRepository = repository,
+        passwordReauthenticationClock = PasswordReauthenticationClock {
+            REAUTHENTICATION_NOW
+        },
+        coroutineDispatcher = StandardTestDispatcher(testScheduler),
+    )
+
+    private companion object {
+        const val REAUTHENTICATION_NOW = 2_000_000_000L
+    }
+}
+
+private class FailingManualVerificationStorage : Storage by MemoryStorage() {
+    override suspend fun getAccountList(): List<StoredAccount> =
+        error("Manual verification failed")
 }
 
 private class FakeAppPreferencesRepository(
@@ -355,6 +563,12 @@ private class FakeAppPreferencesRepository(
 
     override suspend fun setShowUpcomingCode(enabled: Boolean) {
         state.value = state.value.copy(showUpcomingCode = enabled)
+    }
+
+    override suspend fun setPasswordReauthenticationPolicy(
+        policy: PasswordReauthenticationPolicy,
+    ) {
+        state.value = state.value.copy(passwordReauthenticationPolicy = policy)
     }
 }
 

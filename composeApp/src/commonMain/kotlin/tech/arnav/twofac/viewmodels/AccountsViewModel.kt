@@ -79,8 +79,10 @@ class AccountsViewModel(
                 if (!it.isAccessAllowed) clearSensitiveState()
             }
         }
-        vaultUnlockCoordinator.onApplicationStart()
-        loadAccounts()
+        viewModelScope.launch {
+            vaultUnlockCoordinator.initialize()
+            loadAccounts()
+        }
         startOtpAutoRefreshLoop()
     }
 
@@ -433,15 +435,21 @@ class AccountsViewModel(
     }
 
     fun evaluateOnApplicationStart() {
-        clearIfLocked(vaultUnlockCoordinator.onApplicationStart())
+        viewModelScope.launch {
+            clearIfLocked(vaultUnlockCoordinator.initialize())
+        }
     }
 
     fun evaluateOnApplicationForeground() {
-        clearIfLocked(vaultUnlockCoordinator.onApplicationForeground())
+        viewModelScope.launch {
+            clearIfLocked(vaultUnlockCoordinator.onApplicationForeground())
+        }
     }
 
     fun evaluateOnVaultReEntry() {
-        clearIfLocked(vaultUnlockCoordinator.onVaultReEntry())
+        viewModelScope.launch {
+            clearIfLocked(vaultUnlockCoordinator.onVaultReEntry())
+        }
     }
 
     private fun ensureVaultAccess(): Boolean {

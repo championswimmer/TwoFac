@@ -22,6 +22,27 @@
     <string name="settings_upcoming_code_title">Mostra codice successivo</string>
     <string name="settings_upcoming_code_description">Mostra il prossimo codice TOTP alcuni secondi prima che diventi attivo.</string>
 
+    <!-- Verifica periodica manuale della password -->
+    <string name="settings_password_reauthentication_title">Verifica periodica della password</string>
+    <string name="settings_password_reauthentication_description">Richiede l'inserimento manuale della password del vault dopo l'intervallo selezionato. Biometria, credenziali del dispositivo e WebAuthn non soddisfano questo requisito manuale periodico.</string>
+    <string name="settings_password_reauthentication_card_content_description">Verifica periodica della password. Intervallo attuale: %1$s</string>
+    <string name="settings_password_reauthentication_current">Intervallo attuale: %1$s</string>
+    <string name="settings_password_reauthentication_next_due">Prossima password manuale richiesta il %1$s</string>
+    <string name="settings_password_reauthentication_not_scheduled">Nessuna verifica periodica programmata</string>
+    <string name="settings_password_reauthentication_change">Cambia intervallo</string>
+    <string name="settings_password_reauthentication_change_content_description">Cambia l'intervallo periodico della password</string>
+    <string name="settings_password_reauthentication_dialog_title">Richiedi una verifica periodica della password</string>
+    <string name="settings_password_reauthentication_dialog_description">Scegli per quanto tempo rimane valida una password manuale corretta. Se non è disponibile una verifica recente, selezionando un intervallo verrà richiesta una verifica manuale.</string>
+    <string name="settings_password_reauthentication_manual_title">Verifica la password del vault</string>
+    <string name="settings_password_reauthentication_manual_description">Inserisci manualmente la password del vault per attivare questo intervallo. Biometria, credenziali del dispositivo o WebAuthn non possono sostituire questa verifica.</string>
+    <string name="settings_password_reauthentication_verify_unavailable">Verifica della password non disponibile</string>
+    <string name="settings_password_reauthentication_interval_off">Disattivata</string>
+    <string name="settings_password_reauthentication_interval_2_days">Ogni 2 giorni</string>
+    <string name="settings_password_reauthentication_interval_7_days">Ogni 7 giorni</string>
+    <string name="settings_password_reauthentication_interval_15_days">Ogni 15 giorni</string>
+    <string name="settings_password_reauthentication_interval_30_days">Ogni 30 giorni</string>
+    <string name="settings_password_reauthentication_interval_90_days">Ogni 90 giorni</string>
+
     <!-- Secure/biometric unlock snackbars -->
     <string name="settings_secure_unlock_unavailable">Sblocco sicuro non disponibile</string>
     <string name="settings_secure_unlock_enabled">Sblocco sicuro attivato</string>

@@ -22,6 +22,27 @@
     <string name="settings_upcoming_code_title">Показывать следующий код</string>
     <string name="settings_upcoming_code_description">Показывает следующий код TOTP за несколько секунд до того, как он станет активным.</string>
 
+    <!-- Периодическая ручная проверка пароля -->
+    <string name="settings_password_reauthentication_title">Периодическая проверка пароля</string>
+    <string name="settings_password_reauthentication_description">Требует ручного ввода пароля хранилища после выбранного интервала. Биометрия, учетные данные устройства и WebAuthn не заменяют это периодическое ручное требование.</string>
+    <string name="settings_password_reauthentication_card_content_description">Периодическая проверка пароля. Текущий интервал: %1$s</string>
+    <string name="settings_password_reauthentication_current">Текущий интервал: %1$s</string>
+    <string name="settings_password_reauthentication_next_due">Следующий ручной ввод пароля потребуется %1$s</string>
+    <string name="settings_password_reauthentication_not_scheduled">Периодическая проверка пароля не запланирована</string>
+    <string name="settings_password_reauthentication_change">Изменить интервал</string>
+    <string name="settings_password_reauthentication_change_content_description">Изменить интервал периодической проверки пароля</string>
+    <string name="settings_password_reauthentication_dialog_title">Требовать периодическую проверку пароля</string>
+    <string name="settings_password_reauthentication_dialog_description">Выберите срок действия успешного ручного ввода пароля. Если недавняя проверка отсутствует, при выборе интервала потребуется ручная проверка.</string>
+    <string name="settings_password_reauthentication_manual_title">Подтвердите пароль хранилища</string>
+    <string name="settings_password_reauthentication_manual_description">Введите пароль хранилища вручную, чтобы включить этот интервал. Биометрия, учетные данные устройства или WebAuthn не могут заменить эту проверку.</string>
+    <string name="settings_password_reauthentication_verify_unavailable">Проверка пароля недоступна</string>
+    <string name="settings_password_reauthentication_interval_off">Выключено</string>
+    <string name="settings_password_reauthentication_interval_2_days">Каждые 2 дня</string>
+    <string name="settings_password_reauthentication_interval_7_days">Каждые 7 дней</string>
+    <string name="settings_password_reauthentication_interval_15_days">Каждые 15 дней</string>
+    <string name="settings_password_reauthentication_interval_30_days">Каждые 30 дней</string>
+    <string name="settings_password_reauthentication_interval_90_days">Каждые 90 дней</string>
+
     <!-- Secure/biometric unlock snackbars -->
     <string name="settings_secure_unlock_unavailable">Безопасная разблокировка недоступна</string>
     <string name="settings_secure_unlock_enabled">Безопасная разблокировка включена</string>
