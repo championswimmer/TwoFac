@@ -44,6 +44,7 @@ fun androidBiometricModule(
         AndroidBiometricSessionManager(
             context = appContext,
             activityProvider = activityProvider,
+            vaultUnlockCoordinator = get(),
         )
     } binds arrayOf(
         BiometricSessionManager::class,

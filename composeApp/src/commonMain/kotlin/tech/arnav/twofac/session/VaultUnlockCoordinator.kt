@@ -64,6 +64,8 @@ data class VaultUnlockGateState(
     val isLocked: Boolean get() = !isAccessAllowed
     val requiresManualVerification: Boolean
         get() = decision == VaultAccessDecision.MANUAL_VERIFICATION_REQUIRED
+    val permitsNonManualUnlock: Boolean
+        get() = reason != null && !requiresManualVerification
 }
 
 sealed interface VaultUnlockEvent {
@@ -113,11 +115,15 @@ class VaultUnlockCoordinator(
     fun onApplicationForeground(): VaultUnlockGateState =
         evaluateAccess(VaultAccessTrigger.APPLICATION_FOREGROUND)
 
+    fun onForeground(): VaultUnlockGateState = onApplicationForeground()
+
     fun onVaultReEntry(): VaultUnlockGateState =
         evaluateAccess(VaultAccessTrigger.VAULT_RE_ENTRY)
 
     fun onVaultAccess(): VaultUnlockGateState =
         evaluateAccess(VaultAccessTrigger.VAULT_ACCESS)
+
+    fun onLifecycleAccess(): VaultUnlockGateState = onVaultAccess()
 
     fun evaluateAccess(trigger: VaultAccessTrigger): VaultUnlockGateState =
         evaluateState(trigger, emitLockEvent = true).also { _state.value = it }

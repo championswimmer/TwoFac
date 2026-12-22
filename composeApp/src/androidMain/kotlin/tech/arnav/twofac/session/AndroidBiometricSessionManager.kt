@@ -16,6 +16,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
+import tech.arnav.twofac.lib.security.VaultUnlockSource
 import org.jetbrains.compose.resources.getString
 import twofac.composeapp.generated.resources.Res
 import twofac.composeapp.generated.resources.action_cancel
@@ -28,7 +29,10 @@ import twofac.composeapp.generated.resources.biometric_use_passkey_instead
 class AndroidBiometricSessionManager(
     private val context: Context,
     private val activityProvider: () -> FragmentActivity,
+    private val vaultUnlockCoordinator: VaultUnlockCoordinator,
     private val sessionPasskeyCache: SessionPasskeyCache = InMemorySessionPasskeyCache(),
+    private val biometricAvailableOverride: (() -> Boolean)? = null,
+    private val passkeyRetrieverOverride: (suspend (String, String) -> String?)? = null,
 ) : BiometricSessionManager, SessionRetentionCapableSecureSessionManager {
 
     companion object {
@@ -65,6 +69,7 @@ class AndroidBiometricSessionManager(
     }
 
     override fun isSecureUnlockReady(): Boolean {
+        if (!secureUnlockPermitted()) return false
         val hasEncryptedPasskey = !prefs.getString(KEY_ENCRYPTED_PASSKEY, null).isNullOrBlank()
         val hasIv = !prefs.getString(KEY_PASSKEY_IV, null).isNullOrBlank()
         return isBiometricEnabled() && hasEncryptedPasskey && hasIv
@@ -99,15 +104,28 @@ class AndroidBiometricSessionManager(
     }
 
     override suspend fun getSavedPasskey(): String? {
+        return getSavedPasskeyForUnlock()?.passkey
+    }
+
+    override suspend fun getSavedPasskeyForUnlock(): SavedSessionPasskey? {
+        if (!secureUnlockPermitted()) return null
         if (!isRememberPasskeyEnabled()) return null
 
-        readRetainedPasskey(sessionPasskeyCache)?.let { return it }
+        readRetainedPasskey(sessionPasskeyCache)?.let {
+            if (!secureUnlockPermitted()) return null
+            return SavedSessionPasskey(it, VaultUnlockSource.CACHED_SESSION)
+        }
 
         val encryptedData = prefs.getString(KEY_ENCRYPTED_PASSKEY, null) ?: return null
         val iv = prefs.getString(KEY_PASSKEY_IV, null) ?: return null
-        val decryptedPasskey = authenticateAndDecrypt(encryptedData, iv) ?: return null
+        val decryptedPasskey = if (passkeyRetrieverOverride != null) {
+            passkeyRetrieverOverride.invoke(encryptedData, iv)
+        } else {
+            authenticateAndDecrypt(encryptedData, iv)
+        } ?: return null
+        if (!secureUnlockPermitted()) return null
         writeRetainedPasskey(sessionPasskeyCache, decryptedPasskey)
-        return decryptedPasskey
+        return SavedSessionPasskey(decryptedPasskey, VaultUnlockSource.SECURE_DEVICE)
     }
 
     override fun savePasskey(passkey: String) {
@@ -124,11 +142,31 @@ class AndroidBiometricSessionManager(
     }
 
     override fun isBiometricAvailable(): Boolean {
+        biometricAvailableOverride?.let { return it() }
         val biometricManager = BiometricManager.from(context)
         return biometricManager.canAuthenticate(
             BiometricManager.Authenticators.BIOMETRIC_STRONG
         ) == BiometricManager.BIOMETRIC_SUCCESS
     }
+
+    fun onLifecycleAccess(): VaultUnlockGateState {
+        return clearCachedPasskeyIfBlocked(vaultUnlockCoordinator.onLifecycleAccess())
+    }
+
+    fun onForeground(): VaultUnlockGateState {
+        return clearCachedPasskeyIfBlocked(vaultUnlockCoordinator.onForeground())
+    }
+
+    private fun clearCachedPasskeyIfBlocked(access: VaultUnlockGateState): VaultUnlockGateState {
+        return access.also {
+            if (!access.permitsNonManualUnlock) {
+                clearRetainedPasskey(sessionPasskeyCache)
+            }
+        }
+    }
+
+    private fun secureUnlockPermitted(): Boolean =
+        onLifecycleAccess().permitsNonManualUnlock
 
     override suspend fun enrollPasskey(passkey: String): Boolean {
         if (!isBiometricAvailable()) return false
