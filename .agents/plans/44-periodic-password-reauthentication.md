@@ -2,9 +2,9 @@
 name: Periodic Vault Password Reauthentication
 status: In Progress
 progress:
-  - "[ ] Define the shared policy, deadline, clock, and vault lock contract (#190)"
+  - "[x] Define the shared policy, deadline, clock, and vault lock contract (#190)"
   - "[ ] Centralize forced-password enforcement across vault routes and lifecycle (#191)"
-  - "[ ] Add device-local settings persistence, UX, and localization (#192)"
+  - "[x] Add device-local settings persistence, UX, and localization (#192)"
   - "[ ] Enforce the policy in Android and iOS secure unlock (#193)"
   - "[ ] Enforce the policy in desktop and browser secure unlock (#194)"
   - "[ ] Add migration, lifecycle, bypass, and security coverage (#195)"

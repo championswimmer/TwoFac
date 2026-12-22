@@ -1,5 +1,7 @@
 package tech.arnav.twofac.settings
 
+import tech.arnav.twofac.lib.security.PasswordReauthenticationPolicy
+
 actual fun createPlatformAppPreferencesRepository(): AppPreferencesRepository {
     return DesktopAppPreferencesRepository(
         settingsManager = DesktopSettingsManager(),
@@ -17,5 +19,9 @@ private class DesktopAppPreferencesRepository(
 
     override suspend fun setShowUpcomingCode(enabled: Boolean) {
         settingsManager.setShowUpcomingCode(enabled)
+    }
+
+    override suspend fun setPasswordReauthenticationPolicy(policy: PasswordReauthenticationPolicy) {
+        settingsManager.setPasswordReauthenticationPolicy(policy)
     }
 }

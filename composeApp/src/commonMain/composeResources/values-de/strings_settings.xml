@@ -22,6 +22,27 @@
     <string name="settings_upcoming_code_title">Nächsten Code anzeigen</string>
     <string name="settings_upcoming_code_description">Zeigt den nächsten TOTP-Code einige Sekunden vor seiner Aktivierung an.</string>
 
+    <!-- Regelmäßige manuelle Passwortprüfung -->
+    <string name="settings_password_reauthentication_title">Regelmäßige Passwortprüfung</string>
+    <string name="settings_password_reauthentication_description">Nach dem gewählten Intervall ist die manuelle Eingabe des Tresorkennworts erforderlich. Biometrie, Geräteanmeldedaten und WebAuthn erfüllen diese regelmäßige manuelle Anforderung nicht.</string>
+    <string name="settings_password_reauthentication_card_content_description">Regelmäßige Passwortprüfung. Aktuelles Intervall: %1$s</string>
+    <string name="settings_password_reauthentication_current">Aktuelles Intervall: %1$s</string>
+    <string name="settings_password_reauthentication_next_due">Nächste manuelle Passworteingabe am %1$s</string>
+    <string name="settings_password_reauthentication_not_scheduled">Keine regelmäßige Passwortprüfung geplant</string>
+    <string name="settings_password_reauthentication_change">Intervall ändern</string>
+    <string name="settings_password_reauthentication_change_content_description">Regelmäßiges Passwortintervall ändern</string>
+    <string name="settings_password_reauthentication_dialog_title">Regelmäßige Passwortprüfung anfordern</string>
+    <string name="settings_password_reauthentication_dialog_description">Lege fest, wie lange eine erfolgreiche manuelle Passworteingabe gültig bleibt. Wird ein Intervall ohne aktuelle Prüfung gewählt, ist eine manuelle Prüfung erforderlich.</string>
+    <string name="settings_password_reauthentication_manual_title">Tresorkennwort bestätigen</string>
+    <string name="settings_password_reauthentication_manual_description">Gib das Tresorkennwort manuell ein, um dieses Intervall zu aktivieren. Biometrie, Geräteanmeldedaten oder WebAuthn können diese Prüfung nicht ersetzen.</string>
+    <string name="settings_password_reauthentication_verify_unavailable">Passwortprüfung ist nicht verfügbar</string>
+    <string name="settings_password_reauthentication_interval_off">Aus</string>
+    <string name="settings_password_reauthentication_interval_2_days">Alle 2 Tage</string>
+    <string name="settings_password_reauthentication_interval_7_days">Alle 7 Tage</string>
+    <string name="settings_password_reauthentication_interval_15_days">Alle 15 Tage</string>
+    <string name="settings_password_reauthentication_interval_30_days">Alle 30 Tage</string>
+    <string name="settings_password_reauthentication_interval_90_days">Alle 90 Tage</string>
+
     <!-- Secure/biometric unlock snackbars -->
     <string name="settings_secure_unlock_unavailable">Sicheres Entsperren ist nicht verfügbar</string>
     <string name="settings_secure_unlock_enabled">Sicheres Entsperren aktiviert</string>

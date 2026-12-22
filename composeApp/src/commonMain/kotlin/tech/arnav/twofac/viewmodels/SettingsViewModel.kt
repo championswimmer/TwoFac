@@ -3,6 +3,8 @@ package tech.arnav.twofac.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -17,6 +19,12 @@ import tech.arnav.twofac.lib.backup.BackupProvider
 import tech.arnav.twofac.lib.backup.BackupResult
 import tech.arnav.twofac.lib.backup.BackupService
 import tech.arnav.twofac.lib.backup.EncryptedAccountEntry
+import tech.arnav.twofac.lib.security.PasswordReauthenticationClock
+import tech.arnav.twofac.lib.security.PasswordReauthenticationEvaluator
+import tech.arnav.twofac.lib.security.PasswordReauthenticationInterval
+import tech.arnav.twofac.lib.security.PasswordReauthenticationPolicy
+import tech.arnav.twofac.lib.security.SystemPasswordReauthenticationClock
+import tech.arnav.twofac.lib.security.VaultUnlockSource
 import tech.arnav.twofac.session.BiometricSessionManager
 import tech.arnav.twofac.session.SecureSessionManager
 import tech.arnav.twofac.session.SecureUnlockRetentionPolicy
@@ -75,6 +83,12 @@ data class SettingsUiState(
     val sessionRetentionPolicy: SecureUnlockRetentionPolicy = SecureUnlockRetentionPolicy.PROMPT_EVERY_TIME,
     val sessionRetentionScope: SecureUnlockRetentionScope = SecureUnlockRetentionScope.APP_SESSION,
     val unlockMode: SettingsUnlockMode = SettingsUnlockMode.REMEMBER_PASSKEY,
+    val passwordReauthenticationInterval: PasswordReauthenticationInterval =
+        PasswordReauthenticationInterval.OFF,
+    val passwordReauthenticationNextRequiredAtEpochSeconds: Long? = null,
+    val showPasswordReauthenticationDialog: Boolean = false,
+    val pendingPasswordReauthenticationInterval: PasswordReauthenticationInterval? = null,
+    val passwordReauthenticationPasskeyError: String? = null,
 )
 
 class SettingsViewModel(
@@ -85,11 +99,15 @@ class SettingsViewModel(
     private val appPreferencesRepository: AppPreferencesRepository,
     private val accountsViewModel: AccountsViewModel? = null,
     private val onboardingViewModel: OnboardingViewModel? = null,
+    passwordReauthenticationClock: PasswordReauthenticationClock = SystemPasswordReauthenticationClock,
+    private val coroutineDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
 ) : ViewModel() {
     private val secureSessionManager = sessionManager as? SecureSessionManager
     private val biometricSessionManager = sessionManager as? BiometricSessionManager
     private val retentionCapableSessionManager =
         secureSessionManager as? SessionRetentionCapableSecureSessionManager
+    private val passwordReauthenticationEvaluator =
+        PasswordReauthenticationEvaluator(passwordReauthenticationClock)
 
     private val _uiState = MutableStateFlow(
         SettingsUiState(
@@ -112,9 +130,9 @@ class SettingsViewModel(
     val snackbarMessages: SharedFlow<String> = _snackbarMessages.asSharedFlow()
 
     init {
-        viewModelScope.launch {
+        viewModelScope.launch(coroutineDispatcher) {
             appPreferencesRepository.preferencesFlow.collect { preferences ->
-                _uiState.update { it.copy(appPreferences = preferences) }
+                updatePasswordReauthenticationPreferences(preferences)
             }
         }
         companionSyncCoordinator?.companionActiveFlow?.let { companionFlow ->
@@ -185,6 +203,129 @@ class SettingsViewModel(
         viewModelScope.launch {
             appPreferencesRepository.setShowUpcomingCode(enabled)
         }
+    }
+
+    fun requestPasswordReauthenticationChange() {
+        _uiState.update {
+            it.copy(
+                showPasswordReauthenticationDialog = true,
+                passwordReauthenticationPasskeyError = null,
+            )
+        }
+    }
+
+    fun dismissPasswordReauthenticationDialog() {
+        if (_uiState.value.isLoading) return
+        _uiState.update {
+            it.copy(
+                showPasswordReauthenticationDialog = false,
+                pendingPasswordReauthenticationInterval = null,
+                passwordReauthenticationPasskeyError = null,
+            )
+        }
+    }
+
+    fun onPasswordReauthenticationIntervalSelected(interval: PasswordReauthenticationInterval) {
+        _uiState.update { it.copy(showPasswordReauthenticationDialog = false) }
+        viewModelScope.launch(coroutineDispatcher) {
+            val currentPolicy = appPreferencesRepository.load().passwordReauthenticationPolicy
+            if (interval == PasswordReauthenticationInterval.OFF) {
+                appPreferencesRepository.setPasswordReauthenticationPolicy(
+                    currentPolicy.copy(interval = interval),
+                )
+                updatePasswordReauthenticationPolicy(currentPolicy.copy(interval = interval))
+                return@launch
+            }
+
+            // Changing an enabled policy is deliberately immediate. The evaluator
+            // derives the new deadline from the original manual verification.
+            if (currentPolicy.interval != PasswordReauthenticationInterval.OFF) {
+                appPreferencesRepository.setPasswordReauthenticationPolicy(
+                    currentPolicy.copy(interval = interval),
+                )
+                updatePasswordReauthenticationPolicy(currentPolicy.copy(interval = interval))
+                return@launch
+            }
+
+            val candidate = currentPolicy.copy(interval = interval)
+            if (!passwordReauthenticationEvaluator.evaluate(candidate).requiresManualVerification) {
+                appPreferencesRepository.setPasswordReauthenticationPolicy(candidate)
+                updatePasswordReauthenticationPolicy(candidate)
+                return@launch
+            }
+
+            _uiState.update {
+                it.copy(
+                    pendingPasswordReauthenticationInterval = interval,
+                    passwordReauthenticationPasskeyError = null,
+                )
+            }
+        }
+    }
+
+    fun submitPasswordReauthenticationPasskey(passkey: String) {
+        val interval = _uiState.value.pendingPasswordReauthenticationInterval ?: return
+        runLoadingAction(
+            onStart = {
+                _uiState.update { it.copy(passwordReauthenticationPasskeyError = null) }
+            },
+            onFailure = {
+                _uiState.update {
+                    it.copy(
+                        passwordReauthenticationPasskeyError =
+                            getString(Res.string.settings_verify_passkey_failed),
+                    )
+                }
+            },
+        ) {
+            val lib = twoFacLib
+            if (lib == null) {
+                _uiState.update {
+                    it.copy(
+                        passwordReauthenticationPasskeyError =
+                            getString(Res.string.settings_password_reauthentication_verify_unavailable),
+                    )
+                }
+                return@runLoadingAction
+            }
+
+            lib.unlock(passkey)
+            val policy = passwordReauthenticationEvaluator.recordSuccessfulUnlock(
+                policy = appPreferencesRepository.load().passwordReauthenticationPolicy.copy(
+                    interval = interval,
+                ),
+                source = VaultUnlockSource.MANUAL_PASSWORD,
+            )
+            appPreferencesRepository.setPasswordReauthenticationPolicy(policy)
+            updatePasswordReauthenticationPolicy(policy)
+            _uiState.update {
+                it.copy(
+                    pendingPasswordReauthenticationInterval = null,
+                    passwordReauthenticationPasskeyError = null,
+                )
+            }
+        }
+    }
+
+    private fun updatePasswordReauthenticationPreferences(preferences: AppPreferences) {
+        val policy = preferences.passwordReauthenticationPolicy
+        val evaluation = passwordReauthenticationEvaluator.evaluate(policy)
+        _uiState.update {
+            it.copy(
+                appPreferences = preferences,
+                passwordReauthenticationInterval = policy.interval,
+                passwordReauthenticationNextRequiredAtEpochSeconds =
+                    evaluation.deadlineAtEpochSeconds,
+            )
+        }
+    }
+
+    private fun updatePasswordReauthenticationPolicy(
+        policy: PasswordReauthenticationPolicy,
+    ) {
+        updatePasswordReauthenticationPreferences(
+            _uiState.value.appPreferences.copy(passwordReauthenticationPolicy = policy),
+        )
     }
 
     fun requestDeleteStorage() {
@@ -577,7 +718,7 @@ class SettingsViewModel(
         onFailure: (suspend (Exception) -> Unit)? = null,
         block: suspend () -> Unit,
     ) {
-        viewModelScope.launch {
+        viewModelScope.launch(coroutineDispatcher) {
             _uiState.update { it.copy(isLoading = true) }
             onStart?.invoke()
             try {

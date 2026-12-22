@@ -22,6 +22,27 @@
     <string name="settings_upcoming_code_title">次のコードを表示</string>
     <string name="settings_upcoming_code_description">次の TOTP コードが有効になる数秒前に表示します。</string>
 
+    <!-- 定期的な手動パスワード確認 -->
+    <string name="settings_password_reauthentication_title">定期的なパスワード確認</string>
+    <string name="settings_password_reauthentication_description">選択した間隔の後に保管庫パスワードの手動入力を要求します。生体認証、端末の認証情報、WebAuthn ではこの定期的な手動確認要件を満たせません。</string>
+    <string name="settings_password_reauthentication_card_content_description">定期的なパスワード確認。現在の間隔：%1$s</string>
+    <string name="settings_password_reauthentication_current">現在の間隔：%1$s</string>
+    <string name="settings_password_reauthentication_next_due">次回の手動パスワード入力期限：%1$s</string>
+    <string name="settings_password_reauthentication_not_scheduled">定期的なパスワード確認は予定されていません</string>
+    <string name="settings_password_reauthentication_change">間隔を変更</string>
+    <string name="settings_password_reauthentication_change_content_description">定期的なパスワード確認の間隔を変更</string>
+    <string name="settings_password_reauthentication_dialog_title">定期的なパスワード確認を要求</string>
+    <string name="settings_password_reauthentication_dialog_description">手動入力したパスワードが有効な期間を選択します。最近の確認がない状態で間隔を選ぶと、手動確認を求められます。</string>
+    <string name="settings_password_reauthentication_manual_title">保管庫パスワードを確認</string>
+    <string name="settings_password_reauthentication_manual_description">この間隔を有効にするには保管庫パスワードを手動で入力してください。生体認証、端末の認証情報、WebAuthn ではこの確認を代替できません。</string>
+    <string name="settings_password_reauthentication_verify_unavailable">パスワード確認を利用できません</string>
+    <string name="settings_password_reauthentication_interval_off">オフ</string>
+    <string name="settings_password_reauthentication_interval_2_days">2 日ごと</string>
+    <string name="settings_password_reauthentication_interval_7_days">7 日ごと</string>
+    <string name="settings_password_reauthentication_interval_15_days">15 日ごと</string>
+    <string name="settings_password_reauthentication_interval_30_days">30 日ごと</string>
+    <string name="settings_password_reauthentication_interval_90_days">90 日ごと</string>
+
     <!-- Secure/biometric unlock snackbars -->
     <string name="settings_secure_unlock_unavailable">セキュアロック解除は利用できません</string>
     <string name="settings_secure_unlock_enabled">セキュアロック解除を有効にしました</string>
