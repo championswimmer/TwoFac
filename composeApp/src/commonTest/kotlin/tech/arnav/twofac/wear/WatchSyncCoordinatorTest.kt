@@ -2,9 +2,14 @@ package tech.arnav.twofac.wear
 
 import tech.arnav.twofac.companion.CompanionSyncSourceAccount
 import tech.arnav.twofac.companion.buildCompanionSyncSnapshot
+import tech.arnav.twofac.companion.loadCompanionSyncSourceAccounts
+import tech.arnav.twofac.lib.TwoFacLib
+import tech.arnav.twofac.lib.storage.MemoryStorage
 import tech.arnav.twofac.lib.theme.AccountColorTag
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class WatchSyncCoordinatorTest {
@@ -41,5 +46,20 @@ class WatchSyncCoordinatorTest {
         )
 
         assertNull(snapshot.accounts.single().issuer)
+    }
+
+    @Test
+    fun testLockedVaultCannotProduceCompanionSnapshotSource() = runTest {
+        val storage = MemoryStorage()
+        val library = TwoFacLib.initialise(storage)
+        library.unlock("password")
+        library.addAccount(
+            "otpauth://totp/GitHub:user?secret=JBSWY3DPEHPK3PXP&issuer=GitHub",
+        )
+        library.lock()
+
+        assertFailsWith<IllegalStateException> {
+            loadCompanionSyncSourceAccounts(library)
+        }
     }
 }

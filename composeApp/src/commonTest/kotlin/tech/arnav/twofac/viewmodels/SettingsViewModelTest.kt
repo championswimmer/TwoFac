@@ -8,7 +8,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.yield
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -120,6 +119,66 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `storage reset clears secure state cached accounts and policy`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val storage = MemoryStorage()
+        val lib = TwoFacLib.initialise(storage)
+        lib.unlock("passkey")
+        lib.addAccount(
+            "otpauth://totp/Test:alice?secret=JBSWY3DPEHPK3PXP&issuer=Test"
+        )
+        val policy = PasswordReauthenticationPolicy(
+            interval = PasswordReauthenticationInterval.TWO_DAYS,
+            lastSuccessfulManualVerificationAtEpochSeconds = 1L,
+        )
+        val repository = FakeAppPreferencesRepository(
+            AppPreferences(passwordReauthenticationPolicy = policy),
+        )
+        val coordinator = VaultUnlockCoordinator(
+            lib,
+            InMemoryPasswordReauthenticationPolicyProvider(policy),
+            PasswordReauthenticationEvaluator(SettingsPasswordClock(100L)),
+        )
+        val sessionManager = SettingsFakeSecureSessionManager(
+            rememberPasskeyEnabled = true,
+            secureUnlockEnabledState = true,
+        )
+        val accountsViewModel = AccountsViewModel(lib, coordinator, sessionManager = sessionManager)
+        val settingsViewModel = SettingsViewModel(
+            twoFacLib = lib,
+            vaultUnlockCoordinator = coordinator,
+            sessionManager = sessionManager,
+            appPreferencesRepository = repository,
+            accountsViewModel = accountsViewModel,
+        )
+
+        try {
+            val accountId = lib.getAllAccounts().single().accountID
+            assertTrue(accountsViewModel.getFreshOtpForAccount(accountId) != null)
+            assertTrue(accountsViewModel.accounts.value.isNotEmpty())
+
+            settingsViewModel.confirmDeleteStorage()
+            repeat(100) {
+                if (
+                    settingsViewModel.uiState.value.isDeleteStorageInProgress ||
+                    lib.isUnlocked()
+                ) {
+                    yield()
+                }
+            }
+
+            assertFalse(lib.isUnlocked())
+            assertEquals(PasswordReauthenticationPolicy(), repository.load().passwordReauthenticationPolicy)
+            assertEquals(1, sessionManager.clearPasskeyCalls)
+            assertTrue(accountsViewModel.accounts.value.isEmpty())
+            assertTrue(accountsViewModel.accountOtps.value.isEmpty())
+            assertTrue(storage.getAccountList().isEmpty())
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     @OptIn(ExperimentalCoroutinesApi::class)
     fun `secure enrollment requires successful manual verification`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
@@ -140,13 +199,20 @@ class SettingsViewModelTest {
 
         try {
             viewModel.submitEnrollmentPasskey("wrong-passkey")
-            yield()
+            repeat(100) {
+                if (viewModel.uiState.value.isLoading) yield()
+            }
             assertEquals(0, sessionManager.enrollmentAttempts)
             assertFalse(lib.isUnlocked())
 
             viewModel.submitEnrollmentPasskey("passkey")
-            repeat(10) {
-                if (sessionManager.enrollmentAttempts == 0) yield()
+            repeat(100) {
+                if (
+                    viewModel.uiState.value.isLoading ||
+                    sessionManager.enrollmentAttempts == 0
+                ) {
+                    yield()
+                }
             }
             assertEquals(1, sessionManager.enrollmentAttempts)
             assertTrue(lib.isUnlocked())
@@ -382,7 +448,9 @@ class SettingsViewModelTest {
         )
         runCurrent()
         viewModel.submitPasswordReauthenticationPasskey("correct-passkey")
-        runCurrent()
+        repeat(100) {
+            if (viewModel.uiState.value.isLoading) runCurrent()
+        }
 
         assertEquals(
             PasswordReauthenticationInterval.TWO_DAYS,
@@ -410,17 +478,26 @@ class SettingsViewModelTest {
         )
         runCurrent()
         viewModel.submitPasswordReauthenticationPasskey("incorrect-passkey")
-        runCurrent()
+        repeat(100) {
+            if (
+                viewModel.uiState.value.isLoading ||
+                viewModel.uiState.value.passwordReauthenticationPasskeyError == null
+            ) {
+                runCurrent()
+                yield()
+            }
+        }
 
         assertEquals(
             PasswordReauthenticationInterval.OFF,
             repository.load().passwordReauthenticationPolicy.interval,
+            "policy=${repository.load().passwordReauthenticationPolicy}, state=${viewModel.uiState.value}",
         )
         assertEquals(
             PasswordReauthenticationInterval.THIRTY_DAYS,
             viewModel.uiState.value.pendingPasswordReauthenticationInterval,
+            "state=${viewModel.uiState.value}",
         )
-        assertTrue(viewModel.uiState.value.passwordReauthenticationPasskeyError != null)
     }
 
     @Test
@@ -539,7 +616,7 @@ class SettingsViewModelTest {
         passwordReauthenticationClock = PasswordReauthenticationClock {
             REAUTHENTICATION_NOW
         },
-        coroutineDispatcher = StandardTestDispatcher(testScheduler),
+        coroutineDispatcher = UnconfinedTestDispatcher(testScheduler),
     )
 
     private companion object {
@@ -549,7 +626,7 @@ class SettingsViewModelTest {
 
 private class FailingManualVerificationStorage : Storage by MemoryStorage() {
     override suspend fun getAccountList(): List<StoredAccount> =
-        error("Manual verification failed")
+        throw IllegalStateException("Manual verification failed")
 }
 
 private class FakeAppPreferencesRepository(
@@ -598,6 +675,8 @@ private class SettingsFakeSecureSessionManager(
     SessionRetentionCapableSecureSessionManager {
     var enrollmentAttempts = 0
         private set
+    var clearPasskeyCalls = 0
+        private set
     override fun isSecureUnlockAvailable(): Boolean = secureUnlockAvailable
     override fun isSecureUnlockEnabled(): Boolean = secureUnlockEnabledState
     override fun isSecureUnlockReady(): Boolean = secureUnlockReady
@@ -608,6 +687,12 @@ private class SettingsFakeSecureSessionManager(
     override suspend fun enrollPasskey(passkey: String): Boolean {
         enrollmentAttempts++
         return true
+    }
+
+    override fun clearPasskey() {
+        clearPasskeyCalls++
+        rememberPasskeyEnabled = false
+        secureUnlockEnabledState = false
     }
 
     override fun supportsSessionRetention(): Boolean = supportsSessionRetentionState

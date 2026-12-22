@@ -4,8 +4,10 @@ import ca.gosyer.appdirs.AppDirs
 import io.github.xxfast.kstore.KStore
 import io.github.xxfast.kstore.file.storeOf
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -74,16 +76,18 @@ private fun ensureDesktopSettingsFileExists(filePath: Path) {
     }
 }
 
-class DesktopSettingsManager {
-    private val store = DesktopSettingsStore.store
+class DesktopSettingsManager internal constructor(
+    private val store: KStore<DesktopSettings>? = DesktopSettingsStore.store,
+) {
 
     // These must stay suspend (no runBlocking): callers may run on the UI thread, which the
     // store's coroutines also need, so blocking it deadlocks the app.
     private suspend fun currentSettings(): DesktopSettings {
         return try {
-            store?.get() ?: DesktopSettings()
-        } catch (_: Exception) {
-            DesktopSettings()
+            store?.get() ?: failClosedDesktopSettings()
+        } catch (failure: Throwable) {
+            if (failure is CancellationException) throw failure
+            failClosedDesktopSettings()
         }
     }
 
@@ -100,7 +104,12 @@ class DesktopSettingsManager {
         return currentSettings().trayIconEnabled
     }
 
-    val isTrayIconEnabledFlow: Flow<Boolean> = store?.updates?.map { (it ?: DesktopSettings()).trayIconEnabled }
+    val isTrayIconEnabledFlow: Flow<Boolean> = store?.updates
+        ?.map { (it ?: failClosedDesktopSettings()).trayIconEnabled }
+        ?.catch { failure ->
+            if (failure is CancellationException) throw failure
+            emit(false)
+        }
         ?: flowOf(false)
 
     suspend fun setTrayIconEnabled(enabled: Boolean) {
@@ -111,9 +120,15 @@ class DesktopSettingsManager {
         return currentSettings().toAppPreferences()
     }
 
-    val appPreferencesFlow: Flow<AppPreferences> = store?.updates?.map {
-        (it ?: DesktopSettings()).toAppPreferences()
-    } ?: flowOf(AppPreferences())
+    val appPreferencesFlow: Flow<AppPreferences> = store?.updates
+        ?.map {
+            (it ?: failClosedDesktopSettings()).toAppPreferences()
+        }
+        ?.catch { failure ->
+            if (failure is CancellationException) throw failure
+            emit(failClosedDesktopSettings().toAppPreferences())
+        }
+        ?: flowOf(failClosedDesktopSettings().toAppPreferences())
 
     suspend fun setShowUpcomingCode(enabled: Boolean) {
         updateSettings { it.copy(showUpcomingCode = enabled) }
@@ -128,3 +143,9 @@ class DesktopSettingsManager {
         passwordReauthenticationPolicy = passwordReauthenticationPolicy,
     )
 }
+
+private fun failClosedDesktopSettings() = DesktopSettings(
+    passwordReauthenticationPolicy = PasswordReauthenticationPolicy(
+        interval = tech.arnav.twofac.lib.security.PasswordReauthenticationInterval.TWO_DAYS,
+    ),
+)

@@ -1,10 +1,23 @@
 package tech.arnav.twofac.settings
 
+import io.github.xxfast.kstore.Codec
+import io.github.xxfast.kstore.storeOf
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import tech.arnav.twofac.lib.TwoFacLib
+import tech.arnav.twofac.lib.security.PasswordReauthenticationClock
+import tech.arnav.twofac.lib.security.PasswordReauthenticationEvaluator
 import tech.arnav.twofac.lib.security.PasswordReauthenticationInterval
 import tech.arnav.twofac.lib.security.PasswordReauthenticationPolicy
+import tech.arnav.twofac.lib.storage.MemoryStorage
+import tech.arnav.twofac.session.InMemoryPasswordReauthenticationPolicyProvider
+import tech.arnav.twofac.session.VaultUnlockCoordinator
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class DesktopSettingsStoreTest {
     @Test
@@ -37,4 +50,74 @@ class DesktopSettingsStoreTest {
         assertEquals(false, settings.showUpcomingCode)
         assertEquals(PasswordReauthenticationPolicy(), settings.passwordReauthenticationPolicy)
     }
+
+    @Test
+    fun `malformed desktop settings store fails closed and blocks coordinator`() = runTest {
+        val manager = DesktopSettingsManager(
+            storeOf(
+                codec = MalformedDesktopSettingsCodec(),
+                default = DesktopSettings(),
+            ),
+        )
+
+        assertFailClosed(manager)
+    }
+
+    @Test
+    fun `desktop settings read failure fails closed and blocks coordinator`() = runTest {
+        val manager = DesktopSettingsManager(
+            storeOf(
+                codec = FailingDesktopSettingsCodec(),
+                default = DesktopSettings(),
+            ),
+        )
+
+        assertFailClosed(manager)
+    }
+
+    @Test
+    fun `unavailable desktop settings store fails closed`() = runTest {
+        assertFailClosed(DesktopSettingsManager(store = null))
+    }
+
+    private suspend fun assertFailClosed(manager: DesktopSettingsManager) {
+        val preferences = manager.loadAppPreferences()
+        assertEquals(
+            PasswordReauthenticationInterval.TWO_DAYS,
+            preferences.passwordReauthenticationPolicy.interval,
+        )
+        assertNull(
+            preferences.passwordReauthenticationPolicy
+                .lastSuccessfulManualVerificationAtEpochSeconds,
+        )
+
+        val library = TwoFacLib.initialise(MemoryStorage(), passKey = "password")
+        val coordinator = VaultUnlockCoordinator(
+            library,
+            InMemoryPasswordReauthenticationPolicyProvider(
+                preferences.passwordReauthenticationPolicy,
+            ),
+            PasswordReauthenticationEvaluator(
+                PasswordReauthenticationClock { 100L },
+            ),
+        )
+        val state = coordinator.initialize()
+
+        assertTrue(state.requiresManualVerification)
+        assertFalse(library.isUnlocked())
+    }
+}
+
+private class MalformedDesktopSettingsCodec : Codec<DesktopSettings> {
+    override suspend fun encode(value: DesktopSettings?) = Unit
+
+    override suspend fun decode(): DesktopSettings? =
+        Json.decodeFromString<DesktopSettings>("{\"trayIconEnabled\":")
+}
+
+private class FailingDesktopSettingsCodec : Codec<DesktopSettings> {
+    override suspend fun encode(value: DesktopSettings?) = Unit
+
+    override suspend fun decode(): DesktopSettings? =
+        throw SerializationException("desktop settings read failed")
 }

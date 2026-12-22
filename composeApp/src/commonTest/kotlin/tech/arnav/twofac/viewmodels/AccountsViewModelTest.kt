@@ -116,8 +116,10 @@ class AccountsViewModelTest {
                 "test-passkey",
                 VaultUnlockSource.MANUAL_PASSWORD,
             )
-            repeat(50) {
-                if (!viewModel.vaultState.value.isAccessAllowed) yield()
+            repeat(100) {
+                if (viewModel.isLoading.value || !viewModel.vaultState.value.isAccessAllowed) {
+                    yield()
+                }
             }
 
             assertTrue(
@@ -127,6 +129,56 @@ class AccountsViewModelTest {
             )
             assertEquals(200_000L, provider.load().lastSuccessfulManualVerificationAtEpochSeconds)
             assertTrue(viewModel.accountOtps.value.isNotEmpty())
+        } finally {
+            store.clear()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun `expired add and import routes cannot reach vault writes without manual unlock`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val storage = MemoryStorage()
+        val lib = TwoFacLib.initialise(storage)
+        lib.unlock("test-passkey")
+        val coordinator = VaultUnlockCoordinator(
+            lib,
+            InMemoryPasswordReauthenticationPolicyProvider(
+                PasswordReauthenticationPolicy(
+                    interval = PasswordReauthenticationInterval.TWO_DAYS,
+                    lastSuccessfulManualVerificationAtEpochSeconds = 1L,
+                ),
+            ),
+            PasswordReauthenticationEvaluator(MutablePasswordClock(200_000L)),
+        )
+        val viewModel = AccountsViewModel(lib, coordinator)
+        val store = ViewModelStore().apply { put("test", viewModel) }
+        try {
+            var addCompleted = false
+            viewModel.addAccount(
+                "otpauth://totp/Test:alice?secret=JBSWY3DPEHPK3PXP&issuer=Test",
+                passkey = null,
+            ) {
+                assertTrue(!it)
+                addCompleted = true
+            }
+            while (!addCompleted) yield()
+
+            val importCompletion = CompletableDeferred<BulkImportResult?>()
+            viewModel.importAccounts(
+                listOf(
+                    "otpauth://totp/Test:bob?secret=JBSWY3DPEHPK3PXP&issuer=Test",
+                ),
+                passkey = null,
+                importCompletion::complete,
+            )
+
+            assertNull(importCompletion.await())
+            assertTrue(storage.getAccountList().isEmpty())
+            assertTrue(viewModel.accounts.value.isEmpty())
+            assertTrue(viewModel.accountOtps.value.isEmpty())
+            assertTrue(!lib.isUnlocked())
         } finally {
             store.clear()
             Dispatchers.resetMain()
@@ -159,6 +211,7 @@ class AccountsViewModelTest {
     }
 
     @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun `bulk import without passkey rejects locked vault`() = runTest {
         // On Kotlin/Native runTest blocks the main thread, so a real Dispatchers.Main
         // (used by viewModelScope) cannot resume after a thread hop such as resource loading.

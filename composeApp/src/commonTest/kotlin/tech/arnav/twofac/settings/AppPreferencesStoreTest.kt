@@ -79,6 +79,16 @@ class AppPreferencesStoreTest {
     }
 
     @Test
+    fun `present null policy value fails closed`() {
+        assertPolicyValueFailsClosed("null")
+    }
+
+    @Test
+    fun `present primitive policy value fails closed`() {
+        assertPolicyValueFailsClosed("\"corrupt\"")
+    }
+
+    @Test
     fun `enabled metadata without manual verification remains manual-gated`() {
         val preferences = json.decodeFromString<AppPreferences>(
             """
@@ -97,6 +107,27 @@ class AppPreferencesStoreTest {
         )
         assertNull(
             preferences.passwordReauthenticationPolicy.lastSuccessfulManualVerificationAtEpochSeconds,
+        )
+    }
+
+    private fun assertPolicyValueFailsClosed(value: String) {
+        val preferences = json.decodeFromString<AppPreferences>(
+            """
+            {
+              "showUpcomingCode": false,
+              "passwordReauthenticationPolicy": $value
+            }
+            """.trimIndent(),
+        )
+
+        assertFalse(preferences.showUpcomingCode)
+        assertEquals(
+            PasswordReauthenticationInterval.TWO_DAYS,
+            preferences.passwordReauthenticationPolicy.interval,
+        )
+        assertNull(
+            preferences.passwordReauthenticationPolicy
+                .lastSuccessfulManualVerificationAtEpochSeconds,
         )
     }
 
