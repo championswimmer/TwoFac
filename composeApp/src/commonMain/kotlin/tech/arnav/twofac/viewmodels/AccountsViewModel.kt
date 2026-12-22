@@ -60,8 +60,15 @@ class AccountsViewModel(
 
     /** Return a passkey previously persisted by the session manager, or null. */
     suspend fun getSavedPasskey(): String? {
-        if (vaultUnlockCoordinator.onVaultAccess().requiresManualVerification) return null
-        return sessionManager?.getSavedPasskey()
+        val access = vaultUnlockCoordinator.onLifecycleAccess()
+        if (!access.permitsNonManualUnlock) return null
+        val saved = sessionManager?.getSavedPasskeyForUnlock() ?: return null
+        savedPasskeySource = saved.source
+        return saved.passkey
+    }
+
+    fun loadAccountsWithSavedPasskey(passkey: String) {
+        loadAccountsWithOtps(passkey, savedPasskeySource)
     }
 
     /** Clear any saved passkey from the session manager. */
@@ -72,6 +79,7 @@ class AccountsViewModel(
         (sessionManager as? SecureSessionManager)?.isSecureUnlockReady() ?: false
 
     private var otpAutoRefreshJob: Job? = null
+    private var savedPasskeySource = VaultUnlockSource.SECURE_DEVICE
 
     init {
         viewModelScope.launch {

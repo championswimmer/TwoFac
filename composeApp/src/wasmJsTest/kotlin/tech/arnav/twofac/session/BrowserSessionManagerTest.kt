@@ -13,6 +13,7 @@ import tech.arnav.twofac.lib.security.PasswordReauthenticationClock
 import tech.arnav.twofac.lib.security.PasswordReauthenticationEvaluator
 import tech.arnav.twofac.lib.security.PasswordReauthenticationInterval
 import tech.arnav.twofac.lib.security.PasswordReauthenticationPolicy
+import tech.arnav.twofac.lib.security.VaultUnlockSource
 import tech.arnav.twofac.lib.storage.MemoryStorage
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -426,10 +427,11 @@ class BrowserSessionManagerTest {
         manager.setRememberPasskey(true)
         manager.setSecureUnlockRetentionPolicy(SecureUnlockRetentionPolicy.RETAIN_FOR_CURRENT_SESSION)
 
-        val attempt = manager.unlockWithOutcome()
+        val saved = manager.getSavedPasskeyForUnlock()
 
-        assertEquals(SecureUnlockOutcome.SUCCESS, attempt.outcome)
-        assertEquals("password", attempt.passkey)
+        assertEquals(SecureUnlockOutcome.SUCCESS, manager.lastUnlockOutcome)
+        assertEquals("password", saved?.passkey)
+        assertEquals(VaultUnlockSource.CACHED_SESSION, saved?.source)
         assertEquals(1, cache.readCount)
         assertNull(client.lastAuthenticateCredentialId)
         assertEquals(100L, provider.load().lastSuccessfulManualVerificationAtEpochSeconds)

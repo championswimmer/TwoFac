@@ -37,7 +37,7 @@ class AppPreferencesStoreTest {
     }
 
     @Test
-    fun `corrupt policy metadata migrates to off without changing other preferences`() {
+    fun `corrupt policy metadata fails closed without changing other preferences`() {
         val preferences = json.decodeFromString<AppPreferences>(
             """
             {
@@ -51,12 +51,12 @@ class AppPreferencesStoreTest {
         )
 
         assertFalse(preferences.showUpcomingCode)
-        assertEquals(PasswordReauthenticationInterval.OFF, preferences.passwordReauthenticationPolicy.interval)
+        assertEquals(PasswordReauthenticationInterval.TWO_DAYS, preferences.passwordReauthenticationPolicy.interval)
         assertNull(preferences.passwordReauthenticationPolicy.lastSuccessfulManualVerificationAtEpochSeconds)
     }
 
     @Test
-    fun `corrupt timestamp rejects policy metadata`() {
+    fun `corrupt timestamp rejects policy metadata and requires manual verification`() {
         val preferences = json.decodeFromString<AppPreferences>(
             """
             {
@@ -69,11 +69,17 @@ class AppPreferencesStoreTest {
             """.trimIndent(),
         )
 
-        assertEquals(PasswordReauthenticationPolicy(), preferences.passwordReauthenticationPolicy)
+        assertEquals(
+            PasswordReauthenticationInterval.TWO_DAYS,
+            preferences.passwordReauthenticationPolicy.interval,
+        )
+        assertNull(
+            preferences.passwordReauthenticationPolicy.lastSuccessfulManualVerificationAtEpochSeconds,
+        )
     }
 
     @Test
-    fun `enabled metadata without manual verification migrates to off`() {
+    fun `enabled metadata without manual verification remains manual-gated`() {
         val preferences = json.decodeFromString<AppPreferences>(
             """
             {
@@ -85,7 +91,13 @@ class AppPreferencesStoreTest {
             """.trimIndent(),
         )
 
-        assertEquals(PasswordReauthenticationPolicy(), preferences.passwordReauthenticationPolicy)
+        assertEquals(
+            PasswordReauthenticationInterval.TWO_DAYS,
+            preferences.passwordReauthenticationPolicy.interval,
+        )
+        assertNull(
+            preferences.passwordReauthenticationPolicy.lastSuccessfulManualVerificationAtEpochSeconds,
+        )
     }
 
     @Test
@@ -102,7 +114,13 @@ class AppPreferencesStoreTest {
             """.trimIndent(),
         )
 
-        assertEquals(PasswordReauthenticationPolicy(), preferences.passwordReauthenticationPolicy)
+        assertEquals(
+            PasswordReauthenticationInterval.TWO_DAYS,
+            preferences.passwordReauthenticationPolicy.interval,
+        )
+        assertNull(
+            preferences.passwordReauthenticationPolicy.lastSuccessfulManualVerificationAtEpochSeconds,
+        )
     }
 
     @Test

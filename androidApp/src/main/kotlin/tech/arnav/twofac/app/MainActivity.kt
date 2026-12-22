@@ -57,6 +57,16 @@ class MainActivity : FragmentActivity() {
         }
         super.onDestroy()
     }
+
+    override fun onStart() {
+        super.onStart()
+        (application as TwoFacApplication).checkVaultAccessOnActivityStart()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        (application as TwoFacApplication).checkVaultAccessOnForeground()
+    }
 }
 
 @Preview

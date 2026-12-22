@@ -1,5 +1,12 @@
 package tech.arnav.twofac.session
 
+import tech.arnav.twofac.lib.security.VaultUnlockSource
+
+data class SavedSessionPasskey(
+    val passkey: String,
+    val source: VaultUnlockSource,
+)
+
 /**
  * Manages passkey session persistence.
  *
@@ -21,6 +28,17 @@ interface SessionManager {
 
     /** Return the previously saved passkey, or null if none is stored or the feature is disabled. */
     suspend fun getSavedPasskey(): String?
+
+    /**
+     * Return a saved passkey together with the source used to retrieve it.
+     *
+     * Existing managers retain the secure-device default until they can distinguish
+     * a process-local cache from a platform credential.
+     */
+    suspend fun getSavedPasskeyForUnlock(): SavedSessionPasskey? =
+        getSavedPasskey()?.let {
+            SavedSessionPasskey(it, VaultUnlockSource.SECURE_DEVICE)
+        }
 
     /** Persist the passkey (only effective when the feature is enabled). */
     fun savePasskey(passkey: String)

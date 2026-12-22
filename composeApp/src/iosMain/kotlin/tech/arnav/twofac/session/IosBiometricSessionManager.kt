@@ -4,13 +4,24 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSUserDefaults
 import platform.LocalAuthentication.LAContext
 import platform.LocalAuthentication.LAPolicyDeviceOwnerAuthenticationWithBiometrics
+import tech.arnav.twofac.lib.security.VaultUnlockSource
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
+
+interface IosBiometricSessionOperations {
+    fun isAvailable(): Boolean
+    fun hasStoredPasskey(service: String, account: String): Boolean
+    fun save(service: String, account: String, passkey: String): Boolean
+    fun delete(service: String, account: String)
+    suspend fun retrieve(service: String, account: String): String?
+}
 
 @OptIn(ExperimentalForeignApi::class)
 class IosBiometricSessionManager(
     private val userDefaults: NSUserDefaults = NSUserDefaults.standardUserDefaults,
+    private val vaultUnlockCoordinator: VaultUnlockCoordinator,
     private val sessionPasskeyCache: SessionPasskeyCache = InMemorySessionPasskeyCache(),
+    private val operations: IosBiometricSessionOperations = DefaultIosBiometricSessionOperations(),
 ) : BiometricSessionManager, SessionRetentionCapableSecureSessionManager {
 
     companion object {
@@ -23,11 +34,7 @@ class IosBiometricSessionManager(
     override fun isAvailable(): Boolean = isBiometricAvailable()
 
     override fun isBiometricAvailable(): Boolean {
-        val context = LAContext()
-        return context.canEvaluatePolicy(
-            LAPolicyDeviceOwnerAuthenticationWithBiometrics,
-            error = null,
-        )
+        return operations.isAvailable()
     }
 
     override fun isBiometricEnabled(): Boolean {
@@ -35,7 +42,9 @@ class IosBiometricSessionManager(
     }
 
     override fun isSecureUnlockReady(): Boolean {
-        return isBiometricEnabled() && KeychainHelper.exists(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT)
+        if (!secureUnlockPermitted()) return false
+        return isBiometricEnabled() &&
+            operations.hasStoredPasskey(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT)
     }
 
     override fun setBiometricEnabled(enabled: Boolean) {
@@ -72,13 +81,22 @@ class IosBiometricSessionManager(
     }
 
     override suspend fun getSavedPasskey(): String? {
+        return getSavedPasskeyForUnlock()?.passkey
+    }
+
+    override suspend fun getSavedPasskeyForUnlock(): SavedSessionPasskey? {
+        if (!secureUnlockPermitted()) return null
         if (!isBiometricEnabled()) return null
 
-        readRetainedPasskey(sessionPasskeyCache)?.let { return it }
+        readRetainedPasskey(sessionPasskeyCache)?.let {
+            if (!secureUnlockPermitted()) return null
+            return SavedSessionPasskey(it, VaultUnlockSource.CACHED_SESSION)
+        }
 
-        val passkey = authenticateAndRetrieve() ?: return null
+        val passkey = operations.retrieve(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT) ?: return null
+        if (!secureUnlockPermitted()) return null
         writeRetainedPasskey(sessionPasskeyCache, passkey)
-        return passkey
+        return SavedSessionPasskey(passkey, VaultUnlockSource.SECURE_DEVICE)
     }
 
     override fun savePasskey(passkey: String) {
@@ -88,7 +106,7 @@ class IosBiometricSessionManager(
 
     override fun clearPasskey() {
         clearRetainedPasskey(sessionPasskeyCache)
-        KeychainHelper.delete(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT)
+        operations.delete(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT)
     }
 
     override suspend fun enrollPasskey(passkey: String): Boolean {
@@ -96,17 +114,59 @@ class IosBiometricSessionManager(
             println("IosBiometricSessionManager: biometric not available, cannot enroll")
             return false
         }
-        val saved = KeychainHelper.save(
-            service = KEYCHAIN_SERVICE,
-            account = KEYCHAIN_ACCOUNT,
-            value = passkey,
-            requireBiometric = true,
-        )
+        val saved = operations.save(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT, passkey)
         if (saved) {
             writeRetainedPasskey(sessionPasskeyCache, passkey)
         }
         println("IosBiometricSessionManager: enrollPasskey save result=$saved")
         return saved
+    }
+
+    fun onLifecycleAccess(): VaultUnlockGateState {
+        return clearCachedPasskeyIfBlocked(vaultUnlockCoordinator.onLifecycleAccess())
+    }
+
+    fun onForeground(): VaultUnlockGateState {
+        return clearCachedPasskeyIfBlocked(vaultUnlockCoordinator.onForeground())
+    }
+
+    private fun clearCachedPasskeyIfBlocked(
+        access: VaultUnlockGateState,
+    ): VaultUnlockGateState {
+        return access.also {
+            if (!access.permitsNonManualUnlock) {
+                clearRetainedPasskey(sessionPasskeyCache)
+            }
+        }
+    }
+
+    private fun secureUnlockPermitted(): Boolean =
+        onLifecycleAccess().permitsNonManualUnlock
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private class DefaultIosBiometricSessionOperations : IosBiometricSessionOperations {
+    override fun isAvailable(): Boolean {
+        val context = LAContext()
+        return context.canEvaluatePolicy(
+            LAPolicyDeviceOwnerAuthenticationWithBiometrics,
+            error = null,
+        )
+    }
+
+    override fun hasStoredPasskey(service: String, account: String): Boolean =
+        KeychainHelper.exists(service, account)
+
+    override fun save(service: String, account: String, passkey: String): Boolean =
+        KeychainHelper.save(
+            service = service,
+            account = account,
+            value = passkey,
+            requireBiometric = true,
+        )
+
+    override fun delete(service: String, account: String) {
+        KeychainHelper.delete(service, account)
     }
 
     /**
@@ -121,25 +181,30 @@ class IosBiometricSessionManager(
      * The authenticated LAContext is passed to KeychainHelper.read() via
      * kSecUseAuthenticationContext so that real devices do not double-prompt.
      */
-    private suspend fun authenticateAndRetrieve(): String? = suspendCoroutine { continuation ->
-        val context = LAContext()
-        context.localizedFallbackTitle = "Use passkey instead"
+    override suspend fun retrieve(service: String, account: String): String? =
+        suspendCoroutine { continuation ->
+            val context = LAContext()
+            context.localizedFallbackTitle = "Use passkey instead"
 
-        if (!context.canEvaluatePolicy(LAPolicyDeviceOwnerAuthenticationWithBiometrics, error = null)) {
-            continuation.resume(null)
-            return@suspendCoroutine
-        }
-
-        context.evaluatePolicy(
-            policy = LAPolicyDeviceOwnerAuthenticationWithBiometrics,
-            localizedReason = "Unlock TwoFac to access your 2FA codes",
-        ) { success, _ ->
-            if (success) {
-                // Pass the pre-authenticated LAContext to avoid double Face ID prompt on real devices.
-                continuation.resume(KeychainHelper.read(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT, context))
-            } else {
+            if (!context.canEvaluatePolicy(
+                    LAPolicyDeviceOwnerAuthenticationWithBiometrics,
+                    error = null,
+                )
+            ) {
                 continuation.resume(null)
+                return@suspendCoroutine
+            }
+
+            context.evaluatePolicy(
+                policy = LAPolicyDeviceOwnerAuthenticationWithBiometrics,
+                localizedReason = "Unlock TwoFac to access your 2FA codes",
+            ) { success, _ ->
+                if (success) {
+                    // Pass the pre-authenticated LAContext to avoid double Face ID prompt on real devices.
+                    continuation.resume(KeychainHelper.read(service, account, context))
+                } else {
+                    continuation.resume(null)
+                }
             }
         }
-    }
 }

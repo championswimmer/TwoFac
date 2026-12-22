@@ -92,6 +92,7 @@ internal class BrowserSessionManager(
 
     var lastUnlockOutcome: SecureUnlockOutcome = SecureUnlockOutcome.UNAVAILABLE
         private set
+    private var lastSavedPasskeySource = VaultUnlockSource.SECURE_DEVICE
 
     override fun isAvailable(): Boolean = isSecureUnlockAvailable()
 
@@ -100,8 +101,13 @@ internal class BrowserSessionManager(
     override fun setRememberPasskey(enabled: Boolean) = setSecureUnlockEnabled(enabled)
 
     override suspend fun getSavedPasskey(): String? {
-        val unlockAttempt = unlockWithOutcome()
-        return unlockAttempt.passkey
+        return getSavedPasskeyForUnlock()?.passkey
+    }
+
+    override suspend fun getSavedPasskeyForUnlock(): SavedSessionPasskey? {
+        val attempt = unlockWithOutcome()
+        val passkey = attempt.passkey ?: return null
+        return SavedSessionPasskey(passkey, attempt.source ?: lastSavedPasskeySource)
     }
 
     override fun savePasskey(passkey: String) {
@@ -122,13 +128,7 @@ internal class BrowserSessionManager(
     }
 
     override fun isSecureUnlockReady(): Boolean {
-        val gateState = vaultUnlockCoordinator?.state?.value
-        if (
-            gateState?.requiresManualVerification == true ||
-            (gateState != null && gateState.reason == null)
-        ) {
-            return false
-        }
+        if (vaultUnlockCoordinator != null && !vaultUnlockCoordinator.onLifecycleAccess().permitsNonManualUnlock) return false
         return isSecureUnlockEnabled() && isPasskeyEnrolled()
     }
 
@@ -284,22 +284,27 @@ internal class BrowserSessionManager(
             )
         }
 
-        var retrievalAttempt: SecureUnlockAttempt? = null
         val coordinator = vaultUnlockCoordinator
         if (coordinator == null) return retrieveSavedPasskeyWithOutcome()
         coordinator.initialize()
 
-        val result = coordinator.attemptUnlock(
-            source = VaultUnlockSource.SECURE_DEVICE,
-        ) {
-            retrieveSavedPasskeyWithOutcome().also { retrievalAttempt = it }.passkey
+        val access = coordinator.onLifecycleAccess()
+        if (!access.permitsNonManualUnlock) {
+            clearRetainedPasskey(sessionPasskeyCache)
+            lastUnlockOutcome = SecureUnlockOutcome.MANUAL_VERIFICATION_REQUIRED
+            return SecureUnlockAttempt(
+                outcome = lastUnlockOutcome,
+                detail = "Manual password verification is required",
+            )
         }
+        val retrievalAttempt = retrieveSavedPasskeyWithOutcome()
+        val passkey = retrievalAttempt.passkey ?: return retrievalAttempt
+        lastSavedPasskeySource = retrievalAttempt.source ?: VaultUnlockSource.SECURE_DEVICE
+        val result = coordinator.unlock(passkey, lastSavedPasskeySource)
         return when (result) {
             is VaultUnlockResult.Succeeded -> {
                 lastUnlockOutcome = SecureUnlockOutcome.SUCCESS
-                retrievalAttempt ?: SecureUnlockAttempt(
-                    outcome = SecureUnlockOutcome.SUCCESS,
-                )
+                retrievalAttempt
             }
             VaultUnlockResult.ManualVerificationRequired -> {
                 lastUnlockOutcome = SecureUnlockOutcome.MANUAL_VERIFICATION_REQUIRED
@@ -329,6 +334,7 @@ internal class BrowserSessionManager(
                 outcome = SecureUnlockOutcome.SUCCESS,
                 passkey = retainedPasskey,
                 detail = "Retained passkey cache hit",
+                source = VaultUnlockSource.CACHED_SESSION,
             )
         }
 
@@ -411,6 +417,7 @@ internal class BrowserSessionManager(
             SecureUnlockOutcome.SUCCESS,
             passkey = decryptedPasskey,
             detail = authResult.message,
+            source = VaultUnlockSource.SECURE_DEVICE,
         )
     }
 

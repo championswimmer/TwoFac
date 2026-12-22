@@ -29,6 +29,7 @@ class DesktopBiometricSessionManager(
 ) : BiometricSessionManager, SessionRetentionCapableSecureSessionManager {
     var lastUnlockOutcome: SecureUnlockOutcome = SecureUnlockOutcome.UNAVAILABLE
         private set
+    private var lastSavedPasskeySource = VaultUnlockSource.SECURE_DEVICE
 
     private val appDirs = AppDirs {
         appName = "TwoFac"
@@ -88,13 +89,7 @@ class DesktopBiometricSessionManager(
     }
 
     override fun isSecureUnlockReady(): Boolean {
-        val gateState = vaultUnlockCoordinator?.state?.value
-        if (
-            gateState?.requiresManualVerification == true ||
-            (gateState != null && gateState.reason == null)
-        ) {
-            return false
-        }
+        if (vaultUnlockCoordinator != null && !vaultUnlockCoordinator.onLifecycleAccess().permitsNonManualUnlock) return false
         return isBiometricEnabled() && backend.hasStoredPasskey()
     }
 
@@ -130,7 +125,13 @@ class DesktopBiometricSessionManager(
     }
 
     override suspend fun getSavedPasskey(): String? {
-        return unlockWithOutcome().passkey
+        return getSavedPasskeyForUnlock()?.passkey
+    }
+
+    override suspend fun getSavedPasskeyForUnlock(): SavedSessionPasskey? {
+        val attempt = unlockWithOutcome()
+        val passkey = attempt.passkey ?: return null
+        return SavedSessionPasskey(passkey, attempt.source ?: lastSavedPasskeySource)
     }
 
     suspend fun unlockWithOutcome(): SecureUnlockAttempt {
@@ -146,12 +147,14 @@ class DesktopBiometricSessionManager(
         var retrievalOutcome = SecureUnlockOutcome.UNAVAILABLE
         var retrievedPasskey: String? = null
         var retrievalDetail: String? = null
+        var retrievalSource = VaultUnlockSource.SECURE_DEVICE
         val retrieve: suspend () -> String? = retrieve@{
             val retained = readRetainedPasskey(sessionPasskeyCache)
             if (retained != null) {
                 retrievalOutcome = SecureUnlockOutcome.SUCCESS
                 retrievalDetail = "Retained passkey cache hit"
                 retrievedPasskey = retained
+                retrievalSource = VaultUnlockSource.CACHED_SESSION
                 return@retrieve retained
             }
 
@@ -171,23 +174,41 @@ class DesktopBiometricSessionManager(
             }
         }
 
-        val result = vaultUnlockCoordinator?.attemptUnlock(
-            source = VaultUnlockSource.SECURE_DEVICE,
-            passkeyProvider = retrieve,
-        ) ?: run {
+        val coordinator = vaultUnlockCoordinator ?: run {
             retrieve()
             return coordinatorlessAttempt(
                 retrievalOutcome = retrievalOutcome,
                 retrievedPasskey = retrievedPasskey,
                 retrievalDetail = retrievalDetail,
+                retrievalSource = retrievalSource,
             )
         }
+        val access = coordinator.onLifecycleAccess()
+        if (!access.permitsNonManualUnlock) {
+            clearRetainedPasskey(sessionPasskeyCache)
+            return coordinatorAttempt(
+                outcome = SecureUnlockOutcome.MANUAL_VERIFICATION_REQUIRED,
+                detail = "Manual password verification is required",
+            )
+        }
+        val passkey = retrieve()
+            ?: return coordinatorAttempt(
+                outcome = if (retrievalOutcome == SecureUnlockOutcome.UNAVAILABLE) {
+                    SecureUnlockOutcome.CANCELLED
+                } else {
+                    retrievalOutcome
+                },
+                detail = retrievalDetail,
+            )
+        lastSavedPasskeySource = retrievalSource
+        val result = coordinator.unlock(passkey, lastSavedPasskeySource)
 
         return when (result) {
             is VaultUnlockResult.Succeeded -> coordinatorAttempt(
                 outcome = SecureUnlockOutcome.SUCCESS,
                 passkey = retrievedPasskey,
                 detail = retrievalDetail,
+                source = lastSavedPasskeySource,
             )
             VaultUnlockResult.ManualVerificationRequired -> coordinatorAttempt(
                 outcome = SecureUnlockOutcome.MANUAL_VERIFICATION_REQUIRED,
@@ -208,6 +229,7 @@ class DesktopBiometricSessionManager(
         retrievalOutcome: SecureUnlockOutcome,
         retrievedPasskey: String?,
         retrievalDetail: String?,
+        retrievalSource: VaultUnlockSource,
     ): SecureUnlockAttempt = coordinatorAttempt(
         outcome = if (retrievedPasskey != null) {
             SecureUnlockOutcome.SUCCESS
@@ -218,15 +240,17 @@ class DesktopBiometricSessionManager(
         },
         passkey = retrievedPasskey,
         detail = retrievalDetail,
+        source = retrievalSource,
     )
 
     private fun coordinatorAttempt(
         outcome: SecureUnlockOutcome,
         passkey: String? = null,
         detail: String? = null,
+        source: VaultUnlockSource? = null,
     ): SecureUnlockAttempt {
         lastUnlockOutcome = outcome
-        return SecureUnlockAttempt(outcome, passkey, detail)
+        return SecureUnlockAttempt(outcome, passkey, detail, source)
     }
 
     override fun savePasskey(passkey: String) {

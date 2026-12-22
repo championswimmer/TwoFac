@@ -37,7 +37,6 @@ import tech.arnav.twofac.components.accounts.AccountsListContent
 import tech.arnav.twofac.components.accounts.AccountsLockedState
 import tech.arnav.twofac.components.security.PasskeyDialog
 import tech.arnav.twofac.viewmodels.AccountsViewModel
-import tech.arnav.twofac.lib.security.VaultUnlockSource
 import twofac.composeapp.generated.resources.Res
 import twofac.composeapp.generated.resources.accounts_add_account
 import twofac.composeapp.generated.resources.accounts_search_placeholder
@@ -116,10 +115,7 @@ fun AccountsScreen(
                                 coroutineScope.launch {
                                     val savedPasskey = viewModel.getSavedPasskey()
                                     if (savedPasskey != null) {
-                                        viewModel.loadAccountsWithOtps(
-                                            savedPasskey,
-                                            VaultUnlockSource.SECURE_DEVICE,
-                                        )
+                                        viewModel.loadAccountsWithSavedPasskey(savedPasskey)
                                     } else {
                                         showPasskeyDialog = true
                                     }
