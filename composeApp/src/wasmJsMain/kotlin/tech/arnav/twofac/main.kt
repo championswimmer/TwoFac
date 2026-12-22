@@ -7,12 +7,21 @@ import tech.arnav.twofac.di.wasmBackupModule
 import tech.arnav.twofac.di.wasmOnboardingModule
 import tech.arnav.twofac.di.wasmQrModule
 import tech.arnav.twofac.di.wasmSessionModule
+import tech.arnav.twofac.session.BrowserVaultLifecycle
+import tech.arnav.twofac.session.VaultLifecycleController
+import tech.arnav.twofac.session.VaultUnlockCoordinator
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
-    initKoin {
+    val koinApp = initKoin {
         modules(wasmSessionModule, wasmQrModule, wasmBackupModule, wasmOnboardingModule)
     }
+
+    BrowserVaultLifecycle(
+        coordinator = VaultLifecycleController(
+            koinApp.koin.get<VaultUnlockCoordinator>(),
+        ),
+    ).start()
 
     ComposeViewport(document.body!!) {
         App()

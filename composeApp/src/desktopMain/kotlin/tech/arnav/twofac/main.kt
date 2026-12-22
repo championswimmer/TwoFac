@@ -24,6 +24,8 @@ import tech.arnav.twofac.di.desktopSessionModule
 import tech.arnav.twofac.di.desktopSettingsModule
 import tech.arnav.twofac.settings.DesktopSettingsManager
 import tech.arnav.twofac.tray.LinuxNativeTray
+import tech.arnav.twofac.session.VaultLifecycleController
+import tech.arnav.twofac.session.VaultUnlockCoordinator
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import twofac.composeapp.generated.resources.Res
@@ -52,6 +54,10 @@ fun main() = runBlocking {
         modules(desktopBackupModule, desktopQrModule, desktopSettingsModule, desktopOnboardingModule, desktopSessionModule)
     }
     val settingsManager = koinApp.koin.get<DesktopSettingsManager>()
+    val vaultLifecycle = VaultLifecycleController(
+        koinApp.koin.get<VaultUnlockCoordinator>(),
+    )
+    vaultLifecycle.onApplicationStart()
     val initialTrayEnabled = try {
         settingsManager.isTrayIconEnabled()
     } catch (e: Exception) {
@@ -87,6 +93,18 @@ fun main() = runBlocking {
                 title = windowTitle,
                 icon = painterResource(Res.drawable.twofac_icon),
             ) {
+                val window = this.window
+                DisposableEffect(window) {
+                    val listener = object : java.awt.event.WindowFocusListener {
+                        override fun windowGainedFocus(e: java.awt.event.WindowEvent?) {
+                            vaultLifecycle.onApplicationForeground()
+                        }
+
+                        override fun windowLostFocus(e: java.awt.event.WindowEvent?) = Unit
+                    }
+                    window.addWindowFocusListener(listener)
+                    onDispose { window.removeWindowFocusListener(listener) }
+                }
                 App(onQuit = { exitApplication() })
             }
         } else if (!isTrayEnabled) {
@@ -108,11 +126,15 @@ fun main() = runBlocking {
                         quitLabel = trayQuitText,
                         onQuickView = {
                             if (!isTrayPopupVisible) {
+                                vaultLifecycle.onVaultReopened()
                                 trayWindowState.position = TrayPositionCalculator.calculatePopupPosition(trayWindowState.size)
                             }
                             isTrayPopupVisible = !isTrayPopupVisible
                         },
-                        onOpen = { isMainWindowOpen = true },
+                        onOpen = {
+                            vaultLifecycle.onVaultReopened()
+                            isMainWindowOpen = true
+                        },
                         onQuit = ::exitApplication,
                     )
                     onDispose { LinuxNativeTray.shutdown() }
@@ -129,6 +151,7 @@ fun main() = runBlocking {
                     tooltip = trayTooltip,
                     onAction = {
                         if (!isTrayPopupVisible) {
+                            vaultLifecycle.onVaultReopened()
                             trayWindowState.position = TrayPositionCalculator.calculatePopupPosition(trayWindowState.size)
                         }
                         isTrayPopupVisible = !isTrayPopupVisible
@@ -137,6 +160,7 @@ fun main() = runBlocking {
                         Item(
                             text = trayOpenText,
                             onClick = {
+                                vaultLifecycle.onVaultReopened()
                                 isMainWindowOpen = true
                                 isTrayPopupVisible = false
                             }
@@ -163,7 +187,9 @@ fun main() = runBlocking {
                 val window = this.window
                 DisposableEffect(window) {
                     val listener = object : java.awt.event.WindowFocusListener {
-                        override fun windowGainedFocus(e: java.awt.event.WindowEvent?) {}
+                        override fun windowGainedFocus(e: java.awt.event.WindowEvent?) {
+                            vaultLifecycle.onApplicationForeground()
+                        }
                         override fun windowLostFocus(e: java.awt.event.WindowEvent?) {
                             isTrayPopupVisible = false
                         }

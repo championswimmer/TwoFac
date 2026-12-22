@@ -15,7 +15,9 @@ import tech.arnav.twofac.session.SecureSessionManager
 import tech.arnav.twofac.session.SessionManager
 
 val wasmSessionModule = module {
-    single<SecureSessionManager> { BrowserSessionManager() }
+    single<SecureSessionManager> {
+        BrowserSessionManager(vaultUnlockCoordinator = get())
+    }
     single<SessionManager> { get<SecureSessionManager>() }
 }
 
