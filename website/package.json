@@ -12,27 +12,32 @@
     "validate:ssg": "node scripts/validate-ssg-output.js"
   },
   "dependencies": {
-    "@fontsource/dm-mono": "^5.3.0",
-    "@fontsource/epilogue": "^5.3.0",
+    "@fontsource/dm-mono": "^5.3.1",
+    "@fontsource/epilogue": "^5.3.1",
     "@fortawesome/fontawesome-free": "^7.3.1",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.5",
-    "@unhead/vue": "^3.5.3",
-    "mermaid": "^12.4.0",
+    "@unhead/vue": "^3.5.5",
+    "mermaid": "^13.0.0",
     "tailwindcss": "^4.3.5",
-    "vue": "^3.5.46",
-    "vue-router": "^5.5.3"
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.6"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "@vitejs/plugin-vue": "^6.0.11",
-    "@vue/tsconfig": "^0.9.0",
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "@vue/tsconfig": "^0.9.1",
     "gray-matter": "^4.0.3",
-    "marked": "^18.3.0",
+    "marked": "^18.4.2",
     "typescript": "~6.0.3",
-    "vite": "^8.4.0",
-    "vite-ssg": "^28.3.0",
-    "vue-tsc": "^3.3.14",
+    "vite": "^8.4.5",
+    "vite-ssg": "^29.1.0",
+    "vue-tsc": "^3.4.4",
     "yaml": "^2.9.1"
+  },
+  "overrides": {
+    "@tailwindcss/typography": {
+      "postcss-selector-parser": "^6.1.6"
+    }
   }
 }

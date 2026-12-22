@@ -224,6 +224,7 @@ kotlin {
             implementation(libs.koin.compose.viewmodel)
 
             implementation(libs.kstore)
+            implementation(libs.kotlinx.serialization.json)
             api(project(":sharedLib"))
         }
         commonTest.dependencies {
@@ -261,8 +262,8 @@ kotlin {
         wasmJsMain.resources.srcDir(layout.buildDirectory.dir("generated/wasmJs/resources"))
         wasmJsMain.dependencies {
             implementation(libs.kstore.storage)
-            implementation(npm("jsqr", libs.versions.jsqr.get()))
-            implementation(npm("webextension-polyfill", "0.12.0"))
+            npm("jsqr", libs.versions.jsqr.get())
+            npm("webextension-polyfill", "0.12.0")
         }
     }
 }

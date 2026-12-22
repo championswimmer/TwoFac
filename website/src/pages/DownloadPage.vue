@@ -118,14 +118,6 @@ const categories: { title: string; icon: string; cards: DownloadCard[] }[] = [
         external: true,
       },
       {
-        icon: 'fa-brands fa-apple',
-        name: 'macOS CLI (x64)',
-        description: 'Native CLI binary for Intel Macs.',
-        link: `${latestDownloads}/twofac-macos-cli-x64.tar.gz`,
-        linkText: 'Download x64',
-        external: true,
-      },
-      {
         icon: 'fa-brands fa-windows',
         name: 'Windows CLI',
         description: 'Native CLI binary for Windows x64.',
@@ -230,7 +222,7 @@ const categories: { title: string; icon: string; cards: DownloadCard[] }[] = [
               · Install the TwoFac CLI in one command
             </h2>
             <p class="mt-1 text-sm text-secondary-700 dark:text-secondary-300">
-              For macOS (Apple Silicon and Intel) and Linux x86_64, use the hosted installer to
+              For macOS (Apple Silicon) and Linux x86_64, use the hosted installer to
               fetch the latest CLI release automatically.
             </p>
           </div>

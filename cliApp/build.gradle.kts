@@ -12,7 +12,6 @@ version = rootProject.extra["appVersionName"] as String
 kotlin {
     listOf(
         macosArm64(),
-        macosX64(),
         linuxX64(),
         mingwX64(),
     ).forEach { target ->
@@ -22,7 +21,7 @@ kotlin {
                 entryPoint = "tech.arnav.twofac.cli.main"
                 if (target.name == "linuxX64") {
                     disableNativeCache(
-                        version = org.jetbrains.kotlin.gradle.plugin.mpp.DisableCacheInKotlinVersion.`2_4_21`,
+                        version = org.jetbrains.kotlin.gradle.plugin.mpp.DisableCacheInKotlinVersion.`2_5_0`,
                         reason = "Clikt has duplicate symbol",
                         issueUrl = URI("https://github.com/ajalt/clikt/issues/598"),
                     )

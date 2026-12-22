@@ -49,7 +49,6 @@ kotlin {
         linuxX64(),
         linuxArm64(),
         macosArm64(),
-        macosX64(),
         mingwX64(),
     ).forEach { nativeTarget ->
         nativeTarget.compilations.getByName("main") {
