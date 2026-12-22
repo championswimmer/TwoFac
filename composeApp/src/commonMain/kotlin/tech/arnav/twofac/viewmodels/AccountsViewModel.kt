@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import tech.arnav.twofac.companion.CompanionSyncCoordinator
 import tech.arnav.twofac.lib.TwoFacLib
 import tech.arnav.twofac.lib.importer.BulkImportResult
+import tech.arnav.twofac.lib.security.VaultUnlockSource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import twofac.composeapp.generated.resources.Res
@@ -25,11 +26,15 @@ import tech.arnav.twofac.qr.CameraQRCodeReader
 import tech.arnav.twofac.qr.ClipboardQRCodeReader
 import tech.arnav.twofac.session.SecureSessionManager
 import tech.arnav.twofac.session.SessionManager
+import tech.arnav.twofac.session.VaultUnlockCoordinator
+import tech.arnav.twofac.session.VaultUnlockGateState
+import tech.arnav.twofac.session.VaultUnlockResult
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 class AccountsViewModel(
     private val twoFacLib: TwoFacLib,
+    private val vaultUnlockCoordinator: VaultUnlockCoordinator = VaultUnlockCoordinator(twoFacLib),
     private val companionSyncCoordinator: CompanionSyncCoordinator? = null,
     private val sessionManager: SessionManager? = null,
     val cameraQRCodeReader: CameraQRCodeReader? = null,
@@ -42,6 +47,7 @@ class AccountsViewModel(
 
     private val _accountOtps = MutableStateFlow<List<Pair<StoredAccount.DisplayAccount, OtpCodes>>>(emptyList())
     val accountOtps: StateFlow<List<Pair<StoredAccount.DisplayAccount, OtpCodes>>> = _accountOtps.asStateFlow()
+    val vaultState: StateFlow<VaultUnlockGateState> = vaultUnlockCoordinator.state
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -49,10 +55,14 @@ class AccountsViewModel(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
-    val twoFacLibUnlocked: Boolean get() = twoFacLib.isUnlocked()
+    val twoFacLibUnlocked: Boolean
+        get() = vaultUnlockCoordinator.state.value.isAccessAllowed && twoFacLib.isUnlocked()
 
     /** Return a passkey previously persisted by the session manager, or null. */
-    suspend fun getSavedPasskey(): String? = sessionManager?.getSavedPasskey()
+    suspend fun getSavedPasskey(): String? {
+        if (vaultUnlockCoordinator.onVaultAccess().requiresManualVerification) return null
+        return sessionManager?.getSavedPasskey()
+    }
 
     /** Clear any saved passkey from the session manager. */
     fun clearSavedPasskey() { sessionManager?.clearPasskey() }
@@ -64,6 +74,12 @@ class AccountsViewModel(
     private var otpAutoRefreshJob: Job? = null
 
     init {
+        viewModelScope.launch {
+            vaultUnlockCoordinator.state.collect {
+                if (!it.isAccessAllowed) clearSensitiveState()
+            }
+        }
+        vaultUnlockCoordinator.onApplicationStart()
         loadAccounts()
         startOtpAutoRefreshLoop()
     }
@@ -74,6 +90,7 @@ class AccountsViewModel(
             _error.value = null
 
             try {
+                if (!ensureVaultAccess()) return@launch
                 val accountList = twoFacLib.getAllAccounts()
                 _accounts.value = accountList
             } catch (e: Exception) {
@@ -87,21 +104,32 @@ class AccountsViewModel(
     fun loadAccountsWithOtps(
         passkey: String?,
         fromAutoUnlock: Boolean = false,
+    ) = loadAccountsWithOtps(
+        passkey = passkey,
+        source = if (fromAutoUnlock) {
+            VaultUnlockSource.SECURE_DEVICE
+        } else {
+            VaultUnlockSource.MANUAL_PASSWORD
+        },
+    )
+
+    fun loadAccountsWithOtps(
+        passkey: String?,
+        source: VaultUnlockSource,
     ) {
         viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
 
-            if (!twoFacLibUnlocked) {
+            val shouldVerifySuppliedPassword =
+                source == VaultUnlockSource.MANUAL_PASSWORD && !passkey.isNullOrBlank()
+            if (!twoFacLibUnlocked || shouldVerifySuppliedPassword) {
                 if (passkey.isNullOrBlank()) {
                     _error.value = "Passkey is required to load accounts with OTPs"
                     _isLoading.value = false
                     return@launch
                 } else {
-                    try {
-                        twoFacLib.unlock(passkey)
-                    } catch (e: Exception) {
-                        _error.value = e.message ?: "Failed to unlock with passkey"
+                    if (!unlockVault(passkey, source)) {
                         _isLoading.value = false
                         return@launch
                     }
@@ -109,15 +137,19 @@ class AccountsViewModel(
             }
 
             try {
+                if (!ensureVaultAccess()) return@launch
                 val accountOtpList = twoFacLib.getAllAccountOTPs()
                 _accountOtps.value = accountOtpList
                 _accounts.value = accountOtpList.map { it.first }
                 companionSyncCoordinator?.onAccountsUnlocked()
 
                 // Persist the passkey for session auto-unlock (if the user opted in)
-                if (passkey != null) {
+                if (passkey != null && source == VaultUnlockSource.MANUAL_PASSWORD) {
                     sessionManager?.savePasskey(passkey)
-                    sessionManagerForPostUnlockEnrollment(sessionManager, fromAutoUnlock)
+                    sessionManagerForPostUnlockEnrollment(
+                        sessionManager,
+                        fromAutoUnlock = false,
+                    )
                         ?.enrollPasskey(passkey)
                 }
             } catch (e: Exception) {
@@ -134,13 +166,21 @@ class AccountsViewModel(
             _error.value = null
 
             try {
+                val access = vaultUnlockCoordinator.onVaultAccess()
                 if (!twoFacLibUnlocked) {
                     if (passkey.isNullOrBlank()) {
                         _error.value = "Passkey is required to add an account while vault is locked"
                         onComplete(false)
                         return@launch
                     }
-                    twoFacLib.unlock(passkey)
+                    if (!unlockVault(passkey, VaultUnlockSource.MANUAL_PASSWORD)) {
+                        onComplete(false)
+                        return@launch
+                    }
+                } else if (!access.isAccessAllowed) {
+                    _error.value = vaultAccessError(access)
+                    onComplete(false)
+                    return@launch
                 }
                 val success = twoFacLib.addAccount(uri)
                 if (success) {
@@ -184,9 +224,15 @@ class AccountsViewModel(
             _isLoading.value = true
             _error.value = null
             try {
+                val access = vaultUnlockCoordinator.onVaultAccess()
                 if (!twoFacLibUnlocked) {
                     require(!passkey.isNullOrBlank())
-                    twoFacLib.unlock(passkey)
+                    if (!unlockVault(passkey, VaultUnlockSource.MANUAL_PASSWORD)) {
+                        onComplete(null)
+                        return@launch
+                    }
+                } else if (!access.isAccessAllowed) {
+                    error(vaultAccessError(access))
                 }
                 val result = twoFacLib.addAccounts(uris)
                 // Refresh even after partial persistence. A sync/refresh failure must not
@@ -221,8 +267,7 @@ class AccountsViewModel(
             _error.value = null
 
             try {
-                if (!twoFacLibUnlocked) {
-                    _error.value = "Passkey is required to update an account color while vault is locked"
+                if (!ensureVaultAccess()) {
                     onComplete(false)
                     return@launch
                 }
@@ -253,8 +298,7 @@ class AccountsViewModel(
             _error.value = null
 
             try {
-                if (!twoFacLibUnlocked) {
-                    _error.value = "Passkey is required to delete an account while vault is locked"
+                if (!ensureVaultAccess()) {
                     onComplete(false)
                     return@launch
                 }
@@ -280,18 +324,12 @@ class AccountsViewModel(
     }
 
     fun getOtpForAccount(accountId: String): OtpCodes? {
-        if (!twoFacLibUnlocked) {
-            _error.value = "Accounts are not loaded. Please unlock accounts first"
-            return null
-        }
+        if (!ensureVaultAccess()) return null
         return _accountOtps.value.find { it.first.accountID == accountId }?.second
     }
 
     suspend fun getFreshOtpForAccount(accountId: String): OtpCodes? {
-        if (!twoFacLibUnlocked) {
-            _error.value = "Accounts are not loaded. Please unlock accounts first"
-            return null
-        }
+        if (!ensureVaultAccess()) return null
 
         return try {
             val accountOtpList = twoFacLib.getAllAccountOTPs()
@@ -312,10 +350,7 @@ class AccountsViewModel(
      * auth-gated UI (e.g. the Export-as-QR screen).
      */
     suspend fun getDecryptedUriForAccount(accountId: String): String? {
-        if (!twoFacLibUnlocked) {
-            _error.value = "Accounts are not loaded. Please unlock accounts first"
-            return null
-        }
+        if (!ensureVaultAccess()) return null
         return try {
             twoFacLib.getDecryptedUriForAccount(accountId)
         } catch (e: Exception) {
@@ -328,12 +363,11 @@ class AccountsViewModel(
     fun reloadAccounts() {
         viewModelScope.launch {
             try {
+                if (!ensureVaultAccess()) return@launch
                 val accountList = twoFacLib.getAllAccounts()
                 _accounts.value = accountList
-                if (twoFacLibUnlocked) {
-                    val accountOtpList = twoFacLib.getAllAccountOTPs()
-                    _accountOtps.value = accountOtpList
-                }
+                val accountOtpList = twoFacLib.getAllAccountOTPs()
+                _accountOtps.value = accountOtpList
             } catch (e: Exception) {
                 _error.value = e.message ?: "Failed to reload accounts"
             }
@@ -352,7 +386,9 @@ class AccountsViewModel(
 
         otpAutoRefreshJob = viewModelScope.launch {
             while (isActive) {
-                if (!twoFacLibUnlocked || _accounts.value.isEmpty()) {
+                if (!vaultUnlockCoordinator.onVaultAccess().isAccessAllowed ||
+                    _accounts.value.isEmpty()
+                ) {
                     delay(1000)
                     continue
                 }
@@ -384,6 +420,7 @@ class AccountsViewModel(
 
     private suspend fun refreshOtpsInternal() {
         try {
+            if (!ensureVaultAccess()) return
             val accountOtpList = twoFacLib.getAllAccountOTPs()
             _accountOtps.value = accountOtpList
         } catch (e: Exception) {
@@ -393,6 +430,65 @@ class AccountsViewModel(
 
     fun clearError() {
         _error.value = null
+    }
+
+    fun evaluateOnApplicationStart() {
+        clearIfLocked(vaultUnlockCoordinator.onApplicationStart())
+    }
+
+    fun evaluateOnApplicationForeground() {
+        clearIfLocked(vaultUnlockCoordinator.onApplicationForeground())
+    }
+
+    fun evaluateOnVaultReEntry() {
+        clearIfLocked(vaultUnlockCoordinator.onVaultReEntry())
+    }
+
+    private fun ensureVaultAccess(): Boolean {
+        val state = vaultUnlockCoordinator.onVaultAccess()
+        if (state.isAccessAllowed) return true
+        clearSensitiveState()
+        _error.value = vaultAccessError(state)
+        return false
+    }
+
+    private fun vaultAccessError(state: VaultUnlockGateState): String =
+        if (state.requiresManualVerification) {
+            "Manual password verification is required to unlock the vault"
+        } else {
+            "Accounts are not loaded. Please unlock accounts first"
+        }
+
+    private suspend fun unlockVault(
+        passkey: String,
+        source: VaultUnlockSource,
+    ): Boolean {
+        return when (val result = vaultUnlockCoordinator.unlock(passkey, source)) {
+            is VaultUnlockResult.Succeeded -> true
+            VaultUnlockResult.ManualVerificationRequired -> {
+                clearSensitiveState()
+                _error.value = "Manual password verification is required to unlock the vault"
+                false
+            }
+            VaultUnlockResult.Cancelled -> {
+                _error.value = "Unlock was cancelled"
+                false
+            }
+            is VaultUnlockResult.Failed -> {
+                clearSensitiveState()
+                _error.value = result.message
+                false
+            }
+        }
+    }
+
+    private fun clearSensitiveState() {
+        _accounts.value = emptyList()
+        _accountOtps.value = emptyList()
+    }
+
+    private fun clearIfLocked(state: VaultUnlockGateState) {
+        if (!state.isAccessAllowed) clearSensitiveState()
     }
 }
 

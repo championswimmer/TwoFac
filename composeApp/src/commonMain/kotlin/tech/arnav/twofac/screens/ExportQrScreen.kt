@@ -64,13 +64,22 @@ fun ExportQrScreen(
 ) {
     val accounts by viewModel.accounts.collectAsState()
     val error by viewModel.error.collectAsState()
+    val vaultState by viewModel.vaultState.collectAsState()
 
     val account = accounts.find { it.accountID == accountId }
-    val isLibUnlocked = viewModel.twoFacLibUnlocked
+    val isLibUnlocked = vaultState.isAccessAllowed && viewModel.twoFacLibUnlocked
 
     var otpAuthUri by remember { mutableStateOf<String?>(null) }
     var isRevealed by remember { mutableStateOf(false) }
     var loadError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(isLibUnlocked) {
+        if (!isLibUnlocked) {
+            otpAuthUri = null
+            isRevealed = false
+            loadError = null
+        }
+    }
 
     LaunchedEffect(accountId, isRevealed, isLibUnlocked) {
         if (isRevealed && isLibUnlocked && otpAuthUri == null) {

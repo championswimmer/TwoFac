@@ -37,6 +37,7 @@ import tech.arnav.twofac.components.accounts.AccountsListContent
 import tech.arnav.twofac.components.accounts.AccountsLockedState
 import tech.arnav.twofac.components.security.PasskeyDialog
 import tech.arnav.twofac.viewmodels.AccountsViewModel
+import tech.arnav.twofac.lib.security.VaultUnlockSource
 import twofac.composeapp.generated.resources.Res
 import twofac.composeapp.generated.resources.accounts_add_account
 import twofac.composeapp.generated.resources.accounts_search_placeholder
@@ -54,13 +55,19 @@ fun AccountsScreen(
     val accounts by viewModel.accounts.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
+    val vaultState by viewModel.vaultState.collectAsState()
     var showPasskeyDialog by remember { mutableStateOf(false) }
-    val requiresUnlock = !viewModel.twoFacLibUnlocked
-    val isSecureUnlockReady = remember { viewModel.isSecureUnlockReady() }
+    val requiresUnlock = !vaultState.isAccessAllowed || !viewModel.twoFacLibUnlocked
+    val isSecureUnlockReady =
+        remember { viewModel.isSecureUnlockReady() } && !vaultState.requiresManualVerification
     val coroutineScope = rememberCoroutineScope()
     var searchQuery by remember { mutableStateOf("") }
 
-    LaunchedEffect(requiresUnlock) {
+    LaunchedEffect(Unit) {
+        viewModel.evaluateOnVaultReEntry()
+    }
+
+    LaunchedEffect(requiresUnlock, vaultState.requiresManualVerification) {
         if (requiresUnlock && !isSecureUnlockReady) {
             showPasskeyDialog = true
         } else {
@@ -109,7 +116,10 @@ fun AccountsScreen(
                                 coroutineScope.launch {
                                     val savedPasskey = viewModel.getSavedPasskey()
                                     if (savedPasskey != null) {
-                                        viewModel.loadAccountsWithOtps(savedPasskey, fromAutoUnlock = true)
+                                        viewModel.loadAccountsWithOtps(
+                                            savedPasskey,
+                                            VaultUnlockSource.SECURE_DEVICE,
+                                        )
                                     } else {
                                         showPasskeyDialog = true
                                     }

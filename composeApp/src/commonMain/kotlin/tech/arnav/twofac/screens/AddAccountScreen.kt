@@ -23,6 +23,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -95,7 +96,8 @@ fun AddAccountScreen(
         }
     }
     val coroutineScope = rememberCoroutineScope()
-    val requiresUnlock = !viewModel.twoFacLibUnlocked
+    val vaultState by viewModel.vaultState.collectAsState()
+    val requiresUnlock = !vaultState.isAccessAllowed || !viewModel.twoFacLibUnlocked
     val cameraReader = viewModel.cameraQRCodeReader
     val clipboardReader = viewModel.clipboardQRCodeReader
     val composableCameraReader = cameraReader as? ComposableCameraQRCodeReader
@@ -122,6 +124,16 @@ fun AddAccountScreen(
         partialImport = null
         scanError = null
         if (clearError) viewModel.clearError()
+    }
+
+    var previousVaultAccessAllowed by remember { mutableStateOf(vaultState.isAccessAllowed) }
+    LaunchedEffect(vaultState.isAccessAllowed) {
+        if (previousVaultAccessAllowed && !vaultState.isAccessAllowed) {
+            uriText = ""
+            passkeyText = ""
+            resetMigration()
+        }
+        previousVaultAccessAllowed = vaultState.isAccessAllowed
     }
 
     fun acceptScan(result: QRCodeReadResult.Success) {

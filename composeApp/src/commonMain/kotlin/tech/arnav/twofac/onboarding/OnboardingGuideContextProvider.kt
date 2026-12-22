@@ -7,6 +7,7 @@ import tech.arnav.twofac.qr.CameraQRCodeReader
 import tech.arnav.twofac.qr.ClipboardQRCodeReader
 import tech.arnav.twofac.session.SecureSessionManager
 import tech.arnav.twofac.session.SessionManager
+import tech.arnav.twofac.session.VaultUnlockCoordinator
 
 interface OnboardingGuideContextProvider {
     suspend fun currentContext(): OnboardingGuideContext
@@ -14,6 +15,7 @@ interface OnboardingGuideContextProvider {
 
 class DefaultOnboardingGuideContextProvider(
     private val twoFacLib: TwoFacLib,
+    private val vaultUnlockCoordinator: VaultUnlockCoordinator = VaultUnlockCoordinator(twoFacLib),
     private val sessionManager: SessionManager?,
     private val cameraQRCodeReader: CameraQRCodeReader?,
     private val clipboardQRCodeReader: ClipboardQRCodeReader?,
@@ -29,7 +31,11 @@ class DefaultOnboardingGuideContextProvider(
             .orEmpty()
 
         return OnboardingGuideContext(
-            accountCount = twoFacLib.getAllAccounts().size,
+            accountCount = if (vaultUnlockCoordinator.onVaultAccess().isAccessAllowed) {
+                twoFacLib.getAllAccounts().size
+            } else {
+                0
+            },
             secureUnlockAvailable = secureSessionManager?.isSecureUnlockAvailable() == true,
             secureUnlockReady = secureSessionManager?.isSecureUnlockReady() == true,
             cameraQrImportAvailable = cameraQRCodeReader != null,

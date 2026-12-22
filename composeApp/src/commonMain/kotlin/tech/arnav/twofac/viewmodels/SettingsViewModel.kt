@@ -23,6 +23,10 @@ import tech.arnav.twofac.session.SecureUnlockRetentionPolicy
 import tech.arnav.twofac.session.SecureUnlockRetentionScope
 import tech.arnav.twofac.session.SessionManager
 import tech.arnav.twofac.session.SessionRetentionCapableSecureSessionManager
+import tech.arnav.twofac.session.VaultUnlockCoordinator
+import tech.arnav.twofac.session.VaultUnlockGateState
+import tech.arnav.twofac.session.VaultUnlockResult
+import tech.arnav.twofac.lib.security.VaultUnlockSource
 import tech.arnav.twofac.settings.AppPreferences
 import tech.arnav.twofac.settings.AppPreferencesRepository
 import twofac.composeapp.generated.resources.*
@@ -80,6 +84,7 @@ data class SettingsUiState(
 class SettingsViewModel(
     private val backupService: BackupService? = null,
     private val twoFacLib: TwoFacLib? = null,
+    private val vaultUnlockCoordinator: VaultUnlockCoordinator? = twoFacLib?.let(::VaultUnlockCoordinator),
     private val companionSyncCoordinator: CompanionSyncCoordinator? = null,
     private val sessionManager: SessionManager? = null,
     private val appPreferencesRepository: AppPreferencesRepository,
@@ -112,6 +117,16 @@ class SettingsViewModel(
     val snackbarMessages: SharedFlow<String> = _snackbarMessages.asSharedFlow()
 
     init {
+        vaultUnlockCoordinator?.state?.let { gateState ->
+            viewModelScope.launch {
+                var wasAccessAllowed = gateState.value.isAccessAllowed
+                gateState.collect { state ->
+                    if (wasAccessAllowed && !state.isAccessAllowed) clearSensitiveState()
+                    wasAccessAllowed = state.isAccessAllowed
+                }
+            }
+        }
+        vaultUnlockCoordinator?.onApplicationStart()
         viewModelScope.launch {
             appPreferencesRepository.preferencesFlow.collect { preferences ->
                 _uiState.update { it.copy(appPreferences = preferences) }
@@ -252,7 +267,7 @@ class SettingsViewModel(
     fun onBackupExportModeSelected(encrypted: Boolean) {
         val providerId = _uiState.value.exportProviderId ?: return
         _uiState.update { it.copy(exportProviderId = null) }
-        if (twoFacLib?.isUnlocked() == true) {
+        if (isVaultAccessAllowed()) {
             runLoadingAction {
                 executeBackupExport(providerId = providerId, encrypted = encrypted)
             }
@@ -283,7 +298,7 @@ class SettingsViewModel(
     }
 
     fun syncCompanion() {
-        if (twoFacLib?.isUnlocked() != true) {
+        if (!isVaultAccessAllowed()) {
             _uiState.update { it.copy(pendingAction = SettingsBackupAction.SyncCompanion, passkeyError = null) }
             return
         }
@@ -321,7 +336,7 @@ class SettingsViewModel(
                 }
             }
         ) {
-            twoFacLib?.unlock(passkey)
+            manuallyVerifyVault(passkey)
             when (selectedAction) {
                 is SettingsBackupAction.Export -> {
                     executeBackupExport(selectedAction.providerId, selectedAction.encrypted)
@@ -357,6 +372,15 @@ class SettingsViewModel(
             if (lib == null) {
                 _uiState.update {
                     it.copy(backupRestorePasskeyError = getString(Res.string.backup_restore_unavailable))
+                }
+                return@runLoadingAction
+            }
+            if (!requireVaultAccess()) {
+                _uiState.update {
+                    it.copy(
+                        backupRestorePasskeyError =
+                            getString(Res.string.settings_verify_passkey_failed),
+                    )
                 }
                 return@runLoadingAction
             }
@@ -400,6 +424,7 @@ class SettingsViewModel(
                 }
                 return@runLoadingAction
             }
+            manuallyVerifyVault(currentPasskey)
             val result = service.restoreBackup(
                 providerId = importRequest.providerId,
                 backupId = importRequest.backupId,
@@ -463,7 +488,7 @@ class SettingsViewModel(
                 }
                 return@runLoadingAction
             }
-            lib.unlock(passkey)
+            manuallyVerifyVault(passkey)
             val enrolled = secureManager.enrollPasskey(passkey)
             if (enrolled) {
                 secureManager.setSecureUnlockEnabled(true)
@@ -596,6 +621,7 @@ class SettingsViewModel(
     }
 
     private suspend fun executeBackupExport(providerId: String, encrypted: Boolean) {
+        if (!requireVaultAccess()) return
         val service = backupService
         if (service == null) {
             emitSnackbar(getString(Res.string.backup_unavailable_message))
@@ -623,6 +649,7 @@ class SettingsViewModel(
         backupPasskey: String? = null,
         currentPasskey: String? = null,
     ) {
+        if (!requireVaultAccess()) return
         val service = backupService
         if (service == null) {
             emitSnackbar(getString(Res.string.backup_unavailable_message))
@@ -688,7 +715,7 @@ class SettingsViewModel(
             }
             return
         }
-        if (twoFacLib?.isUnlocked() == true) {
+        if (isVaultAccessAllowed()) {
             executeBackupImport(providerId = providerId, backupId = latest.id)
         } else {
             _uiState.update {
@@ -701,6 +728,7 @@ class SettingsViewModel(
     }
 
     private suspend fun performCompanionSync() {
+        if (!requireVaultAccess()) return
         val coordinator = companionSyncCoordinator
         val lib = twoFacLib
         if (coordinator == null || lib == null) {
@@ -740,5 +768,63 @@ class SettingsViewModel(
         if (error is CancellationException) {
             throw error
         }
+    }
+
+    fun evaluateOnApplicationStart() {
+        clearIfLocked(vaultUnlockCoordinator?.onApplicationStart())
+    }
+
+    fun evaluateOnApplicationForeground() {
+        clearIfLocked(vaultUnlockCoordinator?.onApplicationForeground())
+    }
+
+    fun evaluateOnVaultReEntry() {
+        clearIfLocked(vaultUnlockCoordinator?.onVaultReEntry())
+    }
+
+    private fun isVaultAccessAllowed(): Boolean {
+        return vaultUnlockCoordinator?.onVaultAccess()?.isAccessAllowed == true
+    }
+
+    private fun requireVaultAccess(): Boolean {
+        val coordinator = vaultUnlockCoordinator
+        if (coordinator == null) return false
+        val state = coordinator.onVaultAccess()
+        return state.isAccessAllowed
+    }
+
+    private suspend fun manuallyVerifyVault(passkey: String) {
+        val coordinator = vaultUnlockCoordinator
+            ?: throw IllegalStateException("Vault unlock is unavailable")
+        when (val result = coordinator.unlock(passkey, VaultUnlockSource.MANUAL_PASSWORD)) {
+            is VaultUnlockResult.Succeeded -> Unit
+            VaultUnlockResult.ManualVerificationRequired ->
+                throw IllegalStateException("Manual password verification is required")
+            VaultUnlockResult.Cancelled ->
+                throw IllegalStateException("Passkey is required")
+            is VaultUnlockResult.Failed ->
+                throw IllegalStateException(result.message)
+        }
+    }
+
+    private fun clearSensitiveState() {
+        _uiState.update {
+            it.copy(
+                pendingAction = null,
+                exportProviderId = null,
+                encryptedImportRequest = null,
+                backupRestorePasskeyError = null,
+                currentRestorePasskeyError = null,
+                passkeyError = null,
+                showDeleteStorageDialog = false,
+                showEnrollmentDialog = false,
+                enrollmentError = null,
+                isCompanionSyncInProgress = false,
+            )
+        }
+    }
+
+    private fun clearIfLocked(state: VaultUnlockGateState?) {
+        if (state?.isAccessAllowed == false) clearSensitiveState()
     }
 }

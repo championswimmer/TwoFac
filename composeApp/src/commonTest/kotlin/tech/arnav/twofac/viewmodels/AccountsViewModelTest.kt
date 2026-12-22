@@ -2,6 +2,7 @@ package tech.arnav.twofac.viewmodels
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -11,19 +12,127 @@ import tech.arnav.twofac.companion.CompanionSyncCoordinator
 import tech.arnav.twofac.lib.importer.BulkImportResult
 import kotlinx.coroutines.yield
 import tech.arnav.twofac.lib.TwoFacLib
+import tech.arnav.twofac.lib.security.PasswordReauthenticationClock
+import tech.arnav.twofac.lib.security.PasswordReauthenticationEvaluator
+import tech.arnav.twofac.lib.security.PasswordReauthenticationInterval
+import tech.arnav.twofac.lib.security.PasswordReauthenticationPolicy
+import tech.arnav.twofac.lib.security.VaultUnlockSource
 import tech.arnav.twofac.lib.storage.MemoryStorage
 import tech.arnav.twofac.lib.storage.Storage
 import tech.arnav.twofac.lib.storage.StoredAccount
 import tech.arnav.twofac.lib.theme.AccountColorTag
+import tech.arnav.twofac.session.InMemoryPasswordReauthenticationPolicyProvider
+import tech.arnav.twofac.session.VaultUnlockCoordinator
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 class AccountsViewModelTest {
+    @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun `reauthentication lock clears decrypted state and blocks export and otp refresh`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val passkey = "test-passkey"
+        val lib = TwoFacLib.initialise(MemoryStorage())
+        lib.unlock(passkey)
+        lib.addAccount(
+            "otpauth://totp/Test:alice@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Test"
+        )
+        val clock = MutablePasswordClock(100L)
+        val coordinator = VaultUnlockCoordinator(
+            twoFacLib = lib,
+            policyProvider = InMemoryPasswordReauthenticationPolicyProvider(
+                PasswordReauthenticationPolicy(
+                    interval = PasswordReauthenticationInterval.TWO_DAYS,
+                    lastSuccessfulManualVerificationAtEpochSeconds = 100L,
+                )
+            ),
+            evaluator = PasswordReauthenticationEvaluator(clock),
+        )
+        val viewModel = AccountsViewModel(lib, coordinator)
+        val store = ViewModelStore().apply { put("test", viewModel) }
+        try {
+            val accountId = lib.getAllAccounts().single().accountID
+            assertNotNull(viewModel.getFreshOtpForAccount(accountId))
+            assertTrue(viewModel.accountOtps.value.isNotEmpty())
+
+            clock.now = 100L + 2L * 24L * 60L * 60L
+            viewModel.evaluateOnApplicationForeground()
+            yield()
+
+            assertTrue(viewModel.accounts.value.isEmpty())
+            assertTrue(viewModel.accountOtps.value.isEmpty())
+            assertNull(viewModel.getOtpForAccount(accountId))
+            assertNull(viewModel.getDecryptedUriForAccount(accountId))
+            assertEquals(false, viewModel.twoFacLibUnlocked)
+            assertEquals(false, lib.isUnlocked())
+        } finally {
+            store.clear()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun `load accounts represents secure source and only manual resets due policy`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val provider = InMemoryPasswordReauthenticationPolicyProvider(
+            PasswordReauthenticationPolicy(
+                interval = PasswordReauthenticationInterval.TWO_DAYS,
+                lastSuccessfulManualVerificationAtEpochSeconds = 1L,
+            )
+        )
+        val lib = TwoFacLib.initialise(MemoryStorage())
+        lib.unlock("test-passkey")
+        lib.addAccount(
+            "otpauth://totp/Test:alice@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Test"
+        )
+        lib.lock()
+        val coordinator = VaultUnlockCoordinator(
+            lib,
+            provider,
+            PasswordReauthenticationEvaluator(MutablePasswordClock(200_000L)),
+        )
+        val viewModel = AccountsViewModel(lib, coordinator)
+        val store = ViewModelStore().apply { put("test", viewModel) }
+        try {
+            viewModel.loadAccountsWithOtps(
+                "test-passkey",
+                VaultUnlockSource.SECURE_DEVICE,
+            )
+            yield()
+            while (viewModel.isLoading.value) yield()
+
+            assertEquals(false, lib.isUnlocked())
+            assertEquals(1L, provider.load().lastSuccessfulManualVerificationAtEpochSeconds)
+            assertTrue(viewModel.accountOtps.value.isEmpty())
+
+            viewModel.loadAccountsWithOtps(
+                "test-passkey",
+                VaultUnlockSource.MANUAL_PASSWORD,
+            )
+            repeat(50) {
+                if (!viewModel.vaultState.value.isAccessAllowed) yield()
+            }
+
+            assertTrue(
+                lib.isUnlocked(),
+                "error=${viewModel.error.value}, gate=${viewModel.vaultState.value}, " +
+                    "policy=${provider.load()}",
+            )
+            assertEquals(200_000L, provider.load().lastSuccessfulManualVerificationAtEpochSeconds)
+            assertTrue(viewModel.accountOtps.value.isNotEmpty())
+        } finally {
+            store.clear()
+            Dispatchers.resetMain()
+        }
+    }
+
     @Test
     fun `bulk import unlocks refreshes state and syncs once`() = runTest {
         val lib = TwoFacLib.initialise(MemoryStorage())
@@ -159,5 +268,11 @@ class AccountsViewModelTest {
             }
             yield()
         }
+    }
+
+    private class MutablePasswordClock(
+        var now: Long,
+    ) : PasswordReauthenticationClock {
+        override fun nowEpochSeconds(): Long = now
     }
 }
