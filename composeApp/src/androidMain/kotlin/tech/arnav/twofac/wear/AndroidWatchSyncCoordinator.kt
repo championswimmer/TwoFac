@@ -16,6 +16,7 @@ import tech.arnav.twofac.companion.buildCompanionSyncSnapshot
 import tech.arnav.twofac.companion.loadCompanionSyncSourceAccounts
 import tech.arnav.twofac.lib.TwoFacLib
 import tech.arnav.twofac.lib.watchsync.WatchSyncContract
+import tech.arnav.twofac.session.VaultUnlockCoordinator
 import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -24,6 +25,7 @@ class AndroidWatchSyncCoordinator(
     private val appContext: Context,
     private val twoFacLib: TwoFacLib,
     private val dataLayerClient: WearSyncDataLayerClient,
+    private val vaultUnlockCoordinator: VaultUnlockCoordinator = VaultUnlockCoordinator(twoFacLib),
 ) : CompanionSyncCoordinator {
 
     override val companionDisplayName: String = "Wear OS Watch"
@@ -64,6 +66,10 @@ class AndroidWatchSyncCoordinator(
 
     @OptIn(ExperimentalTime::class)
     override suspend fun syncNow(manual: Boolean): Boolean = withContext(Dispatchers.IO) {
+        if (!vaultUnlockCoordinator.onVaultAccess().isAccessAllowed) {
+            Log.w(TAG, "Sync aborted: vault reauthentication is required.")
+            return@withContext false
+        }
         if (!twoFacLib.isUnlocked()) {
             Log.w(TAG, "Sync aborted: library is locked. Unlock TwoFac before syncing to watch.")
             return@withContext false
@@ -96,7 +102,8 @@ class AndroidWatchSyncCoordinator(
 
     private suspend fun updatePeriodicSyncSchedule() {
         val workManager = WorkManager.getInstance(appContext)
-        val hasAccounts = runCatching { twoFacLib.getAllAccounts().isNotEmpty() }.getOrDefault(false)
+        val hasAccounts = vaultUnlockCoordinator.onVaultAccess().isAccessAllowed &&
+            runCatching { twoFacLib.getAllAccounts().isNotEmpty() }.getOrDefault(false)
         if (!hasAccounts) {
             workManager.cancelUniqueWork(WATCH_SYNC_PERIODIC_WORK_NAME)
             return

@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -81,10 +82,19 @@ fun AccountDetailScreen(
     val accounts by viewModel.accounts.collectAsState()
     val error by viewModel.error.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
-    val isLibUnlocked = viewModel.twoFacLibUnlocked
+    val vaultState by viewModel.vaultState.collectAsState()
+    val isLibUnlocked = vaultState.isAccessAllowed && viewModel.twoFacLibUnlocked
     val coroutineScope = rememberCoroutineScope()
 
     val account = accounts.find { it.accountID == accountId }
+
+    LaunchedEffect(isLibUnlocked) {
+        if (!isLibUnlocked) {
+            currentOtp = null
+            passkeyText = ""
+            showDeleteDialog = false
+        }
+    }
 
     Scaffold(
         topBar = {

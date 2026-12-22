@@ -22,7 +22,10 @@ import tech.arnav.twofac.session.SessionManager
 
 fun iosCompanionSyncModule() = module {
     single<CompanionSyncCoordinator> {
-        IosCompanionSyncCoordinator(twoFacLib = get())
+        IosCompanionSyncCoordinator(
+            twoFacLib = get(),
+            vaultUnlockCoordinator = get(),
+        )
     }
 }
 

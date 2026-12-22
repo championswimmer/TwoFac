@@ -15,12 +15,14 @@ import platform.darwin.NSObject
 import tech.arnav.twofac.lib.TwoFacLib
 import tech.arnav.twofac.lib.watchsync.WatchSyncContract
 import tech.arnav.twofac.lib.watchsync.WatchSyncSnapshot
+import tech.arnav.twofac.session.VaultUnlockCoordinator
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class, ExperimentalForeignApi::class)
 class IosCompanionSyncCoordinator(
     private val twoFacLib: TwoFacLib,
+    private val vaultUnlockCoordinator: VaultUnlockCoordinator = VaultUnlockCoordinator(twoFacLib),
 ) : CompanionSyncCoordinator {
 
     override val companionDisplayName: String = "Apple Watch"
@@ -95,6 +97,10 @@ class IosCompanionSyncCoordinator(
     }
 
     override suspend fun syncNow(manual: Boolean): Boolean {
+        if (!vaultUnlockCoordinator.onVaultAccess().isAccessAllowed) {
+            NSLog("Companion sync aborted: vault reauthentication is required.")
+            return false
+        }
         val activeSession = session ?: return false
         if (!awaitActivation()) return false
         if (!twoFacLib.isUnlocked()) {

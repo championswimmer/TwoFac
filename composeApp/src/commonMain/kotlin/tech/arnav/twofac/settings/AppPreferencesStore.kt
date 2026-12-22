@@ -23,6 +23,13 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import tech.arnav.twofac.lib.security.PasswordReauthenticationInterval
 import tech.arnav.twofac.lib.security.PasswordReauthenticationPolicy
+import tech.arnav.twofac.session.PasswordReauthenticationPolicyProvider
+import kotlin.concurrent.Volatile
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 const val APP_PREFERENCES_STORAGE_KEY = "twofac_app_preferences"
 const val APP_PREFERENCES_STORAGE_FILE = "app_preferences.json"
@@ -73,6 +80,51 @@ class StoreBackedAppPreferencesRepository(
         val current = load()
         if (current.passwordReauthenticationPolicy == policy) return
         store.set(current.copy(passwordReauthenticationPolicy = policy))
+    }
+}
+
+class AppPreferencesPasswordReauthenticationPolicyProvider(
+    private val repository: AppPreferencesRepository,
+) : PasswordReauthenticationPolicyProvider {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    @Volatile
+    private var policy = PasswordReauthenticationPolicy()
+    @Volatile
+    private var ready = false
+    private val policyUpdates = MutableStateFlow(policy)
+
+    override val isReady: Boolean get() = ready
+
+    init {
+        scope.launch {
+            repository.preferencesFlow.collect { preferences ->
+                policy = preferences.passwordReauthenticationPolicy
+                ready = true
+            }
+        }
+        scope.launch {
+            policyUpdates.collect { updatedPolicy ->
+                if (ready) repository.setPasswordReauthenticationPolicy(updatedPolicy)
+            }
+        }
+    }
+
+    override fun load(): PasswordReauthenticationPolicy = policy
+
+    override fun save(policy: PasswordReauthenticationPolicy) {
+        this.policy = policy
+        policyUpdates.value = policy
+    }
+
+    override suspend fun initialize() {
+        policy = repository.load().passwordReauthenticationPolicy
+        policyUpdates.value = policy
+        ready = true
+    }
+
+    override suspend fun flush() {
+        if (!ready) return
+        repository.setPasswordReauthenticationPolicy(policy)
     }
 }
 

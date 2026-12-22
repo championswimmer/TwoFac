@@ -47,6 +47,10 @@ fun PasskeyDialog(
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
+    LaunchedEffect(isVisible) {
+        if (!isVisible) passkey = ""
+    }
+
     if (isVisible) {
         AlertDialog(
             onDismissRequest = onDismiss,

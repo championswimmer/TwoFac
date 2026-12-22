@@ -9,10 +9,16 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.decodeFromString
 import tech.arnav.twofac.lib.security.PasswordReauthenticationInterval
 import tech.arnav.twofac.lib.security.PasswordReauthenticationPolicy
+import tech.arnav.twofac.lib.TwoFacLib
+import tech.arnav.twofac.lib.security.PasswordReauthenticationClock
+import tech.arnav.twofac.lib.security.PasswordReauthenticationEvaluator
+import tech.arnav.twofac.lib.storage.MemoryStorage
+import tech.arnav.twofac.session.VaultUnlockCoordinator
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class AppPreferencesStoreTest {
     private val json = Json { ignoreUnknownKeys = true }
@@ -157,6 +163,62 @@ class AppPreferencesStoreTest {
                 .filterNot { it == PasswordReauthenticationInterval.OFF }
                 .map { it.days },
         )
+    }
+
+    @Test
+    fun `reauthentication provider loads and persists preference metadata`() = runTest {
+        val codec = AppPreferencesMemoryCodec()
+        val initialPolicy = PasswordReauthenticationPolicy(
+            interval = PasswordReauthenticationInterval.SEVEN_DAYS,
+            lastSuccessfulManualVerificationAtEpochSeconds = 1234,
+        )
+        val repository = StoreBackedAppPreferencesRepository(
+            storeOf(
+                codec = codec,
+                default = AppPreferences(passwordReauthenticationPolicy = initialPolicy),
+            ),
+        )
+        val provider = AppPreferencesPasswordReauthenticationPolicyProvider(repository)
+
+        assertFalse(provider.isReady)
+        provider.initialize()
+        assertTrue(provider.isReady)
+        assertEquals(initialPolicy, provider.load())
+
+        val updated = initialPolicy.copy(maxObservedAtEpochSeconds = 5678)
+        provider.save(updated)
+        provider.flush()
+
+        assertEquals(updated, repository.load().passwordReauthenticationPolicy)
+    }
+
+    @Test
+    fun `coordinator initialization uses persisted policy before allowing access`() = runTest {
+        val codec = AppPreferencesMemoryCodec()
+        val repository = StoreBackedAppPreferencesRepository(
+            storeOf(
+                codec = codec,
+                default = AppPreferences(
+                    passwordReauthenticationPolicy = PasswordReauthenticationPolicy(
+                        interval = PasswordReauthenticationInterval.TWO_DAYS,
+                        lastSuccessfulManualVerificationAtEpochSeconds = 1,
+                    ),
+                ),
+            ),
+        )
+        val provider = AppPreferencesPasswordReauthenticationPolicyProvider(repository)
+        val lib = TwoFacLib.initialise(MemoryStorage(), "passkey")
+        val coordinator = VaultUnlockCoordinator(
+            lib,
+            provider,
+            PasswordReauthenticationEvaluator(object : PasswordReauthenticationClock {
+                override fun nowEpochSeconds(): Long = 200_000
+            }),
+        )
+
+        assertFalse(coordinator.state.value.isAccessAllowed)
+        assertTrue(coordinator.initialize().requiresManualVerification)
+        assertFalse(lib.isUnlocked())
     }
 }
 

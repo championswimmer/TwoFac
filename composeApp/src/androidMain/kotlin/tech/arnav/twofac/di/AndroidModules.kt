@@ -30,6 +30,7 @@ fun androidWearSyncModule(appContext: Context) = module {
         AndroidWatchSyncCoordinator(
             appContext = get(),
             twoFacLib = get(),
+            vaultUnlockCoordinator = get(),
             dataLayerClient = get(),
         )
     }

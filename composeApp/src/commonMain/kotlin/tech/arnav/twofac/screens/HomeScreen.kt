@@ -33,6 +33,7 @@ import tech.arnav.twofac.settings.AppPreferences
 import tech.arnav.twofac.settings.AppPreferencesRepository
 import tech.arnav.twofac.viewmodels.OnboardingViewModel
 import tech.arnav.twofac.viewmodels.AccountsViewModel
+import tech.arnav.twofac.lib.security.VaultUnlockSource
 
 @Composable
 fun HomeScreen(
@@ -46,6 +47,7 @@ fun HomeScreen(
     val accountOtps by viewModel.accountOtps.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
+    val vaultState by viewModel.vaultState.collectAsState()
     val otpListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     @Suppress("DEPRECATION")
@@ -56,16 +58,22 @@ fun HomeScreen(
     var showPasskeyDialog by remember { mutableStateOf(false) }
     var hasTriggeredUnlockFlow by remember { mutableStateOf(false) }
     var hasProcessedOnboardingAutoShow by remember { mutableStateOf(false) }
-    val isUnlocked = viewModel.twoFacLibUnlocked
+    val isUnlocked = vaultState.isAccessAllowed && viewModel.twoFacLibUnlocked
     // Snapshot at composition time — doesn't change after page load.
-    val isSecureUnlockReady = remember { viewModel.isSecureUnlockReady() }
+    val isSecureUnlockReady =
+        remember { viewModel.isSecureUnlockReady() } && !vaultState.requiresManualVerification
 
     LaunchedEffect(Unit) {
+        viewModel.evaluateOnVaultReEntry()
         viewModel.loadAccounts()
         onboardingViewModel.refresh()
     }
 
-    LaunchedEffect(isLoading, hasTriggeredUnlockFlow, isUnlocked) {
+    LaunchedEffect(isLoading, hasTriggeredUnlockFlow, isUnlocked, vaultState.requiresManualVerification) {
+        if (!isLoading && !isUnlocked && vaultState.requiresManualVerification) {
+            showPasskeyDialog = true
+            return@LaunchedEffect
+        }
         if (!isLoading && !hasTriggeredUnlockFlow && !isUnlocked) {
             hasTriggeredUnlockFlow = true
             if (!isSecureUnlockReady) {
@@ -126,7 +134,10 @@ fun HomeScreen(
                                 coroutineScope.launch {
                                     val savedPasskey = viewModel.getSavedPasskey()
                                     if (savedPasskey != null) {
-                                        viewModel.loadAccountsWithOtps(savedPasskey, fromAutoUnlock = true)
+                                        viewModel.loadAccountsWithOtps(
+                                            savedPasskey,
+                                            VaultUnlockSource.SECURE_DEVICE,
+                                        )
                                     } else {
                                         // Secure unlock failed or was cancelled — fall back to manual entry.
                                         showPasskeyDialog = true

@@ -2,16 +2,24 @@ package tech.arnav.twofac.viewmodels
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import tech.arnav.twofac.companion.CompanionSyncCoordinator
 import tech.arnav.twofac.lib.TwoFacLib
 import tech.arnav.twofac.lib.security.PasswordReauthenticationClock
+import tech.arnav.twofac.lib.security.PasswordReauthenticationEvaluator
 import tech.arnav.twofac.lib.security.PasswordReauthenticationInterval
 import tech.arnav.twofac.lib.security.PasswordReauthenticationPolicy
 import tech.arnav.twofac.lib.storage.MemoryStorage
+import tech.arnav.twofac.session.InMemoryPasswordReauthenticationPolicyProvider
 import tech.arnav.twofac.lib.storage.Storage
 import tech.arnav.twofac.lib.storage.StoredAccount
 import tech.arnav.twofac.session.SecureSessionManager
@@ -19,6 +27,7 @@ import tech.arnav.twofac.session.SecureUnlockRetentionPolicy
 import tech.arnav.twofac.session.SecureUnlockRetentionScope
 import tech.arnav.twofac.session.SessionManager
 import tech.arnav.twofac.session.SessionRetentionCapableSecureSessionManager
+import tech.arnav.twofac.session.VaultUnlockCoordinator
 import tech.arnav.twofac.settings.AppPreferences
 import tech.arnav.twofac.settings.AppPreferencesRepository
 import kotlin.test.Test
@@ -28,6 +37,124 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
+    @Test
+    fun `expired vault blocks backup export and companion sync`() = runTest {
+        val lib = TwoFacLib.initialise(MemoryStorage())
+        lib.unlock("passkey")
+        lib.addAccount(
+            "otpauth://totp/Test:alice?secret=JBSWY3DPEHPK3PXP&issuer=Test"
+        )
+        val coordinator = VaultUnlockCoordinator(
+            lib,
+            InMemoryPasswordReauthenticationPolicyProvider(
+                PasswordReauthenticationPolicy(
+                    interval = PasswordReauthenticationInterval.TWO_DAYS,
+                    lastSuccessfulManualVerificationAtEpochSeconds = 1L,
+                )
+            ),
+            PasswordReauthenticationEvaluator(SettingsPasswordClock(200_000L)),
+        )
+        var syncCalls = 0
+        val companion = object : CompanionSyncCoordinator {
+            override suspend fun isCompanionActive() = true
+            override suspend fun syncNow(manual: Boolean): Boolean {
+                syncCalls++
+                return true
+            }
+            override suspend fun onAccountsUnlocked() = Unit
+            override suspend fun onAccountsChanged() = Unit
+        }
+        val viewModel = SettingsViewModel(
+            twoFacLib = lib,
+            vaultUnlockCoordinator = coordinator,
+            companionSyncCoordinator = companion,
+            appPreferencesRepository = FakeAppPreferencesRepository(),
+        )
+
+        viewModel.requestBackupExport("local")
+        viewModel.onBackupExportModeSelected(encrypted = false)
+        assertEquals(
+            SettingsBackupAction.Export("local", encrypted = false),
+            viewModel.uiState.value.pendingAction,
+        )
+
+        viewModel.dismissPendingAction()
+        viewModel.syncCompanion()
+        assertEquals(SettingsBackupAction.SyncCompanion, viewModel.uiState.value.pendingAction)
+        assertEquals(0, syncCalls)
+        assertFalse(lib.isUnlocked())
+    }
+
+    @Test
+    fun `relock clears common settings sensitive dialog state`() = runTest {
+        val lib = TwoFacLib.initialise(MemoryStorage())
+        lib.unlock("passkey")
+        val clock = SettingsPasswordClock(100L)
+        val coordinator = VaultUnlockCoordinator(
+            lib,
+            InMemoryPasswordReauthenticationPolicyProvider(
+                PasswordReauthenticationPolicy(
+                    interval = PasswordReauthenticationInterval.TWO_DAYS,
+                    lastSuccessfulManualVerificationAtEpochSeconds = 100L,
+                )
+            ),
+            PasswordReauthenticationEvaluator(clock),
+        )
+        val viewModel = SettingsViewModel(
+            twoFacLib = lib,
+            vaultUnlockCoordinator = coordinator,
+            appPreferencesRepository = FakeAppPreferencesRepository(),
+        )
+        viewModel.requestBackupExport("local")
+        viewModel.requestDeleteStorage()
+        assertEquals("local", viewModel.uiState.value.exportProviderId)
+        assertTrue(viewModel.uiState.value.showDeleteStorageDialog)
+
+        clock.now = 100L + 2L * 24L * 60L * 60L
+        viewModel.evaluateOnApplicationForeground()
+        yield()
+
+        assertEquals(null, viewModel.uiState.value.exportProviderId)
+        assertFalse(viewModel.uiState.value.showDeleteStorageDialog)
+        assertFalse(lib.isUnlocked())
+    }
+
+    @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun `secure enrollment requires successful manual verification`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val lib = TwoFacLib.initialise(MemoryStorage())
+        lib.unlock("passkey")
+        lib.addAccount(
+            "otpauth://totp/Test:alice?secret=JBSWY3DPEHPK3PXP&issuer=Test"
+        )
+        lib.lock()
+        val sessionManager = SettingsFakeSecureSessionManager()
+        val viewModel = SettingsViewModel(
+            twoFacLib = lib,
+            vaultUnlockCoordinator = VaultUnlockCoordinator(lib),
+            sessionManager = sessionManager,
+            appPreferencesRepository = FakeAppPreferencesRepository(),
+        )
+        viewModel.onRememberPasskeyToggleChanged(true)
+
+        try {
+            viewModel.submitEnrollmentPasskey("wrong-passkey")
+            yield()
+            assertEquals(0, sessionManager.enrollmentAttempts)
+            assertFalse(lib.isUnlocked())
+
+            viewModel.submitEnrollmentPasskey("passkey")
+            repeat(10) {
+                if (sessionManager.enrollmentAttempts == 0) yield()
+            }
+            assertEquals(1, sessionManager.enrollmentAttempts)
+            assertTrue(lib.isUnlocked())
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
     @Test
     fun `enabling secure unlock shows enrollment dialog`() = runTest {
         val viewModel = SettingsViewModel(
@@ -469,6 +596,8 @@ private class SettingsFakeSecureSessionManager(
     private val retentionScopeState: SecureUnlockRetentionScope = SecureUnlockRetentionScope.APP_SESSION,
 ) : SettingsBaseFakeSessionManager(rememberPasskeyEnabled),
     SessionRetentionCapableSecureSessionManager {
+    var enrollmentAttempts = 0
+        private set
     override fun isSecureUnlockAvailable(): Boolean = secureUnlockAvailable
     override fun isSecureUnlockEnabled(): Boolean = secureUnlockEnabledState
     override fun isSecureUnlockReady(): Boolean = secureUnlockReady
@@ -476,7 +605,10 @@ private class SettingsFakeSecureSessionManager(
         secureUnlockEnabledState = enabled
     }
 
-    override suspend fun enrollPasskey(passkey: String): Boolean = true
+    override suspend fun enrollPasskey(passkey: String): Boolean {
+        enrollmentAttempts++
+        return true
+    }
 
     override fun supportsSessionRetention(): Boolean = supportsSessionRetentionState
 
@@ -488,4 +620,10 @@ private class SettingsFakeSecureSessionManager(
     }
 
     override fun getSecureUnlockRetentionScope(): SecureUnlockRetentionScope = retentionScopeState
+}
+
+private class SettingsPasswordClock(
+    var now: Long,
+) : PasswordReauthenticationClock {
+    override fun nowEpochSeconds(): Long = now
 }

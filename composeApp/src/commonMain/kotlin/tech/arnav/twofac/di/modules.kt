@@ -20,7 +20,10 @@ import tech.arnav.twofac.lib.storage.Storage
 import tech.arnav.twofac.qr.CameraQRCodeReader
 import tech.arnav.twofac.qr.ClipboardQRCodeReader
 import tech.arnav.twofac.settings.AppPreferencesRepository
+import tech.arnav.twofac.settings.AppPreferencesPasswordReauthenticationPolicyProvider
 import tech.arnav.twofac.settings.createPlatformAppPreferencesRepository
+import tech.arnav.twofac.session.PasswordReauthenticationPolicyProvider
+import tech.arnav.twofac.session.VaultUnlockCoordinator
 import tech.arnav.twofac.storage.FileStorage
 import tech.arnav.twofac.storage.createAccountsStore
 import tech.arnav.twofac.viewmodels.AccountsViewModel
@@ -37,10 +40,19 @@ val appModule = module {
     single<TwoFacLib> {
         TwoFacLib.initialise(storage = get())
     }
+    single {
+        VaultUnlockCoordinator(
+            twoFacLib = get(),
+            policyProvider = get(),
+        )
+    }
 }
 
 val settingsModule = module {
     single<AppPreferencesRepository> { createPlatformAppPreferencesRepository() }
+    single<PasswordReauthenticationPolicyProvider> {
+        AppPreferencesPasswordReauthenticationPolicyProvider(get())
+    }
 }
 
 val backupModule = module {
@@ -65,6 +77,7 @@ val onboardingModule = module {
     single<OnboardingGuideContextProvider> {
         DefaultOnboardingGuideContextProvider(
             twoFacLib = get(),
+            vaultUnlockCoordinator = get(),
             sessionManager = getOrNull(),
             cameraQRCodeReader = getOrNull(),
             clipboardQRCodeReader = getOrNull(),
@@ -85,6 +98,7 @@ val viewModelModule = module {
     single<AccountsViewModel> {
         AccountsViewModel(
             twoFacLib = get(),
+            vaultUnlockCoordinator = get(),
             companionSyncCoordinator = getOrNull<CompanionSyncCoordinator>(),
             sessionManager = getOrNull(),
             cameraQRCodeReader = getOrNull<CameraQRCodeReader>(),
@@ -103,6 +117,7 @@ val viewModelModule = module {
         SettingsViewModel(
             backupService = getOrNull(),
             twoFacLib = getOrNull(),
+            vaultUnlockCoordinator = getOrNull(),
             companionSyncCoordinator = getOrNull(),
             sessionManager = getOrNull(),
             appPreferencesRepository = get(),
