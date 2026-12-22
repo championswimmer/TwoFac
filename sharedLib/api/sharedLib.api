@@ -18,6 +18,7 @@ public final class tech/arnav/twofac/lib/TwoFacLib {
 	public static synthetic fun importAccounts$default (Ltech/arnav/twofac/lib/TwoFacLib;Ltech/arnav/twofac/lib/importer/ImportAdapter;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun isStoreInitialized ()Z
 	public final fun isUnlocked ()Z
+	public final fun lock ()V
 	public final fun unlock (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun updateAccountColor (Ljava/lang/String;Ltech/arnav/twofac/lib/theme/AccountColorTag;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -376,6 +377,94 @@ public final class tech/arnav/twofac/lib/presentation/issuer/IssuerIconMatch {
 	public fun hashCode ()I
 	public final fun isPlaceholder ()Z
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class tech/arnav/twofac/lib/security/PasswordReauthenticationClock {
+	public abstract fun nowEpochSeconds ()J
+}
+
+public final class tech/arnav/twofac/lib/security/PasswordReauthenticationEvaluation {
+	public fun <init> (ZLtech/arnav/twofac/lib/security/PasswordReauthenticationReason;Ljava/lang/Long;Ltech/arnav/twofac/lib/security/PasswordReauthenticationPolicy;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ltech/arnav/twofac/lib/security/PasswordReauthenticationReason;
+	public final fun component3 ()Ljava/lang/Long;
+	public final fun component4 ()Ltech/arnav/twofac/lib/security/PasswordReauthenticationPolicy;
+	public final fun copy (ZLtech/arnav/twofac/lib/security/PasswordReauthenticationReason;Ljava/lang/Long;Ltech/arnav/twofac/lib/security/PasswordReauthenticationPolicy;)Ltech/arnav/twofac/lib/security/PasswordReauthenticationEvaluation;
+	public static synthetic fun copy$default (Ltech/arnav/twofac/lib/security/PasswordReauthenticationEvaluation;ZLtech/arnav/twofac/lib/security/PasswordReauthenticationReason;Ljava/lang/Long;Ltech/arnav/twofac/lib/security/PasswordReauthenticationPolicy;ILjava/lang/Object;)Ltech/arnav/twofac/lib/security/PasswordReauthenticationEvaluation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDeadlineAtEpochSeconds ()Ljava/lang/Long;
+	public final fun getReason ()Ltech/arnav/twofac/lib/security/PasswordReauthenticationReason;
+	public final fun getRequiresManualVerification ()Z
+	public final fun getUpdatedPolicy ()Ltech/arnav/twofac/lib/security/PasswordReauthenticationPolicy;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tech/arnav/twofac/lib/security/PasswordReauthenticationEvaluator {
+	public static final field Companion Ltech/arnav/twofac/lib/security/PasswordReauthenticationEvaluator$Companion;
+	public fun <init> ()V
+	public fun <init> (Ltech/arnav/twofac/lib/security/PasswordReauthenticationClock;)V
+	public synthetic fun <init> (Ltech/arnav/twofac/lib/security/PasswordReauthenticationClock;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun evaluate (Ltech/arnav/twofac/lib/security/PasswordReauthenticationPolicy;)Ltech/arnav/twofac/lib/security/PasswordReauthenticationEvaluation;
+	public final fun recordSuccessfulUnlock (Ltech/arnav/twofac/lib/security/PasswordReauthenticationPolicy;Ltech/arnav/twofac/lib/security/VaultUnlockSource;)Ltech/arnav/twofac/lib/security/PasswordReauthenticationPolicy;
+}
+
+public final class tech/arnav/twofac/lib/security/PasswordReauthenticationInterval : java/lang/Enum {
+	public static final field FIFTEEN_DAYS Ltech/arnav/twofac/lib/security/PasswordReauthenticationInterval;
+	public static final field NINETY_DAYS Ltech/arnav/twofac/lib/security/PasswordReauthenticationInterval;
+	public static final field OFF Ltech/arnav/twofac/lib/security/PasswordReauthenticationInterval;
+	public static final field SEVEN_DAYS Ltech/arnav/twofac/lib/security/PasswordReauthenticationInterval;
+	public static final field THIRTY_DAYS Ltech/arnav/twofac/lib/security/PasswordReauthenticationInterval;
+	public static final field TWO_DAYS Ltech/arnav/twofac/lib/security/PasswordReauthenticationInterval;
+	public final fun getDays ()I
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltech/arnav/twofac/lib/security/PasswordReauthenticationInterval;
+	public static fun values ()[Ltech/arnav/twofac/lib/security/PasswordReauthenticationInterval;
+}
+
+public final class tech/arnav/twofac/lib/security/PasswordReauthenticationPolicy {
+	public static final field Companion Ltech/arnav/twofac/lib/security/PasswordReauthenticationPolicy$Companion;
+	public fun <init> ()V
+	public fun <init> (Ltech/arnav/twofac/lib/security/PasswordReauthenticationInterval;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;)V
+	public synthetic fun <init> (Ltech/arnav/twofac/lib/security/PasswordReauthenticationInterval;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ltech/arnav/twofac/lib/security/PasswordReauthenticationInterval;
+	public final fun component2 ()Ljava/lang/Long;
+	public final fun component3 ()Ljava/lang/Long;
+	public final fun component4 ()Ljava/lang/Long;
+	public final fun copy (Ltech/arnav/twofac/lib/security/PasswordReauthenticationInterval;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;)Ltech/arnav/twofac/lib/security/PasswordReauthenticationPolicy;
+	public static synthetic fun copy$default (Ltech/arnav/twofac/lib/security/PasswordReauthenticationPolicy;Ltech/arnav/twofac/lib/security/PasswordReauthenticationInterval;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;ILjava/lang/Object;)Ltech/arnav/twofac/lib/security/PasswordReauthenticationPolicy;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInterval ()Ltech/arnav/twofac/lib/security/PasswordReauthenticationInterval;
+	public final fun getLastSuccessfulManualVerificationAtEpochSeconds ()Ljava/lang/Long;
+	public final fun getMaxObservedAtEpochSeconds ()Ljava/lang/Long;
+	public final fun getRollbackRecoveryAtEpochSeconds ()Ljava/lang/Long;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tech/arnav/twofac/lib/security/PasswordReauthenticationReason : java/lang/Enum {
+	public static final field CLOCK_ROLLBACK Ltech/arnav/twofac/lib/security/PasswordReauthenticationReason;
+	public static final field DISABLED Ltech/arnav/twofac/lib/security/PasswordReauthenticationReason;
+	public static final field EXPIRED Ltech/arnav/twofac/lib/security/PasswordReauthenticationReason;
+	public static final field NOT_DUE Ltech/arnav/twofac/lib/security/PasswordReauthenticationReason;
+	public static final field NO_MANUAL_VERIFICATION Ltech/arnav/twofac/lib/security/PasswordReauthenticationReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltech/arnav/twofac/lib/security/PasswordReauthenticationReason;
+	public static fun values ()[Ltech/arnav/twofac/lib/security/PasswordReauthenticationReason;
+}
+
+public final class tech/arnav/twofac/lib/security/SystemPasswordReauthenticationClock : tech/arnav/twofac/lib/security/PasswordReauthenticationClock {
+	public static final field INSTANCE Ltech/arnav/twofac/lib/security/SystemPasswordReauthenticationClock;
+	public fun nowEpochSeconds ()J
+}
+
+public final class tech/arnav/twofac/lib/security/VaultUnlockSource : java/lang/Enum {
+	public static final field CACHED_SESSION Ltech/arnav/twofac/lib/security/VaultUnlockSource;
+	public static final field MANUAL_PASSWORD Ltech/arnav/twofac/lib/security/VaultUnlockSource;
+	public static final field SECURE_DEVICE Ltech/arnav/twofac/lib/security/VaultUnlockSource;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltech/arnav/twofac/lib/security/VaultUnlockSource;
+	public static fun values ()[Ltech/arnav/twofac/lib/security/VaultUnlockSource;
 }
 
 public abstract interface class tech/arnav/twofac/lib/storage/Storage {
