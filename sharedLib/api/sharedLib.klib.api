@@ -15,6 +15,29 @@ final enum class tech.arnav.twofac.lib.backup/BackupRestoreDecison : kotlin/Enum
     enum entry REQUIRES_USER_CONFIRMATION // tech.arnav.twofac.lib.backup/BackupRestoreDecison.REQUIRES_USER_CONFIRMATION|null[0]
 }
 
+final enum class tech.arnav.twofac.lib.security/PasswordReauthenticationInterval : kotlin/Enum<tech.arnav.twofac.lib.security/PasswordReauthenticationInterval> { // tech.arnav.twofac.lib.security/PasswordReauthenticationInterval|null[0]
+    enum entry FIFTEEN_DAYS // tech.arnav.twofac.lib.security/PasswordReauthenticationInterval.FIFTEEN_DAYS|null[0]
+    enum entry NINETY_DAYS // tech.arnav.twofac.lib.security/PasswordReauthenticationInterval.NINETY_DAYS|null[0]
+    enum entry OFF // tech.arnav.twofac.lib.security/PasswordReauthenticationInterval.OFF|null[0]
+    enum entry SEVEN_DAYS // tech.arnav.twofac.lib.security/PasswordReauthenticationInterval.SEVEN_DAYS|null[0]
+    enum entry THIRTY_DAYS // tech.arnav.twofac.lib.security/PasswordReauthenticationInterval.THIRTY_DAYS|null[0]
+    enum entry TWO_DAYS // tech.arnav.twofac.lib.security/PasswordReauthenticationInterval.TWO_DAYS|null[0]
+}
+
+final enum class tech.arnav.twofac.lib.security/PasswordReauthenticationReason : kotlin/Enum<tech.arnav.twofac.lib.security/PasswordReauthenticationReason> { // tech.arnav.twofac.lib.security/PasswordReauthenticationReason|null[0]
+    enum entry CLOCK_ROLLBACK // tech.arnav.twofac.lib.security/PasswordReauthenticationReason.CLOCK_ROLLBACK|null[0]
+    enum entry DISABLED // tech.arnav.twofac.lib.security/PasswordReauthenticationReason.DISABLED|null[0]
+    enum entry EXPIRED // tech.arnav.twofac.lib.security/PasswordReauthenticationReason.EXPIRED|null[0]
+    enum entry NOT_DUE // tech.arnav.twofac.lib.security/PasswordReauthenticationReason.NOT_DUE|null[0]
+    enum entry NO_MANUAL_VERIFICATION // tech.arnav.twofac.lib.security/PasswordReauthenticationReason.NO_MANUAL_VERIFICATION|null[0]
+}
+
+final enum class tech.arnav.twofac.lib.security/VaultUnlockSource : kotlin/Enum<tech.arnav.twofac.lib.security/VaultUnlockSource> { // tech.arnav.twofac.lib.security/VaultUnlockSource|null[0]
+    enum entry CACHED_SESSION // tech.arnav.twofac.lib.security/VaultUnlockSource.CACHED_SESSION|null[0]
+    enum entry MANUAL_PASSWORD // tech.arnav.twofac.lib.security/VaultUnlockSource.MANUAL_PASSWORD|null[0]
+    enum entry SECURE_DEVICE // tech.arnav.twofac.lib.security/VaultUnlockSource.SECURE_DEVICE|null[0]
+}
+
 final enum class tech.arnav.twofac.lib.theme/AccountColorTag : kotlin/Enum<tech.arnav.twofac.lib.theme/AccountColorTag> { // tech.arnav.twofac.lib.theme/AccountColorTag|null[0]
     enum entry BLUE // tech.arnav.twofac.lib.theme/AccountColorTag.BLUE|null[0]
     enum entry BROWN // tech.arnav.twofac.lib.theme/AccountColorTag.BROWN|null[0]
@@ -31,6 +54,8 @@ final enum class tech.arnav.twofac.lib.theme/TimerState : kotlin/Enum<tech.arnav
     enum entry Healthy // tech.arnav.twofac.lib.theme/TimerState.Healthy|null[0]
     enum entry Warning // tech.arnav.twofac.lib.theme/TimerState.Warning|null[0]
 }
+
+abstract fun interface tech.arnav.twofac.lib.security/PasswordReauthenticationClock // tech.arnav.twofac.lib.security/PasswordReauthenticationClock|null[0]
 
 abstract interface tech.arnav.twofac.lib.backup/BackupTransport // tech.arnav.twofac.lib.backup/BackupTransport|null[0]
 
@@ -74,6 +99,12 @@ final class tech.arnav.twofac.lib.importer/BulkImportResult // tech.arnav.twofac
 
 final class tech.arnav.twofac.lib.presentation.issuer/IssuerIconMatch // tech.arnav.twofac.lib.presentation.issuer/IssuerIconMatch|null[0]
 
+final class tech.arnav.twofac.lib.security/PasswordReauthenticationEvaluation // tech.arnav.twofac.lib.security/PasswordReauthenticationEvaluation|null[0]
+
+final class tech.arnav.twofac.lib.security/PasswordReauthenticationEvaluator // tech.arnav.twofac.lib.security/PasswordReauthenticationEvaluator|null[0]
+
+final class tech.arnav.twofac.lib.security/PasswordReauthenticationPolicy // tech.arnav.twofac.lib.security/PasswordReauthenticationPolicy|null[0]
+
 final class tech.arnav.twofac.lib.storage/StoredAccount // tech.arnav.twofac.lib.storage/StoredAccount|null[0]
 
 final class tech.arnav.twofac.lib.theme/ThemeColor // tech.arnav.twofac.lib.theme/ThemeColor|null[0]
@@ -103,6 +134,8 @@ final object tech.arnav.twofac.lib.presentation.issuer/IssuerIconCatalog { // te
     final fun resolveIssuerIconKey(kotlin/String?): kotlin/String // tech.arnav.twofac.lib.presentation.issuer/IssuerIconCatalog.resolveIssuerIconKey|resolveIssuerIconKey(kotlin.String?){}[0]
     final fun supportedIconKeys(): kotlin.collections/Set<kotlin/String> // tech.arnav.twofac.lib.presentation.issuer/IssuerIconCatalog.supportedIconKeys|supportedIconKeys(){}[0]
 }
+
+final object tech.arnav.twofac.lib.security/SystemPasswordReauthenticationClock : tech.arnav.twofac.lib.security/PasswordReauthenticationClock // tech.arnav.twofac.lib.security/SystemPasswordReauthenticationClock|null[0]
 
 final object tech.arnav.twofac.lib.theme/TimerSemantics // tech.arnav.twofac.lib.theme/TimerSemantics|null[0]
 

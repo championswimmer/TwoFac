@@ -103,6 +103,16 @@ class TwoFacLib private constructor(
         return passKey != null
     }
 
+    /**
+     * Locks the vault by clearing the in-memory passkey and decrypted account cache.
+     *
+     * Encrypted records remain in [storage] and can be loaded again by [unlock].
+     */
+    fun lock() {
+        passKey = null
+        accountList = null
+    }
+
     suspend fun getAllAccounts(): List<StoredAccount.DisplayAccount> {
         checkUnlockedOrThrow()
         val currentPassKey = passKey!! // Safe to use !! after isUnlocked() check
@@ -247,6 +257,14 @@ class TwoFacLib private constructor(
         return success
     }
 
+    /**
+     * Permanently deletes all encrypted records in the backing store.
+     *
+     * This is an intentional locked-vault recovery/reset operation: it must remain
+     * available when a forgotten passkey prevents unlocking, and it never returns or
+     * decrypts vault data. A successful call resets the in-memory account cache without
+     * changing whether the library is currently unlocked.
+     */
     suspend fun deleteAllAccountsFromStorage(): Boolean {
         val success = storage.deleteAllAccounts()
         if (success) {
@@ -390,6 +408,7 @@ class TwoFacLib private constructor(
         entry: EncryptedAccountEntry,
         passKey: String,
     ): String {
+        checkUnlockedOrThrow()
         require(passKey.isNotBlank()) { "Passkey cannot be blank" }
         return decryptURI(
             encryptedURI = entry.encryptedURI,

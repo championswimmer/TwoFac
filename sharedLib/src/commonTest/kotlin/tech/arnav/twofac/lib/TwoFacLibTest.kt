@@ -1,6 +1,7 @@
 package tech.arnav.twofac.lib
 
 import kotlinx.coroutines.test.runTest
+import tech.arnav.twofac.lib.backup.EncryptedAccountEntry
 import tech.arnav.twofac.lib.storage.MemoryStorage
 import tech.arnav.twofac.lib.theme.AccountColorTag
 import kotlin.test.Test
@@ -135,6 +136,63 @@ class TwoFacLibTest {
         assertTrue(deleted)
         assertTrue(lib.isUnlocked())
         assertTrue(lib.getAllAccounts().isEmpty())
+    }
+
+    @Test
+    fun testLockClearsInMemoryStateButPreservesEncryptedStorage() = runTest {
+        val storage = MemoryStorage()
+        val lib = TwoFacLib.initialise(storage = storage)
+        lib.unlock("testpasskey")
+        assertTrue(
+            lib.addAccount(
+                "otpauth://totp/Example:alice@google.com?secret=JBSWY3DPEHPK3PXP&issuer=Example"
+            )
+        )
+        val encryptedRecords = storage.getAccountList()
+
+        lib.lock()
+
+        assertFalse(lib.isUnlocked())
+        assertEquals(encryptedRecords, storage.getAccountList())
+        assertFailsWithSuspend<IllegalStateException> {
+            lib.getAllAccounts()
+        }
+
+        lib.unlock("testpasskey")
+        assertEquals(1, lib.getAllAccounts().size)
+    }
+
+    @Test
+    fun testDeleteAllAccountsFromStorageRemainsAvailableAsLockedVaultReset() = runTest {
+        val storage = MemoryStorage()
+        val unlockedLib = TwoFacLib.initialise(storage = storage)
+        unlockedLib.unlock("testpasskey")
+        assertTrue(
+            unlockedLib.addAccount(
+                "otpauth://totp/Example:alice@google.com?secret=JBSWY3DPEHPK3PXP&issuer=Example"
+            )
+        )
+
+        val lockedLib = TwoFacLib.initialise(storage = storage)
+        assertTrue(lockedLib.deleteAllAccountsFromStorage())
+        assertFalse(lockedLib.isUnlocked())
+        assertTrue(storage.getAccountList().isEmpty())
+    }
+
+    @Test
+    fun testDecryptEncryptedBackupAccountRequiresUnlockedVault() = runTest {
+        val lib = TwoFacLib.initialise()
+
+        assertFailsWithSuspend<IllegalStateException> {
+            lib.decryptEncryptedBackupAccount(
+                EncryptedAccountEntry(
+                    accountLabel = "account",
+                    salt = "salt",
+                    encryptedURI = "ciphertext",
+                ),
+                passKey = "backup-password",
+            )
+        }
     }
 
     @Test
