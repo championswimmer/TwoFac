@@ -10,6 +10,7 @@ import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.serialization.Serializable
+import tech.arnav.twofac.lib.security.PasswordReauthenticationPolicy
 import java.nio.file.Files
 import java.nio.file.Paths
 
@@ -17,6 +18,8 @@ import java.nio.file.Paths
 internal data class DesktopSettings(
     val trayIconEnabled: Boolean = false,
     val showUpcomingCode: Boolean = true,
+    @Serializable(with = SafePasswordReauthenticationPolicySerializer::class)
+    val passwordReauthenticationPolicy: PasswordReauthenticationPolicy = PasswordReauthenticationPolicy(),
 )
 
 private object DesktopSettingsStore {
@@ -105,14 +108,23 @@ class DesktopSettingsManager {
     }
 
     suspend fun loadAppPreferences(): AppPreferences {
-        return AppPreferences(showUpcomingCode = currentSettings().showUpcomingCode)
+        return currentSettings().toAppPreferences()
     }
 
     val appPreferencesFlow: Flow<AppPreferences> = store?.updates?.map {
-        AppPreferences(showUpcomingCode = (it ?: DesktopSettings()).showUpcomingCode)
+        (it ?: DesktopSettings()).toAppPreferences()
     } ?: flowOf(AppPreferences())
 
     suspend fun setShowUpcomingCode(enabled: Boolean) {
         updateSettings { it.copy(showUpcomingCode = enabled) }
     }
+
+    suspend fun setPasswordReauthenticationPolicy(policy: PasswordReauthenticationPolicy) {
+        updateSettings { it.copy(passwordReauthenticationPolicy = policy) }
+    }
+
+    private fun DesktopSettings.toAppPreferences(): AppPreferences = AppPreferences(
+        showUpcomingCode = showUpcomingCode,
+        passwordReauthenticationPolicy = passwordReauthenticationPolicy,
+    )
 }

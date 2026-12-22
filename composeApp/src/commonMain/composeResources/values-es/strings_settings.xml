@@ -22,6 +22,27 @@
     <string name="settings_upcoming_code_title">Mostrar codigo proximo</string>
     <string name="settings_upcoming_code_description">Muestra el siguiente codigo TOTP unos segundos antes de que se active.</string>
 
+    <!-- Verificación periódica manual de la contraseña -->
+    <string name="settings_password_reauthentication_title">Comprobación periódica de contraseña</string>
+    <string name="settings_password_reauthentication_description">Exige introducir manualmente la contraseña de la bóveda tras el intervalo seleccionado. La biometría, las credenciales del dispositivo y WebAuthn no cumplen este requisito manual periódico.</string>
+    <string name="settings_password_reauthentication_card_content_description">Comprobación periódica de contraseña. Intervalo actual: %1$s</string>
+    <string name="settings_password_reauthentication_current">Intervalo actual: %1$s</string>
+    <string name="settings_password_reauthentication_next_due">La próxima contraseña manual será necesaria el %1$s</string>
+    <string name="settings_password_reauthentication_not_scheduled">No hay una comprobación periódica programada</string>
+    <string name="settings_password_reauthentication_change">Cambiar intervalo</string>
+    <string name="settings_password_reauthentication_change_content_description">Cambiar el intervalo de comprobación periódica de la contraseña</string>
+    <string name="settings_password_reauthentication_dialog_title">Exigir una comprobación periódica de contraseña</string>
+    <string name="settings_password_reauthentication_dialog_description">Elige cuánto tiempo es válida una entrada manual correcta de la contraseña. Si no existe una verificación reciente, al seleccionar un intervalo se solicitará una comprobación manual.</string>
+    <string name="settings_password_reauthentication_manual_title">Verifica la contraseña de tu bóveda</string>
+    <string name="settings_password_reauthentication_manual_description">Introduce manualmente la contraseña de la bóveda para activar este intervalo. La biometría, una credencial del dispositivo o WebAuthn no pueden sustituir esta comprobación.</string>
+    <string name="settings_password_reauthentication_verify_unavailable">La verificación de contraseña no está disponible</string>
+    <string name="settings_password_reauthentication_interval_off">Desactivado</string>
+    <string name="settings_password_reauthentication_interval_2_days">Cada 2 días</string>
+    <string name="settings_password_reauthentication_interval_7_days">Cada 7 días</string>
+    <string name="settings_password_reauthentication_interval_15_days">Cada 15 días</string>
+    <string name="settings_password_reauthentication_interval_30_days">Cada 30 días</string>
+    <string name="settings_password_reauthentication_interval_90_days">Cada 90 días</string>
+
     <!-- Secure/biometric unlock snackbars -->
     <string name="settings_secure_unlock_unavailable">El desbloqueo seguro no esta disponible</string>
     <string name="settings_secure_unlock_enabled">Desbloqueo seguro activado</string>

@@ -37,10 +37,13 @@ import tech.arnav.twofac.components.settings.BackupExportModeDialog
 import tech.arnav.twofac.components.settings.BackupProvidersCard
 import tech.arnav.twofac.components.settings.CompanionSyncCard
 import tech.arnav.twofac.components.settings.DeleteStorageDialog
+import tech.arnav.twofac.components.settings.PasswordReauthenticationCard
+import tech.arnav.twofac.components.settings.PasswordReauthenticationIntervalDialog
 import tech.arnav.twofac.components.settings.RememberPasskeyCard
 import tech.arnav.twofac.components.settings.SessionRetentionCard
 import tech.arnav.twofac.components.settings.SessionRetentionRiskDialog
 import tech.arnav.twofac.components.settings.StorageLocationCard
+import tech.arnav.twofac.lib.security.PasswordReauthenticationInterval
 import tech.arnav.twofac.session.SecureUnlockRetentionPolicy
 import tech.arnav.twofac.session.SecureUnlockRetentionScope
 import tech.arnav.twofac.storage.getStoragePath
@@ -65,6 +68,8 @@ import twofac.composeapp.generated.resources.settings_biometric_description
 import twofac.composeapp.generated.resources.settings_biometric_title
 import twofac.composeapp.generated.resources.settings_onboarding_button
 import twofac.composeapp.generated.resources.settings_onboarding_content_description
+import twofac.composeapp.generated.resources.settings_password_reauthentication_manual_description
+import twofac.composeapp.generated.resources.settings_password_reauthentication_manual_title
 import twofac.composeapp.generated.resources.settings_remember_passkey_description
 import twofac.composeapp.generated.resources.settings_remember_passkey_title
 import twofac.composeapp.generated.resources.settings_secure_unlock_description
@@ -121,6 +126,7 @@ fun SettingsScreen(
             onRememberPasskeyChanged = viewModel::onRememberPasskeyToggleChanged,
             onSessionRetentionChanged = viewModel::onSessionRetentionChanged,
             onShowUpcomingCodeChanged = viewModel::onShowUpcomingCodeChanged,
+            onPasswordReauthenticationChange = viewModel::requestPasswordReauthenticationChange,
             onExportClick = { providerId -> viewModel.requestBackupExport(providerId) },
             onImportClick = viewModel::importBackup,
             onSyncClick = viewModel::syncCompanion,
@@ -145,6 +151,12 @@ fun SettingsScreen(
         onCurrentRestorePasskeySubmit = viewModel::submitCurrentRestorePasskey,
         onEnrollmentDismiss = viewModel::dismissEnrollmentDialog,
         onEnrollmentPasskeySubmit = viewModel::submitEnrollmentPasskey,
+        onPasswordReauthenticationDialogDismiss =
+            viewModel::dismissPasswordReauthenticationDialog,
+        onPasswordReauthenticationIntervalSelected =
+            viewModel::onPasswordReauthenticationIntervalSelected,
+        onPasswordReauthenticationPasskeySubmit =
+            viewModel::submitPasswordReauthenticationPasskey,
     )
 }
 
@@ -157,6 +169,7 @@ private fun SettingsScreenContent(
     onRememberPasskeyChanged: (Boolean) -> Unit,
     onSessionRetentionChanged: (Boolean) -> Unit,
     onShowUpcomingCodeChanged: (Boolean) -> Unit,
+    onPasswordReauthenticationChange: () -> Unit,
     onExportClick: (String) -> Unit,
     onImportClick: (String) -> Unit,
     onSyncClick: () -> Unit,
@@ -205,6 +218,13 @@ private fun SettingsScreenContent(
             description = stringResource(Res.string.settings_upcoming_code_description),
             isEnabled = uiState.appPreferences.showUpcomingCode,
             onEnabledChanged = onShowUpcomingCodeChanged,
+        )
+
+        PasswordReauthenticationCard(
+            interval = uiState.passwordReauthenticationInterval,
+            nextRequiredAtEpochSeconds =
+                uiState.passwordReauthenticationNextRequiredAtEpochSeconds,
+            onChangeClick = onPasswordReauthenticationChange,
         )
 
         if (uiState.isBackupAvailable) {
@@ -266,6 +286,9 @@ private fun SettingsDialogs(
     onCurrentRestorePasskeySubmit: (String) -> Unit,
     onEnrollmentDismiss: () -> Unit,
     onEnrollmentPasskeySubmit: (String) -> Unit,
+    onPasswordReauthenticationDialogDismiss: () -> Unit,
+    onPasswordReauthenticationIntervalSelected: (PasswordReauthenticationInterval) -> Unit,
+    onPasswordReauthenticationPasskeySubmit: (String) -> Unit,
 ) {
     if (uiState.showDeleteStorageDialog) {
         DeleteStorageDialog(
@@ -310,6 +333,29 @@ private fun SettingsDialogs(
             error = uiState.enrollmentError,
             onPasskeySubmit = onEnrollmentPasskeySubmit,
             onDismiss = onEnrollmentDismiss,
+        )
+    }
+
+    if (uiState.showPasswordReauthenticationDialog) {
+        PasswordReauthenticationIntervalDialog(
+            selectedInterval = uiState.passwordReauthenticationInterval,
+            onIntervalSelected = onPasswordReauthenticationIntervalSelected,
+            onDismissRequest = onPasswordReauthenticationDialogDismiss,
+        )
+    }
+
+    if (uiState.pendingPasswordReauthenticationInterval != null) {
+        PasskeyDialog(
+            isVisible = true,
+            isLoading = uiState.isLoading,
+            error = uiState.passwordReauthenticationPasskeyError,
+            title = stringResource(Res.string.settings_password_reauthentication_manual_title),
+            description = stringResource(
+                Res.string.settings_password_reauthentication_manual_description,
+            ),
+            confirmLabel = stringResource(Res.string.action_save),
+            onPasskeySubmit = onPasswordReauthenticationPasskeySubmit,
+            onDismiss = onPasswordReauthenticationDialogDismiss,
         )
     }
 }
