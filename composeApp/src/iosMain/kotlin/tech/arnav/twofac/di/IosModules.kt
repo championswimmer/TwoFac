@@ -30,7 +30,7 @@ fun iosCompanionSyncModule() = module {
 }
 
 val iosBiometricModule = module {
-    single { IosBiometricSessionManager() } binds arrayOf(
+    single { IosBiometricSessionManager(vaultUnlockCoordinator = get()) } binds arrayOf(
         BiometricSessionManager::class,
         SecureSessionManager::class,
         SessionManager::class,

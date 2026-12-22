@@ -33,7 +33,6 @@ import tech.arnav.twofac.settings.AppPreferences
 import tech.arnav.twofac.settings.AppPreferencesRepository
 import tech.arnav.twofac.viewmodels.OnboardingViewModel
 import tech.arnav.twofac.viewmodels.AccountsViewModel
-import tech.arnav.twofac.lib.security.VaultUnlockSource
 
 @Composable
 fun HomeScreen(
@@ -134,10 +133,7 @@ fun HomeScreen(
                                 coroutineScope.launch {
                                     val savedPasskey = viewModel.getSavedPasskey()
                                     if (savedPasskey != null) {
-                                        viewModel.loadAccountsWithOtps(
-                                            savedPasskey,
-                                            VaultUnlockSource.SECURE_DEVICE,
-                                        )
+                                        viewModel.loadAccountsWithSavedPasskey(savedPasskey)
                                     } else {
                                         // Secure unlock failed or was cancelled — fall back to manual entry.
                                         showPasskeyDialog = true

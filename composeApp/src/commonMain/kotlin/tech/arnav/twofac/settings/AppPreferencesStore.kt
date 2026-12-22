@@ -180,7 +180,11 @@ internal object SafePasswordReauthenticationPolicySerializer :
                 maxObservedAtEpochSeconds = maxObserved,
                 rollbackRecoveryAtEpochSeconds = rollbackRecovery,
             )
-        }.getOrDefault(PasswordReauthenticationPolicy())
+        }.getOrElse {
+            PasswordReauthenticationPolicy(
+                interval = PasswordReauthenticationInterval.TWO_DAYS,
+            )
+        }
     }
 
     private fun decodeEpoch(metadata: JsonObject, key: String): Long? {
