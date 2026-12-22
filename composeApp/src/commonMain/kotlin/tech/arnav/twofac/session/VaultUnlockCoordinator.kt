@@ -135,6 +135,42 @@ class VaultUnlockCoordinator(
         }
     }
 
+    suspend fun updatePolicy(
+        policy: PasswordReauthenticationPolicy,
+    ): VaultUnlockGateState {
+        policyProvider.initialize()
+        policyProvider.save(policy)
+        var state: VaultUnlockGateState? = null
+        try {
+            policyProvider.flush()
+        } finally {
+            state = evaluateAccess(VaultAccessTrigger.VAULT_ACCESS)
+        }
+        return requireNotNull(state)
+    }
+
+    suspend fun resetPolicyAfterStorageReset() {
+        try {
+            policyProvider.initialize()
+            policyProvider.save(PasswordReauthenticationPolicy())
+            policyProvider.flush()
+        } finally {
+            twoFacLib.lock()
+            _state.value = VaultUnlockGateState(
+                decision = VaultAccessDecision.LOCKED,
+                reason = PasswordReauthenticationReason.DISABLED,
+                deadlineAtEpochSeconds = null,
+                trigger = VaultAccessTrigger.VAULT_ACCESS,
+            )
+            _events.tryEmit(
+                VaultUnlockEvent.Locked(
+                    PasswordReauthenticationReason.DISABLED,
+                    VaultAccessTrigger.VAULT_ACCESS,
+                ),
+            )
+        }
+    }
+
     /**
      * Runs a platform secure/cached prompt only after the policy has permitted a
      * non-manual source. A null result represents failure or user cancellation.
@@ -143,9 +179,10 @@ class VaultUnlockCoordinator(
         source: VaultUnlockSource,
         passkeyProvider: suspend () -> String?,
     ): VaultUnlockResult {
+        val access = onVaultAccess()
         if (
             source != VaultUnlockSource.MANUAL_PASSWORD &&
-            onVaultAccess().requiresManualVerification
+            access.requiresManualVerification
         ) {
             return VaultUnlockResult.ManualVerificationRequired
         }
@@ -158,14 +195,11 @@ class VaultUnlockCoordinator(
         passkey: String,
         source: VaultUnlockSource,
     ): VaultUnlockResult {
-        if (passkey.isBlank()) return VaultUnlockResult.Cancelled
-
-        if (
-            source != VaultUnlockSource.MANUAL_PASSWORD &&
-            onVaultAccess().requiresManualVerification
-        ) {
+        val access = onVaultAccess()
+        if (source != VaultUnlockSource.MANUAL_PASSWORD && access.requiresManualVerification) {
             return VaultUnlockResult.ManualVerificationRequired
         }
+        if (passkey.isBlank()) return VaultUnlockResult.Cancelled
 
         unlockInProgress = true
         try {

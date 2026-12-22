@@ -248,27 +248,20 @@ class SettingsViewModel(
         viewModelScope.launch(coroutineDispatcher) {
             val currentPolicy = appPreferencesRepository.load().passwordReauthenticationPolicy
             if (interval == PasswordReauthenticationInterval.OFF) {
-                appPreferencesRepository.setPasswordReauthenticationPolicy(
-                    currentPolicy.copy(interval = interval),
-                )
-                updatePasswordReauthenticationPolicy(currentPolicy.copy(interval = interval))
+                persistPasswordReauthenticationPolicy(currentPolicy.copy(interval = interval))
                 return@launch
             }
 
             // Changing an enabled policy is deliberately immediate. The evaluator
             // derives the new deadline from the original manual verification.
             if (currentPolicy.interval != PasswordReauthenticationInterval.OFF) {
-                appPreferencesRepository.setPasswordReauthenticationPolicy(
-                    currentPolicy.copy(interval = interval),
-                )
-                updatePasswordReauthenticationPolicy(currentPolicy.copy(interval = interval))
+                persistPasswordReauthenticationPolicy(currentPolicy.copy(interval = interval))
                 return@launch
             }
 
             val candidate = currentPolicy.copy(interval = interval)
             if (!passwordReauthenticationEvaluator.evaluate(candidate).requiresManualVerification) {
-                appPreferencesRepository.setPasswordReauthenticationPolicy(candidate)
-                updatePasswordReauthenticationPolicy(candidate)
+                persistPasswordReauthenticationPolicy(candidate)
                 return@launch
             }
 
@@ -314,9 +307,7 @@ class SettingsViewModel(
                 ),
                 source = VaultUnlockSource.MANUAL_PASSWORD,
             )
-            appPreferencesRepository.setPasswordReauthenticationPolicy(policy)
-            vaultUnlockCoordinator?.initialize()
-            updatePasswordReauthenticationPolicy(policy)
+            persistPasswordReauthenticationPolicy(policy)
             _uiState.update {
                 it.copy(
                     pendingPasswordReauthenticationInterval = null,
@@ -347,6 +338,14 @@ class SettingsViewModel(
         )
     }
 
+    private suspend fun persistPasswordReauthenticationPolicy(
+        policy: PasswordReauthenticationPolicy,
+    ) {
+        appPreferencesRepository.setPasswordReauthenticationPolicy(policy)
+        updatePasswordReauthenticationPolicy(policy)
+        clearIfLocked(vaultUnlockCoordinator?.updatePolicy(policy))
+    }
+
     fun requestDeleteStorage() {
         _uiState.update { it.copy(showDeleteStorageDialog = true) }
     }
@@ -373,6 +372,24 @@ class SettingsViewModel(
                 if (!deleted) {
                     emitSnackbar(getString(Res.string.settings_account_delete_failed))
                     return@launch
+                }
+                try {
+                    appPreferencesRepository.setPasswordReauthenticationPolicy(
+                        PasswordReauthenticationPolicy(),
+                    )
+                } finally {
+                    try {
+                        vaultUnlockCoordinator?.resetPolicyAfterStorageReset()
+                    } finally {
+                        if (accountsViewModel != null) {
+                            accountsViewModel.onVaultStorageReset()
+                        } else {
+                            sessionManager?.clearPasskey()
+                            vaultUnlockCoordinator?.lock()
+                        }
+                        updatePasswordReauthenticationPolicy(PasswordReauthenticationPolicy())
+                        clearSensitiveState()
+                    }
                 }
                 try {
                     companionSyncCoordinator?.onAccountsChanged()

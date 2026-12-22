@@ -74,6 +74,12 @@ class AccountsViewModel(
     /** Clear any saved passkey from the session manager. */
     fun clearSavedPasskey() { sessionManager?.clearPasskey() }
 
+    fun onVaultStorageReset() {
+        vaultUnlockCoordinator.lock()
+        clearSensitiveState()
+        sessionManager?.clearPasskey()
+    }
+
     /** Whether secure unlock can be attempted immediately without manual passkey entry. */
     fun isSecureUnlockReady(): Boolean =
         (sessionManager as? SecureSessionManager)?.isSecureUnlockReady() ?: false

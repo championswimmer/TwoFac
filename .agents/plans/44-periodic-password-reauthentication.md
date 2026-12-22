@@ -1,14 +1,14 @@
 ---
 name: Periodic Vault Password Reauthentication
-status: In Progress
+status: Completed
 progress:
   - "[x] Define the shared policy, deadline, clock, and vault lock contract (#190)"
-  - "[ ] Centralize forced-password enforcement across vault routes and lifecycle (#191)"
+  - "[x] Centralize forced-password enforcement across vault routes and lifecycle (#191)"
   - "[x] Add device-local settings persistence, UX, and localization (#192)"
-  - "[ ] Enforce the policy in Android and iOS secure unlock (#193)"
-  - "[ ] Enforce the policy in desktop and browser secure unlock (#194)"
-  - "[ ] Add migration, lifecycle, bypass, and security coverage (#195)"
-  - "[ ] Integrate all workstreams and run relevant cross-platform validation (#196)"
+  - "[x] Enforce the policy in Android and iOS secure unlock (#193)"
+  - "[x] Enforce the policy in desktop and browser secure unlock (#194)"
+  - "[x] Add migration, lifecycle, bypass, and security coverage (#195)"
+  - "[x] Integrate all workstreams and run relevant cross-platform validation (#196)"
 ---
 
 # Periodic Vault Password Reauthentication
@@ -43,3 +43,28 @@ security invariant separate from target-specific integration:
 CLI continues to require the vault password. Wear/watch companions use
 independently persisted synced snapshots and remain outside this epic's
 invalidation behavior.
+
+## Verification notes and defined behavior
+
+- Deadlines are based only on the installation's local device clock and a
+  persisted maximum-observation timestamp. The policy detects material
+  backward clock movement, but it is not server-attested and cannot distinguish
+  a user-controlled clock that has remained consistently in the past.
+- Manual password/passkey verification of the vault is the only operation that
+  resets the deadline. Secure-device, cached, biometric, WebAuthn, enrollment,
+  backup, restore, and import operations cannot reset it merely by succeeding.
+- Disabling the policy keeps the last successful manual-verification metadata.
+  Re-enabling uses that timestamp for the newly selected interval, so an old
+  verification can make the policy immediately due. Shortening an enabled
+  interval is enforced immediately. There is no separate password-change
+  workflow in the app; a future workflow must clear/re-enroll secure
+  credentials and explicitly record a successful manual verification through
+  the coordinator.
+- Deleting all local storage is an intentional locked-vault recovery route. It
+  does not decrypt data, clears local decrypted/cached UI state and secure
+  passkey credentials, returns the policy to Off, and locks the vault. The next
+  enablement therefore requires a fresh manual verification.
+- The CLI remains manual-password-only. Wear OS and watchOS receive
+  independently persisted snapshots; this periodic policy prevents new
+  phone/browser sync after expiry, but it does not invalidate snapshots already
+  stored on a disconnected companion.

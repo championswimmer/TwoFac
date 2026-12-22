@@ -129,9 +129,9 @@ class AppPreferencesPasswordReauthenticationPolicyProvider(
 }
 
 /**
- * Older releases did not have this property, and damaged device-local metadata must
- * never prevent the remaining preferences from loading. Unsupported values therefore
- * migrate to the policy's Off default while unrelated preferences are retained.
+ * Older releases did not have this property, so absence retains the policy's Off
+ * default. A present but damaged value fails closed to a manual-verification gate
+ * while unrelated preferences are retained.
  */
 internal object SafePasswordReauthenticationPolicySerializer :
     KSerializer<PasswordReauthenticationPolicy> {
@@ -162,7 +162,7 @@ internal object SafePasswordReauthenticationPolicySerializer :
     }
 
     private fun decodeSafely(metadata: JsonObject?): PasswordReauthenticationPolicy {
-        if (metadata == null) return PasswordReauthenticationPolicy()
+        if (metadata == null) return failClosedPolicy()
         return runCatching {
             require(metadata.keys.all { it in POLICY_METADATA_KEYS })
             val interval = PasswordReauthenticationInterval.entries.first {
@@ -181,11 +181,13 @@ internal object SafePasswordReauthenticationPolicySerializer :
                 rollbackRecoveryAtEpochSeconds = rollbackRecovery,
             )
         }.getOrElse {
-            PasswordReauthenticationPolicy(
-                interval = PasswordReauthenticationInterval.TWO_DAYS,
-            )
+            failClosedPolicy()
         }
     }
+
+    private fun failClosedPolicy() = PasswordReauthenticationPolicy(
+        interval = PasswordReauthenticationInterval.TWO_DAYS,
+    )
 
     private fun decodeEpoch(metadata: JsonObject, key: String): Long? {
         val value = metadata[key] ?: return null
