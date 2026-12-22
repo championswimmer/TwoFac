@@ -8,6 +8,13 @@ import tech.arnav.twofac.session.interop.WebAuthnOperationStatus
 import tech.arnav.twofac.session.interop.WebCryptoClient
 import tech.arnav.twofac.session.interop.WebCryptoEncryptResult
 import tech.arnav.twofac.session.interop.WebStorageClient
+import tech.arnav.twofac.lib.TwoFacLib
+import tech.arnav.twofac.lib.security.PasswordReauthenticationClock
+import tech.arnav.twofac.lib.security.PasswordReauthenticationEvaluator
+import tech.arnav.twofac.lib.security.PasswordReauthenticationInterval
+import tech.arnav.twofac.lib.security.PasswordReauthenticationPolicy
+import tech.arnav.twofac.lib.security.VaultUnlockSource
+import tech.arnav.twofac.lib.storage.MemoryStorage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -349,6 +356,184 @@ class BrowserSessionManagerTest {
         assertNull(cache.value)
     }
 
+    @Test
+    fun duePolicyBlocksCacheAndWebAuthnBeforeUse() = runTest {
+        val cache = FakeSessionPasskeyCache(initialValue = "password")
+        val client = FakeWebAuthnClient(
+            supported = true,
+            capabilities = supportedCapabilities(),
+            createResult = successfulCreateResult(),
+            authenticateResult = successfulAuthResult(),
+        )
+        val encryptedStore = FakeEncryptedPasskeyStore()
+        val library = lockedLibrary()
+        val coordinator = coordinator(
+            library = library,
+            policy = expiredPolicy(),
+            now = 200_000L,
+        )
+        val manager = BrowserSessionManager(
+            storageClient = FakeStorageClient(),
+            webAuthnClient = client,
+            webCryptoClient = FakeWebCryptoClient(),
+            encryptedPasskeyStore = encryptedStore,
+            sessionPasskeyCache = cache,
+            sessionRetentionSupported = true,
+            vaultUnlockCoordinator = coordinator,
+        )
+        manager.setRememberPasskey(true)
+        manager.setSecureUnlockRetentionPolicy(SecureUnlockRetentionPolicy.RETAIN_FOR_CURRENT_SESSION)
+
+        val attempt = manager.unlockWithOutcome()
+
+        assertEquals(SecureUnlockOutcome.MANUAL_VERIFICATION_REQUIRED, attempt.outcome)
+        assertNull(attempt.passkey)
+        assertEquals(0, cache.readCount)
+        assertEquals(0, encryptedStore.readCount)
+        assertNull(client.lastAuthenticateCredentialId)
+        assertFalse(library.isUnlocked())
+    }
+
+    @Test
+    fun cachedUnlockIsGatedAsSecureAndDoesNotResetManualDeadline() = runTest {
+        val cache = FakeSessionPasskeyCache(initialValue = "password")
+        val provider = InMemoryPasswordReauthenticationPolicyProvider(
+            PasswordReauthenticationPolicy(
+                interval = PasswordReauthenticationInterval.TWO_DAYS,
+                lastSuccessfulManualVerificationAtEpochSeconds = 100L,
+            )
+        )
+        val library = lockedLibrary()
+        val coordinator = VaultUnlockCoordinator(
+            library,
+            provider,
+            PasswordReauthenticationEvaluator(FixedClock(101L)),
+        )
+        val client = FakeWebAuthnClient(
+            supported = true,
+            capabilities = supportedCapabilities(),
+            createResult = successfulCreateResult(),
+            authenticateResult = successfulAuthResult(),
+        )
+        val manager = BrowserSessionManager(
+            storageClient = FakeStorageClient(),
+            webAuthnClient = client,
+            webCryptoClient = FakeWebCryptoClient(),
+            encryptedPasskeyStore = FakeEncryptedPasskeyStore(),
+            sessionPasskeyCache = cache,
+            sessionRetentionSupported = true,
+            vaultUnlockCoordinator = coordinator,
+        )
+        manager.setRememberPasskey(true)
+        manager.setSecureUnlockRetentionPolicy(SecureUnlockRetentionPolicy.RETAIN_FOR_CURRENT_SESSION)
+
+        val saved = manager.getSavedPasskeyForUnlock()
+
+        assertEquals(SecureUnlockOutcome.SUCCESS, manager.lastUnlockOutcome)
+        assertEquals("password", saved?.passkey)
+        assertEquals(VaultUnlockSource.CACHED_SESSION, saved?.source)
+        assertEquals(1, cache.readCount)
+        assertNull(client.lastAuthenticateCredentialId)
+        assertEquals(100L, provider.load().lastSuccessfulManualVerificationAtEpochSeconds)
+        assertTrue(library.isUnlocked())
+    }
+
+    @Test
+    fun browserRestartReadsPersistentEncryptedMetadataOnlyAfterGate() = runTest {
+        val storage = FakeStorageClient()
+        val encryptedStore = FakeEncryptedPasskeyStore()
+        val client = FakeWebAuthnClient(
+            supported = true,
+            capabilities = supportedCapabilities(),
+            createResult = successfulCreateResult(),
+            authenticateResult = successfulAuthResult(),
+        )
+        val first = BrowserSessionManager(
+            storageClient = storage,
+            webAuthnClient = client,
+            webCryptoClient = FakeWebCryptoClient(),
+            encryptedPasskeyStore = encryptedStore,
+        )
+        first.setRememberPasskey(true)
+        assertTrue(first.enrollPasskey("password"))
+        assertTrue(encryptedStore.value != null)
+
+        val restarted = BrowserSessionManager(
+            storageClient = storage,
+            webAuthnClient = client,
+            webCryptoClient = FakeWebCryptoClient(decryptResult = "password"),
+            encryptedPasskeyStore = encryptedStore,
+            vaultUnlockCoordinator = coordinator(
+                library = lockedLibrary(),
+                policy = expiredPolicy(),
+                now = 200_000L,
+            ),
+        )
+        val attempt = restarted.unlockWithOutcome()
+
+        assertEquals(SecureUnlockOutcome.MANUAL_VERIFICATION_REQUIRED, attempt.outcome)
+        assertTrue(encryptedStore.value != null)
+        assertFalse(storage.snapshot.values.any { it == "password" })
+
+        client.lastAuthenticateCredentialId = null
+        val offPolicyRestart = BrowserSessionManager(
+            storageClient = storage,
+            webAuthnClient = client,
+            webCryptoClient = FakeWebCryptoClient(decryptResult = "password"),
+            encryptedPasskeyStore = encryptedStore,
+            vaultUnlockCoordinator = coordinator(
+                library = lockedLibrary(),
+                policy = PasswordReauthenticationPolicy(),
+                now = 200_000L,
+            ),
+        )
+
+        assertEquals(
+            SecureUnlockOutcome.SUCCESS,
+            offPolicyRestart.unlockWithOutcome().outcome,
+        )
+        assertEquals("cred-1", client.lastAuthenticateCredentialId)
+    }
+
+    @Test
+    fun visibilityPagehideAndRestorationReevaluatePolicy() = runTest {
+        val clock = FixedClock(1_000L)
+        val library = lockedLibrary()
+        val coordinator = VaultUnlockCoordinator(
+            library,
+            InMemoryPasswordReauthenticationPolicyProvider(
+                PasswordReauthenticationPolicy(
+                    interval = PasswordReauthenticationInterval.TWO_DAYS,
+                    lastSuccessfulManualVerificationAtEpochSeconds = 1L,
+                )
+            ),
+            PasswordReauthenticationEvaluator(clock),
+        )
+        val lifecycle = BrowserVaultLifecycle(
+            coordinator = VaultLifecycleController(coordinator),
+            eventSource = FakeBrowserLifecycleEventSource(),
+        )
+        lifecycle.process("HIDDEN")
+        assertFalse(coordinator.state.value.requiresManualVerification)
+
+        clock.now = 200_000L
+        library.unlock("password")
+        assertTrue(lifecycle.process("FOREGROUND").requiresManualVerification)
+        assertFalse(library.isUnlocked())
+
+        library.unlock("password")
+        assertTrue(lifecycle.process("RESTORED").requiresManualVerification)
+        assertFalse(library.isUnlocked())
+
+        library.unlock("password")
+        assertTrue(lifecycle.process("PAGEHIDE").requiresManualVerification)
+        assertFalse(library.isUnlocked())
+
+        library.unlock("password")
+        assertTrue(lifecycle.process("POPUP_REOPENED").requiresManualVerification)
+        assertFalse(library.isUnlocked())
+    }
+
     private fun supportedCapabilities(): WebAuthnCapabilities {
         return WebAuthnCapabilities(
             publicKeyCredentialAvailable = true,
@@ -364,14 +549,45 @@ class BrowserSessionManagerTest {
             prfFirstOutputBase64Url = "cHJmLWtleS1ieXRlcw",
         )
     }
+
+    private fun successfulCreateResult() = WebAuthnOperationResult(
+        status = WebAuthnOperationStatus.SUCCESS,
+        credentialId = "cred-1",
+    )
+
+    private suspend fun lockedLibrary(): TwoFacLib =
+        TwoFacLib.initialise(MemoryStorage()).also {
+            it.unlock("password")
+            it.lock()
+        }
+
+    private fun expiredPolicy() = PasswordReauthenticationPolicy(
+        interval = PasswordReauthenticationInterval.TWO_DAYS,
+        lastSuccessfulManualVerificationAtEpochSeconds = 1L,
+    )
+
+    private fun coordinator(
+        library: TwoFacLib,
+        policy: PasswordReauthenticationPolicy,
+        now: Long,
+    ) = VaultUnlockCoordinator(
+        library,
+        InMemoryPasswordReauthenticationPolicyProvider(policy),
+        PasswordReauthenticationEvaluator(FixedClock(now)),
+    )
 }
 
 private class FakeSessionPasskeyCache(
     initialValue: String? = null,
 ) : SessionPasskeyCache {
     var value: String? = initialValue
+    var readCount = 0
+        private set
 
-    override suspend fun read(): String? = value
+    override suspend fun read(): String? {
+        readCount++
+        return value
+    }
 
     override fun write(passkey: String) {
         value = passkey
@@ -401,8 +617,13 @@ private class FakeStorageClient : WebStorageClient {
 
 private class FakeEncryptedPasskeyStore : EncryptedPasskeyStore {
     var value: String? = null
+    var readCount = 0
+        private set
 
-    override suspend fun read(): String? = value
+    override suspend fun read(): String? {
+        readCount++
+        return value
+    }
 
     override suspend fun write(value: String): Boolean {
         this.value = value
@@ -412,6 +633,16 @@ private class FakeEncryptedPasskeyStore : EncryptedPasskeyStore {
     override fun clear() {
         value = null
     }
+}
+
+private class FixedClock(
+    var now: Long,
+) : PasswordReauthenticationClock {
+    override fun nowEpochSeconds(): Long = now
+}
+
+private class FakeBrowserLifecycleEventSource : BrowserLifecycleEventSource {
+    override fun takeEvent(): String? = null
 }
 
 private class FakeWebCryptoClient(

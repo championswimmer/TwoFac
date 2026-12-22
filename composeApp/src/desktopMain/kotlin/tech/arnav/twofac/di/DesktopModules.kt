@@ -45,7 +45,7 @@ val desktopSessionModule = module {
             UnsupportedDesktopSecureUnlockBackend()
         }
     }
-    single { DesktopBiometricSessionManager(get()) } binds arrayOf(
+    single { DesktopBiometricSessionManager(get(), vaultUnlockCoordinator = get()) } binds arrayOf(
         BiometricSessionManager::class,
         SecureSessionManager::class,
         SessionManager::class,

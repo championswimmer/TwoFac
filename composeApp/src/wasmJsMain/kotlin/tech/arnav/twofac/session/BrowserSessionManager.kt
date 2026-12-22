@@ -3,6 +3,7 @@ package tech.arnav.twofac.session
 
 import io.github.xxfast.kstore.KStore
 import io.github.xxfast.kstore.storage.storeOf
+import tech.arnav.twofac.lib.security.VaultUnlockSource
 import tech.arnav.twofac.session.interop.BrowserWebAuthnClient
 import tech.arnav.twofac.session.interop.BrowserWebCryptoClient
 import tech.arnav.twofac.session.interop.LocalStorageClient
@@ -63,19 +64,6 @@ private data class EncryptedPasskeyBlob(
     val updatedAtEpochMillis: Long,
 )
 
-enum class SecureUnlockOutcome {
-    SUCCESS,
-    CANCELLED,
-    UNAVAILABLE,
-    FAILED,
-}
-
-data class SecureUnlockAttempt(
-    val outcome: SecureUnlockOutcome,
-    val passkey: String? = null,
-    val detail: String? = null,
-)
-
 /**
  * Browser implementation of [SecureSessionManager] using WebAuthn as the unlock gate.
  *
@@ -93,6 +81,7 @@ internal class BrowserSessionManager(
     ),
     private val sessionPasskeyCache: SessionPasskeyCache = defaultBrowserSessionPasskeyCache(),
     private val sessionRetentionSupported: Boolean = supportsBrowserExtensionSessionRetention(),
+    private val vaultUnlockCoordinator: VaultUnlockCoordinator? = null,
  ) : SessionRetentionCapableSecureSessionManager {
 
     private var enrolledCredentialId: String? = safeStorageGet(ENROLLED_CREDENTIAL_ID_KEY)
@@ -103,6 +92,7 @@ internal class BrowserSessionManager(
 
     var lastUnlockOutcome: SecureUnlockOutcome = SecureUnlockOutcome.UNAVAILABLE
         private set
+    private var lastSavedPasskeySource = VaultUnlockSource.SECURE_DEVICE
 
     override fun isAvailable(): Boolean = isSecureUnlockAvailable()
 
@@ -111,8 +101,13 @@ internal class BrowserSessionManager(
     override fun setRememberPasskey(enabled: Boolean) = setSecureUnlockEnabled(enabled)
 
     override suspend fun getSavedPasskey(): String? {
-        val unlockAttempt = unlockWithOutcome()
-        return unlockAttempt.passkey
+        return getSavedPasskeyForUnlock()?.passkey
+    }
+
+    override suspend fun getSavedPasskeyForUnlock(): SavedSessionPasskey? {
+        val attempt = unlockWithOutcome()
+        val passkey = attempt.passkey ?: return null
+        return SavedSessionPasskey(passkey, attempt.source ?: lastSavedPasskeySource)
     }
 
     override fun savePasskey(passkey: String) {
@@ -133,6 +128,7 @@ internal class BrowserSessionManager(
     }
 
     override fun isSecureUnlockReady(): Boolean {
+        if (vaultUnlockCoordinator != null && !vaultUnlockCoordinator.onLifecycleAccess().permitsNonManualUnlock) return false
         return isSecureUnlockEnabled() && isPasskeyEnrolled()
     }
 
@@ -288,12 +284,57 @@ internal class BrowserSessionManager(
             )
         }
 
+        val coordinator = vaultUnlockCoordinator
+        if (coordinator == null) return retrieveSavedPasskeyWithOutcome()
+        coordinator.initialize()
+
+        val access = coordinator.onLifecycleAccess()
+        if (!access.permitsNonManualUnlock) {
+            clearRetainedPasskey(sessionPasskeyCache)
+            lastUnlockOutcome = SecureUnlockOutcome.MANUAL_VERIFICATION_REQUIRED
+            return SecureUnlockAttempt(
+                outcome = lastUnlockOutcome,
+                detail = "Manual password verification is required",
+            )
+        }
+        val retrievalAttempt = retrieveSavedPasskeyWithOutcome()
+        val passkey = retrievalAttempt.passkey ?: return retrievalAttempt
+        lastSavedPasskeySource = retrievalAttempt.source ?: VaultUnlockSource.SECURE_DEVICE
+        val result = coordinator.unlock(passkey, lastSavedPasskeySource)
+        return when (result) {
+            is VaultUnlockResult.Succeeded -> {
+                lastUnlockOutcome = SecureUnlockOutcome.SUCCESS
+                retrievalAttempt
+            }
+            VaultUnlockResult.ManualVerificationRequired -> {
+                lastUnlockOutcome = SecureUnlockOutcome.MANUAL_VERIFICATION_REQUIRED
+                SecureUnlockAttempt(
+                    outcome = lastUnlockOutcome,
+                    detail = "Manual password verification is required",
+                )
+            }
+            VaultUnlockResult.Cancelled -> retrievalAttempt?.also {
+                lastUnlockOutcome = it.outcome
+            } ?: run {
+                lastUnlockOutcome = SecureUnlockOutcome.CANCELLED
+                SecureUnlockAttempt(lastUnlockOutcome, detail = "Secure unlock cancelled")
+            }
+            is VaultUnlockResult.Failed -> {
+                clearRetainedPasskey(sessionPasskeyCache)
+                lastUnlockOutcome = SecureUnlockOutcome.FAILED
+                SecureUnlockAttempt(lastUnlockOutcome, detail = result.message)
+            }
+        }
+    }
+
+    private suspend fun retrieveSavedPasskeyWithOutcome(): SecureUnlockAttempt {
         readRetainedPasskey(sessionPasskeyCache)?.let { retainedPasskey ->
             lastUnlockOutcome = SecureUnlockOutcome.SUCCESS
             return SecureUnlockAttempt(
                 outcome = SecureUnlockOutcome.SUCCESS,
                 passkey = retainedPasskey,
                 detail = "Retained passkey cache hit",
+                source = VaultUnlockSource.CACHED_SESSION,
             )
         }
 
@@ -376,6 +417,7 @@ internal class BrowserSessionManager(
             SecureUnlockOutcome.SUCCESS,
             passkey = decryptedPasskey,
             detail = authResult.message,
+            source = VaultUnlockSource.SECURE_DEVICE,
         )
     }
 
