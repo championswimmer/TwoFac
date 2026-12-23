@@ -16,6 +16,12 @@ interface ReleaseAsset {
   extension: string
 }
 
+interface ResolvedRelease {
+  tag: string
+  version: string
+  assetUrls: Record<string, string>
+}
+
 interface DownloadCard {
   icon: string
   name: string
@@ -28,10 +34,9 @@ interface DownloadCard {
 
 const cliInstallCommand = 'curl -fsSL https://twofac.app/install.sh | bash -s --'
 const releasesUrl = 'https://github.com/championswimmer/TwoFac/releases'
-const releaseDownloadsUrl = `${releasesUrl}/download`
 const latestReleaseApiUrl =
   'https://api.github.com/repos/championswimmer/TwoFac/releases/latest'
-const latestRelease = ref<{ tag: string; version: string } | null>(null)
+const latestRelease = ref<ResolvedRelease | null>(null)
 const releaseState = ref<'loading' | 'ready' | 'error'>('loading')
 
 async function resolveLatestRelease() {
@@ -43,23 +48,40 @@ async function resolveLatestRelease() {
       throw new Error(`GitHub Releases request failed with ${response.status}`)
     }
 
-    const data = (await response.json()) as { tag_name?: unknown }
+    const data = (await response.json()) as { tag_name?: unknown; assets?: unknown }
     const tag = typeof data.tag_name === 'string' ? data.tag_name.trim() : ''
     const version = tag.startsWith('v') ? tag.slice(1) : tag
     if (!tag || !version) {
       throw new Error('GitHub Releases response did not include a tag')
     }
 
-    latestRelease.value = { tag, version }
+    const assetUrls: Record<string, string> = {}
+    if (Array.isArray(data.assets)) {
+      for (const asset of data.assets) {
+        if (!asset || typeof asset !== 'object') {
+          continue
+        }
+        const candidate = asset as { name?: unknown; browser_download_url?: unknown }
+        if (
+          typeof candidate.name === 'string' &&
+          typeof candidate.browser_download_url === 'string'
+        ) {
+          assetUrls[candidate.name] = candidate.browser_download_url
+        }
+      }
+    }
+
+    latestRelease.value = { tag, version, assetUrls }
     releaseState.value = 'ready'
   } catch {
     releaseState.value = 'error'
   }
 }
 
-function releaseAssetUrl(asset: ReleaseAsset, release: { tag: string; version: string }) {
-  const assetName = `${asset.baseName}-${release.version}.${asset.extension}`
-  return `${releaseDownloadsUrl}/${encodeURIComponent(release.tag)}/${encodeURIComponent(assetName)}`
+function releaseAssetUrl(asset: ReleaseAsset, release: ResolvedRelease) {
+  const versionedName = `${asset.baseName}-${release.version}.${asset.extension}`
+  const legacyName = `${asset.baseName}.${asset.extension}`
+  return release.assetUrls[versionedName] ?? release.assetUrls[legacyName]
 }
 
 function resolveDownloadCard(card: DownloadCard): DownloadCard {
@@ -75,10 +97,10 @@ function resolveDownloadCard(card: DownloadCard): DownloadCard {
     return { ...card, link: releasesUrl, linkText: 'View releases' }
   }
 
-  return {
-    ...card,
-    link: releaseAssetUrl(card.releaseAsset, latestRelease.value),
-  }
+  const assetUrl = releaseAssetUrl(card.releaseAsset, latestRelease.value)
+  return assetUrl
+    ? { ...card, link: assetUrl }
+    : { ...card, link: releasesUrl, linkText: 'View releases' }
 }
 
 const downloadCategories: { title: string; icon: string; cards: DownloadCard[] }[] = [
