@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
 import MainLayout from '../layouts/MainLayout.vue'
 import { useSEO } from '../composables/useSEO'
 import storeLinks from '../data/store-links.json'
@@ -10,19 +11,77 @@ useSEO({
   canonicalPath: '/download',
 })
 
+interface ReleaseAsset {
+  baseName: string
+  extension: string
+}
+
 interface DownloadCard {
   icon: string
   name: string
   description: string
-  link: string
+  link?: string
   linkText: string
   external?: boolean
+  releaseAsset?: ReleaseAsset
 }
 
 const cliInstallCommand = 'curl -fsSL https://twofac.app/install.sh | bash -s --'
-const latestDownloads = 'https://github.com/championswimmer/TwoFac/releases/latest/download'
+const releasesUrl = 'https://github.com/championswimmer/TwoFac/releases'
+const releaseDownloadsUrl = `${releasesUrl}/download`
+const latestReleaseApiUrl =
+  'https://api.github.com/repos/championswimmer/TwoFac/releases/latest'
+const latestRelease = ref<{ tag: string; version: string } | null>(null)
+const releaseState = ref<'loading' | 'ready' | 'error'>('loading')
 
-const categories: { title: string; icon: string; cards: DownloadCard[] }[] = [
+async function resolveLatestRelease() {
+  try {
+    const response = await fetch(latestReleaseApiUrl, {
+      headers: { Accept: 'application/vnd.github+json' },
+    })
+    if (!response.ok) {
+      throw new Error(`GitHub Releases request failed with ${response.status}`)
+    }
+
+    const data = (await response.json()) as { tag_name?: unknown }
+    const tag = typeof data.tag_name === 'string' ? data.tag_name.trim() : ''
+    const version = tag.startsWith('v') ? tag.slice(1) : tag
+    if (!tag || !version) {
+      throw new Error('GitHub Releases response did not include a tag')
+    }
+
+    latestRelease.value = { tag, version }
+    releaseState.value = 'ready'
+  } catch {
+    releaseState.value = 'error'
+  }
+}
+
+function releaseAssetUrl(asset: ReleaseAsset, release: { tag: string; version: string }) {
+  const assetName = `${asset.baseName}-${release.version}.${asset.extension}`
+  return `${releaseDownloadsUrl}/${encodeURIComponent(release.tag)}/${encodeURIComponent(assetName)}`
+}
+
+function resolveDownloadCard(card: DownloadCard): DownloadCard {
+  if (!card.releaseAsset) {
+    return card
+  }
+
+  if (releaseState.value === 'loading') {
+    return { ...card, link: undefined, linkText: 'Loading latest release…' }
+  }
+
+  if (releaseState.value === 'error' || !latestRelease.value) {
+    return { ...card, link: releasesUrl, linkText: 'View releases' }
+  }
+
+  return {
+    ...card,
+    link: releaseAssetUrl(card.releaseAsset, latestRelease.value),
+  }
+}
+
+const downloadCategories: { title: string; icon: string; cards: DownloadCard[] }[] = [
   {
     title: 'Mobile',
     icon: 'fa-solid fa-mobile-screen-button',
@@ -53,25 +112,34 @@ const categories: { title: string; icon: string; cards: DownloadCard[] }[] = [
         icon: 'fa-brands fa-apple',
         name: 'macOS',
         description: 'Native desktop GUI for Apple Silicon, packaged as a DMG.',
-        link: `${latestDownloads}/twofac-macos-gui-arm64.dmg`,
         linkText: 'Download DMG',
         external: true,
+        releaseAsset: {
+          baseName: 'twofac-macos-gui-arm64',
+          extension: 'dmg',
+        },
       },
       {
         icon: 'fa-brands fa-windows',
         name: 'Windows',
         description: 'Windows x64 desktop GUI installer packaged as an MSI.',
-        link: `${latestDownloads}/twofac-windows-gui-x64.msi`,
         linkText: 'Download MSI',
         external: true,
+        releaseAsset: {
+          baseName: 'twofac-windows-gui-x64',
+          extension: 'msi',
+        },
       },
       {
         icon: 'fa-brands fa-linux',
         name: 'Linux',
         description: 'Linux x64 desktop GUI package for Debian-based distributions.',
-        link: `${latestDownloads}/twofac-linux-gui-x64.deb`,
         linkText: 'Download DEB',
         external: true,
+        releaseAsset: {
+          baseName: 'twofac-linux-gui-x64',
+          extension: 'deb',
+        },
       },
     ],
   },
@@ -113,25 +181,34 @@ const categories: { title: string; icon: string; cards: DownloadCard[] }[] = [
         icon: 'fa-brands fa-apple',
         name: 'macOS CLI (arm64)',
         description: 'Native CLI binary for Apple Silicon Macs.',
-        link: `${latestDownloads}/twofac-macos-cli-arm64.tar.gz`,
         linkText: 'Download arm64',
         external: true,
+        releaseAsset: {
+          baseName: 'twofac-macos-cli-arm64',
+          extension: 'tar.gz',
+        },
       },
       {
         icon: 'fa-brands fa-windows',
         name: 'Windows CLI',
         description: 'Native CLI binary for Windows x64.',
-        link: `${latestDownloads}/twofac-windows-cli-x64.exe`,
         linkText: 'Download x64',
         external: true,
+        releaseAsset: {
+          baseName: 'twofac-windows-cli-x64',
+          extension: 'exe',
+        },
       },
       {
         icon: 'fa-brands fa-linux',
         name: 'Linux CLI',
         description: 'Native CLI binary for Linux x64.',
-        link: `${latestDownloads}/twofac-linux-cli-x64.tar.gz`,
         linkText: 'Download x64',
         external: true,
+        releaseAsset: {
+          baseName: 'twofac-linux-cli-x64',
+          extension: 'tar.gz',
+        },
       },
     ],
   },
@@ -157,6 +234,16 @@ const categories: { title: string; icon: string; cards: DownloadCard[] }[] = [
   },
 ]
 
+const categories = computed(() =>
+  downloadCategories.map((category) => ({
+    ...category,
+    cards: category.cards.map(resolveDownloadCard),
+  })),
+)
+
+onMounted(() => {
+  void resolveLatestRelease()
+})
 </script>
 
 <template>
@@ -169,6 +256,14 @@ const categories: { title: string; icon: string; cards: DownloadCard[] }[] = [
         </h1>
         <p class="mx-auto mt-2 max-w-2xl text-lg text-secondary-700 dark:text-secondary-300">
           Free, open-source 2FA for every platform. Pick yours and get started in seconds.
+        </p>
+        <p
+          v-if="releaseState === 'error'"
+          role="status"
+          class="mx-auto mt-3 max-w-2xl text-sm text-secondary-600 dark:text-secondary-400"
+        >
+          Direct download links are temporarily unavailable. Use the release page buttons
+          below to find the latest files.
         </p>
       </div>
     </section>
@@ -199,10 +294,12 @@ const categories: { title: string; icon: string; cards: DownloadCard[] }[] = [
               </p>
               <a
                 :href="card.link"
-                :target="card.external ? '_blank' : undefined"
-                :rel="card.external ? 'noopener noreferrer' : undefined"
+                :target="card.link && card.external ? '_blank' : undefined"
+                :rel="card.link && card.external ? 'noopener noreferrer' : undefined"
                 class="mt-3 inline-flex items-center justify-center rounded-lg bg-primary-600 px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-primary-700"
-                :class="{ 'pointer-events-none opacity-60': card.link === '#' }"
+                :class="{ 'pointer-events-none opacity-60': !card.link || card.link === '#' }"
+                :aria-disabled="!card.link || card.link === '#' ? 'true' : undefined"
+                :tabindex="!card.link || card.link === '#' ? -1 : undefined"
               >
                 {{ card.linkText }}
               </a>
