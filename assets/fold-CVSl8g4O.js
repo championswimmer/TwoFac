@@ -1,0 +1,1 @@
+import{C as e,g as t}from"./dist-C2om-g04.js";function n(n,r){if(!n.startsWith(`@{`)||!n.endsWith(`}`))return;let{value:i,diagnostics:a}=t(n.slice(1));if(!a.some(e=>e.severity===`error`)&&e(i)&&Object.keys(i).length===1)return r.find(e=>e===i.view)}function r(e){return n(e,[`collapsed`])!==void 0}export{r as n,n as t};
