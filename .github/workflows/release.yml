@@ -6,8 +6,40 @@ on:
       - 'v*'
 
 jobs:
+  validate-release-version:
+    name: "Validate release version"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Verify tag matches the project version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "Release tags must use the v<major>.<minor>.<patch> format; got $GITHUB_REF_NAME"
+            exit 1
+          fi
+          release_version="${BASH_REMATCH[1]}"
+          project_version="$(sed -n 's/.*extra\["appVersionName"\] = "\([^"]*\)".*/\1/p' build.gradle.kts)"
+          if [ -z "$project_version" ]; then
+            echo "Could not determine appVersionName from build.gradle.kts"
+            exit 1
+          fi
+          if [ "$release_version" != "$project_version" ]; then
+            echo "Tag version $release_version does not match project version $project_version"
+            exit 1
+          fi
+          echo "value=$release_version" >> "$GITHUB_OUTPUT"
+
   build-ubuntu:
     name: "Build Android, Linux Desktop, Web PWA + Extensions, CLI (Linux)"
+    needs: validate-release-version
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -119,6 +151,7 @@ jobs:
 
   build-windows:
     name: "Build Windows Desktop and CLI"
+    needs: validate-release-version
     runs-on: windows-latest
     permissions:
       contents: read
@@ -180,6 +213,7 @@ jobs:
 
   build-macos:
     name: "Build macOS Desktop, iOS Framework and App, CLI (macOS)"
+    needs: validate-release-version
     runs-on: xcode-27
     permissions:
       contents: read
@@ -333,8 +367,10 @@ jobs:
 
   release:
     name: "Create GitHub Release"
-    needs: [ build-ubuntu, build-windows, build-macos ]
+    needs: [ validate-release-version, build-ubuntu, build-windows, build-macos ]
     runs-on: ubuntu-latest
+    env:
+      RELEASE_VERSION: ${{ needs.validate-release-version.outputs.version }}
     permissions:
       contents: write
     steps:
@@ -364,43 +400,43 @@ jobs:
             cp "${matches[0]}" "$destination"
           }
 
-          copy_one 'artifacts/twofac-android-universal/*.apk' 'release-assets/twofac-android-universal.apk'
-          copy_one 'artifacts/twofac-wearos-universal/*.apk' 'release-assets/twofac-wearos-universal.apk'
-          copy_one 'artifacts/twofac-linux-gui-x64/*.deb' 'release-assets/twofac-linux-gui-x64.deb'
-          copy_one 'artifacts/twofac-chrome-extension-universal/*.zip' 'release-assets/twofac-chrome-extension-universal.zip'
-          copy_one 'artifacts/twofac-firefox-extension-universal/*.zip' 'release-assets/twofac-firefox-extension-universal.zip'
-          copy_one 'artifacts/twofac-windows-gui-x64/*.msi' 'release-assets/twofac-windows-gui-x64.msi'
-          copy_one 'artifacts/twofac-macos-gui-arm64/*.dmg' 'release-assets/twofac-macos-gui-arm64.dmg'
-          copy_one 'artifacts/twofac-ios-arm64-xcframework/*.zip' 'release-assets/twofac-ios-arm64.xcframework.zip'
-          copy_one 'artifacts/twofac-windows-cli-x64/*.exe' 'release-assets/twofac-windows-cli-x64.exe'
+          copy_one 'artifacts/twofac-android-universal/*.apk' "release-assets/twofac-android-universal-${RELEASE_VERSION}.apk"
+          copy_one 'artifacts/twofac-wearos-universal/*.apk' "release-assets/twofac-wearos-universal-${RELEASE_VERSION}.apk"
+          copy_one 'artifacts/twofac-linux-gui-x64/*.deb' "release-assets/twofac-linux-gui-x64-${RELEASE_VERSION}.deb"
+          copy_one 'artifacts/twofac-chrome-extension-universal/*.zip' "release-assets/twofac-chrome-extension-universal-${RELEASE_VERSION}.zip"
+          copy_one 'artifacts/twofac-firefox-extension-universal/*.zip' "release-assets/twofac-firefox-extension-universal-${RELEASE_VERSION}.zip"
+          copy_one 'artifacts/twofac-windows-gui-x64/*.msi' "release-assets/twofac-windows-gui-x64-${RELEASE_VERSION}.msi"
+          copy_one 'artifacts/twofac-macos-gui-arm64/*.dmg' "release-assets/twofac-macos-gui-arm64-${RELEASE_VERSION}.dmg"
+          copy_one 'artifacts/twofac-ios-arm64-xcframework/*.zip' "release-assets/twofac-ios-arm64-xcframework-${RELEASE_VERSION}.zip"
+          copy_one 'artifacts/twofac-windows-cli-x64/*.exe' "release-assets/twofac-windows-cli-x64-${RELEASE_VERSION}.exe"
 
           chmod +x \
             artifacts/twofac-linux-cli-x64/2fac.kexe \
             artifacts/twofac-macos-cli-arm64/2fac.kexe
-          (cd artifacts/twofac-web-pwa-universal && zip -qr ../../release-assets/twofac-web-pwa-universal.zip .)
-          tar -czf release-assets/twofac-linux-cli-x64.tar.gz -C artifacts/twofac-linux-cli-x64 2fac.kexe
-          tar -czf release-assets/twofac-macos-cli-arm64.tar.gz -C artifacts/twofac-macos-cli-arm64 2fac.kexe
+          (cd artifacts/twofac-web-pwa-universal && zip -qr "../../release-assets/twofac-web-pwa-universal-${RELEASE_VERSION}.zip" .)
+          tar -czf "release-assets/twofac-linux-cli-x64-${RELEASE_VERSION}.tar.gz" -C artifacts/twofac-linux-cli-x64 2fac.kexe
+          tar -czf "release-assets/twofac-macos-cli-arm64-${RELEASE_VERSION}.tar.gz" -C artifacts/twofac-macos-cli-arm64 2fac.kexe
 
           if [ -d artifacts/twofac-ios-arm64-ipa ]; then
-            copy_one 'artifacts/twofac-ios-arm64-ipa/*.ipa' 'release-assets/twofac-ios-arm64.ipa'
+            copy_one 'artifacts/twofac-ios-arm64-ipa/*.ipa' "release-assets/twofac-ios-arm64-${RELEASE_VERSION}.ipa"
           fi
 
       - name: Verify canonical release assets
         run: |
           set -euo pipefail
           required_assets=(
-            twofac-android-universal.apk
-            twofac-wearos-universal.apk
-            twofac-linux-gui-x64.deb
-            twofac-linux-cli-x64.tar.gz
-            twofac-windows-gui-x64.msi
-            twofac-windows-cli-x64.exe
-            twofac-macos-gui-arm64.dmg
-            twofac-macos-cli-arm64.tar.gz
-            twofac-ios-arm64.xcframework.zip
-            twofac-web-pwa-universal.zip
-            twofac-chrome-extension-universal.zip
-            twofac-firefox-extension-universal.zip
+            "twofac-android-universal-${RELEASE_VERSION}.apk"
+            "twofac-wearos-universal-${RELEASE_VERSION}.apk"
+            "twofac-linux-gui-x64-${RELEASE_VERSION}.deb"
+            "twofac-linux-cli-x64-${RELEASE_VERSION}.tar.gz"
+            "twofac-windows-gui-x64-${RELEASE_VERSION}.msi"
+            "twofac-windows-cli-x64-${RELEASE_VERSION}.exe"
+            "twofac-macos-gui-arm64-${RELEASE_VERSION}.dmg"
+            "twofac-macos-cli-arm64-${RELEASE_VERSION}.tar.gz"
+            "twofac-ios-arm64-xcframework-${RELEASE_VERSION}.zip"
+            "twofac-web-pwa-universal-${RELEASE_VERSION}.zip"
+            "twofac-chrome-extension-universal-${RELEASE_VERSION}.zip"
+            "twofac-firefox-extension-universal-${RELEASE_VERSION}.zip"
           )
           for asset in "${required_assets[@]}"; do
             test -s "release-assets/$asset" || {
@@ -410,28 +446,9 @@ jobs:
           done
           ls -lh release-assets
 
-      - name: Create GitHub Release with required assets
+      - name: Create GitHub Release with versioned assets
         uses: softprops/action-gh-release@v3
         with:
           generate_release_notes: true
           fail_on_unmatched_files: true
-          files: |
-            release-assets/twofac-android-universal.apk
-            release-assets/twofac-wearos-universal.apk
-            release-assets/twofac-linux-gui-x64.deb
-            release-assets/twofac-linux-cli-x64.tar.gz
-            release-assets/twofac-windows-gui-x64.msi
-            release-assets/twofac-windows-cli-x64.exe
-            release-assets/twofac-macos-gui-arm64.dmg
-            release-assets/twofac-macos-cli-arm64.tar.gz
-            release-assets/twofac-ios-arm64.xcframework.zip
-            release-assets/twofac-web-pwa-universal.zip
-            release-assets/twofac-chrome-extension-universal.zip
-            release-assets/twofac-firefox-extension-universal.zip
-
-      - name: Upload optional iOS IPA
-        if: ${{ hashFiles('release-assets/twofac-ios-arm64.ipa') != '' }}
-        uses: softprops/action-gh-release@v3
-        with:
-          fail_on_unmatched_files: true
-          files: release-assets/twofac-ios-arm64.ipa
+          files: release-assets/*

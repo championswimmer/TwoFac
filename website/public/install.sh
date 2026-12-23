@@ -54,13 +54,21 @@ detect_arch() {
 asset_names_for_platform() {
   case "$1-$2" in
     macos-arm64)
-      printf '%s\n' 'twofac-macos-cli-arm64.tar.gz' '2fac-macos-arm64.tar.gz'
+      printf '%s\n' \
+        "twofac-macos-cli-arm64-$3.tar.gz" \
+        "2fac-macos-arm64-$3.tar.gz" \
+        'twofac-macos-cli-arm64.tar.gz' \
+        '2fac-macos-arm64.tar.gz'
       ;;
     macos-x64)
       fail "Intel Mac releases are no longer published. Use the web app at https://web.twofac.app."
       ;;
     linux-x64)
-      printf '%s\n' 'twofac-linux-cli-x64.tar.gz' '2fac-linux-x64.tar.gz'
+      printf '%s\n' \
+        "twofac-linux-cli-x64-$3.tar.gz" \
+        "2fac-linux-x64-$3.tar.gz" \
+        'twofac-linux-cli-x64.tar.gz' \
+        '2fac-linux-x64.tar.gz'
       ;;
     linux-arm64)
       fail "Linux arm64 releases are not published yet. Use ${RELEASES_BASE_URL} for manual downloads."
@@ -148,7 +156,7 @@ cleanup() {
 }
 
 main() {
-  local os arch asset_name release_tag asset_url install_dir target_path target_tmp
+  local os arch asset_name release_tag release_version asset_url install_dir target_path target_tmp
   local archive_path extracted_dir extracted_binary staged_binary
   local candidate asset_names
 
@@ -159,8 +167,10 @@ main() {
 
   os="$(detect_os)"
   arch="$(detect_arch)"
-  asset_names="$(asset_names_for_platform "${os}" "${arch}")"
   release_tag="$(resolve_release_tag)"
+  release_version="${release_tag#v}"
+  [ -n "${release_version}" ] || fail "Could not determine a version from release tag: ${release_tag}"
+  asset_names="$(asset_names_for_platform "${os}" "${arch}" "${release_version}")"
   install_dir="$(choose_install_dir)"
 
   WORK_DIR="$(mktemp -d)"
