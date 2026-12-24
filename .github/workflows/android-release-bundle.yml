@@ -39,18 +39,44 @@ jobs:
       - name: Build Android release bundles
         run: ./gradlew :androidApp:bundleRelease :watchApp:bundleRelease
 
+      - name: Name Android release bundles with version codes
+        id: prepare-aabs
+        shell: bash
+        run: |
+          prepare_aab() {
+            local module="$1"
+            local artifact_prefix="$2"
+            local output_name="$3"
+            local bundle_dir="$module/build/outputs/bundle/release"
+            local metadata="$bundle_dir/output-metadata.json"
+            local output_file
+            local version_code
+            local artifact_name
+
+            output_file="$(jq -er '.elements[0].outputFile | select(type == "string" and length > 0)' "$metadata")"
+            version_code="$(jq -er '.elements[0].versionCode | select(type == "number")' "$metadata")"
+            artifact_name="$artifact_prefix-$version_code.aab"
+
+            mkdir -p "$RUNNER_TEMP/android-release-bundles/$output_name"
+            cp "$bundle_dir/$output_file" "$RUNNER_TEMP/android-release-bundles/$output_name/$artifact_name"
+            echo "$output_name=$artifact_name" >> "$GITHUB_OUTPUT"
+          }
+
+          prepare_aab androidApp twofac-android-universal android
+          prepare_aab watchApp twofac-wearos-universal wearos
+
       - name: Upload Android AAB
         uses: actions/upload-artifact@v7
         with:
-          name: twofac-android-universal
-          path: androidApp/build/outputs/bundle/release/*.aab
+          name: ${{ steps.prepare-aabs.outputs.android }}
+          path: ${{ runner.temp }}/android-release-bundles/android/*.aab
           if-no-files-found: error
 
       - name: Upload Watch AAB
         uses: actions/upload-artifact@v7
         with:
-          name: twofac-wearos-universal
-          path: watchApp/build/outputs/bundle/release/*.aab
+          name: ${{ steps.prepare-aabs.outputs.wearos }}
+          path: ${{ runner.temp }}/android-release-bundles/wearos/*.aab
           if-no-files-found: error
 
       - name: Upload build logs on failure
