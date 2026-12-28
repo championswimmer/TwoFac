@@ -84,10 +84,22 @@ for (const file of mdFiles) {
     slug: frontmatter.slug,
     title: frontmatter.title,
     datePublished: new Date(frontmatter.datePublished).toISOString(),
+    author:
+      typeof frontmatter.author === 'string'
+        ? frontmatter.author.trim()
+        : 'Arnav Gupta',
+    authorUrl:
+      typeof frontmatter.authorUrl === 'string'
+        ? frontmatter.authorUrl.trim()
+        : 'https://github.com/championswimmer',
     tags,
     content: html,
     excerpt,
   };
+
+  if (frontmatter.dateModified) {
+    blog.dateModified = new Date(frontmatter.dateModified).toISOString();
+  }
 
   if (frontmatter.cover) {
     if (frontmatter.cover.startsWith('./img/')) {

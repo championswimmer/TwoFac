@@ -2,13 +2,83 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import MainLayout from '../layouts/MainLayout.vue'
-import { useSEO } from '../composables/useSEO'
+import {
+  absoluteUrl,
+  createBreadcrumbList,
+  DEFAULT_SOCIAL_IMAGE,
+  normalizeCanonicalUrl,
+  SITE_URL,
+  type JsonLd,
+  useSEO,
+} from '../composables/useSEO'
 import blogs from '../data/blogs.json'
 import { formatPublishedDate } from '../utils/formatting'
 
+interface BlogPost {
+  slug: string
+  title: string
+  datePublished: string
+  dateModified?: string
+  tags: string[]
+  content: string
+  excerpt: string
+  cover?: string
+  author?: string
+  authorUrl?: string
+  coverWidth?: number
+  coverHeight?: number
+  coverType?: string
+}
+
 const route = useRoute()
-const post = computed(() => blogs.find((b) => b.slug === route.params.slug))
+const blogPosts = blogs as BlogPost[]
+const post = computed(() => blogPosts.find((b) => b.slug === route.params.slug))
 const blogContent = ref<HTMLElement | null>(null)
+const structuredData = computed<JsonLd[] | undefined>(() => {
+  if (!post.value) {
+    return undefined
+  }
+
+  const canonicalUrl = normalizeCanonicalUrl(`/blog/${post.value.slug}`)
+  const imageUrl = post.value.cover
+    ? absoluteUrl(post.value.cover)
+    : DEFAULT_SOCIAL_IMAGE
+
+  return [
+    {
+      '@type': 'BlogPosting',
+      '@id': `${canonicalUrl}#article`,
+      headline: post.value.title,
+      description: post.value.excerpt,
+      image: imageUrl,
+      datePublished: post.value.datePublished,
+      ...(post.value.dateModified
+        ? { dateModified: post.value.dateModified }
+        : {}),
+      ...(post.value.author
+        ? {
+            author: {
+              '@type': 'Person',
+              name: post.value.author,
+              ...(post.value.authorUrl ? { url: post.value.authorUrl } : {}),
+            },
+          }
+        : {}),
+      publisher: { '@id': `${SITE_URL}/#organization` },
+      mainEntityOfPage: { '@id': canonicalUrl },
+      isPartOf: {
+        '@type': 'Blog',
+        '@id': `${SITE_URL}/blog#blog`,
+      },
+      keywords: post.value.tags.join(', '),
+    },
+    createBreadcrumbList([
+      { name: 'Home', path: '/' },
+      { name: 'Blog', path: '/blog' },
+      { name: post.value.title, path: `/blog/${post.value.slug}` },
+    ]),
+  ]
+})
 
 useSEO({
   title: computed(() => post.value?.title ?? 'Post Not Found'),
@@ -16,7 +86,17 @@ useSEO({
   canonicalPath: computed(() => (post.value ? `/blog/${post.value.slug}` : undefined)),
   noindex: computed(() => !post.value),
   ogType: computed(() => (post.value ? 'article' : 'website')),
+  ogImage: computed(() => post.value?.cover),
+  ogImageAlt: computed(() =>
+    post.value ? `${post.value.title} cover image` : undefined,
+  ),
+  ogImageWidth: computed(() => post.value?.coverWidth),
+  ogImageHeight: computed(() => post.value?.coverHeight),
+  ogImageType: computed(() => post.value?.coverType),
   publishedTime: computed(() => post.value?.datePublished),
+  modifiedTime: computed(() => post.value?.dateModified),
+  author: computed(() => post.value?.authorUrl ?? post.value?.author),
+  jsonLd: structuredData,
 })
 
 function getMermaidTheme(): 'default' | 'dark' {
