@@ -22,7 +22,7 @@ useSEO({
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
         <RouterLink
-          v-for="post in blogs"
+          v-for="(post, index) in blogs"
           :key="post.slug"
           :to="`/blog/${post.slug}/`"
           class="group block rounded-xl border border-secondary-200 dark:border-secondary-700 bg-secondary-50 dark:bg-secondary-900 overflow-hidden hover:bg-secondary-100 hover:border-primary-300 dark:hover:bg-secondary-800 dark:hover:border-primary-600 transition-colors duration-200"
@@ -31,7 +31,12 @@ useSEO({
           <div v-if="post.cover" class="aspect-video overflow-hidden bg-secondary-100 dark:bg-secondary-800">
             <img
               :src="post.cover"
-              :alt="post.title"
+              :alt="post.coverAlt"
+              :width="post.coverWidth"
+              :height="post.coverHeight"
+              :loading="index === 0 ? 'eager' : 'lazy'"
+              :fetchpriority="index === 0 ? 'high' : undefined"
+              decoding="async"
               class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
           </div>

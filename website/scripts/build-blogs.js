@@ -15,7 +15,7 @@ const dataDir = path.join(websiteDir, 'src', 'data');
 const outputFile = path.join(dataDir, 'blogs.json');
 
 function escapeHtml(value) {
-  return value
+  return String(value)
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
@@ -111,6 +111,38 @@ function readImageMetadata(filePath) {
   return undefined;
 }
 
+let currentMarkdownFile = '';
+let currentMarkdownImageCount = 0;
+
+function resolveLocalBlogImage(href, markdownFile) {
+  if (!href.startsWith('./img/')) {
+    return null;
+  }
+
+  const sourcePath = path.resolve(path.dirname(markdownFile), href);
+  const relativeToImageDir = path.relative(imgSrcDir, sourcePath);
+  if (
+    relativeToImageDir.startsWith(`..${path.sep}`)
+    || path.isAbsolute(relativeToImageDir)
+  ) {
+    throw new Error(
+      `Blog image path escapes docs/blogs/img in ${path.basename(markdownFile)}: ${href}`,
+    );
+  }
+
+  if (!fs.existsSync(sourcePath) || !fs.statSync(sourcePath).isFile()) {
+    throw new Error(
+      `Blog image does not exist for ${path.basename(markdownFile)}: ${href}`,
+    );
+  }
+
+  return {
+    sourcePath,
+    publicHref: `/images/blogs/${relativeToImageDir.split(path.sep).join('/')}`,
+    metadata: readImageMetadata(sourcePath),
+  };
+}
+
 const renderer = new marked.Renderer();
 const defaultCodeRenderer = renderer.code.bind(renderer);
 
@@ -125,15 +157,55 @@ renderer.code = (token) => {
   return defaultCodeRenderer(token);
 };
 
+renderer.image = (token) => {
+  const alt = token.text?.trim();
+  if (!alt) {
+    throw new Error(
+      `Image alt text is required in ${path.basename(currentMarkdownFile)}`,
+    );
+  }
+
+  const localImage = resolveLocalBlogImage(token.href, currentMarkdownFile);
+  const src = localImage?.publicHref ?? token.href;
+  const isFirstImage = currentMarkdownImageCount === 0;
+  currentMarkdownImageCount++;
+  const attributes = [
+    `src="${escapeHtml(src)}"`,
+    `alt="${escapeHtml(alt)}"`,
+    `loading="${isFirstImage ? 'eager' : 'lazy'}"`,
+    'decoding="async"',
+  ];
+
+  if (isFirstImage) {
+    attributes.push('fetchpriority="high"');
+  }
+
+  if (localImage?.metadata) {
+    attributes.push(`width="${localImage.metadata.width}"`);
+    attributes.push(`height="${localImage.metadata.height}"`);
+  }
+
+  if (token.title) {
+    attributes.push(`title="${escapeHtml(token.title)}"`);
+  }
+
+  return `<img ${attributes.join(' ')}>\n`;
+};
+
 marked.use({ renderer });
 
 // Ensure output directories exist
+fs.rmSync(imgDestDir, { recursive: true, force: true });
 fs.mkdirSync(imgDestDir, { recursive: true });
 fs.mkdirSync(dataDir, { recursive: true });
 
 // Copy blog images
 if (fs.existsSync(imgSrcDir)) {
-  const images = fs.readdirSync(imgSrcDir);
+  const supportedExtensions = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.webp']);
+  const images = fs
+    .readdirSync(imgSrcDir)
+    .filter((image) => supportedExtensions.has(path.extname(image).toLowerCase()))
+    .sort();
   for (const img of images) {
     fs.copyFileSync(path.join(imgSrcDir, img), path.join(imgDestDir, img));
   }
@@ -145,14 +217,13 @@ const mdFiles = fs.readdirSync(blogsDir).filter((f) => f.endsWith('.md'));
 const blogs = [];
 
 for (const file of mdFiles) {
-  const raw = fs.readFileSync(path.join(blogsDir, file), 'utf-8');
+  currentMarkdownFile = path.join(blogsDir, file);
+  currentMarkdownImageCount = 0;
+  const raw = fs.readFileSync(currentMarkdownFile, 'utf-8');
   const { data: frontmatter, content } = matter(raw);
 
   // Convert markdown to HTML
-  let html = marked.parse(content);
-
-  // Fix image paths: ./img/ → /images/blogs/
-  html = html.replace(/\.\/img\//g, '/images/blogs/');
+  const html = marked.parse(content);
 
   // Parse tags from comma-separated string to array
   const tags = frontmatter.tags
@@ -191,20 +262,25 @@ for (const file of mdFiles) {
   }
 
   if (frontmatter.cover) {
-    if (frontmatter.cover.startsWith('./img/')) {
-      blog.cover = frontmatter.cover.replace('./img/', '/images/blogs/');
-    } else {
-      blog.cover = frontmatter.cover;
+    const coverAlt = String(frontmatter.coverAlt ?? '').trim();
+    if (!coverAlt) {
+      throw new Error(`Cover alt text is required in ${file}`);
     }
 
-    if (blog.cover.startsWith('/')) {
+    const localCover = resolveLocalBlogImage(String(frontmatter.cover), currentMarkdownFile);
+    blog.cover = localCover?.publicHref ?? frontmatter.cover;
+
+    let metadata = localCover?.metadata;
+    if (!metadata && blog.cover.startsWith('/')) {
       const imagePath = path.join(publicDir, blog.cover.replace(/^\//, ''));
-      const metadata = fs.existsSync(imagePath) ? readImageMetadata(imagePath) : undefined;
-      if (metadata) {
-        blog.coverWidth = metadata.width;
-        blog.coverHeight = metadata.height;
-        blog.coverType = metadata.type;
-      }
+      metadata = fs.existsSync(imagePath) ? readImageMetadata(imagePath) : undefined;
+    }
+
+    blog.coverAlt = coverAlt;
+    if (metadata) {
+      blog.coverWidth = metadata.width;
+      blog.coverHeight = metadata.height;
+      blog.coverType = metadata.type;
     }
   }
 

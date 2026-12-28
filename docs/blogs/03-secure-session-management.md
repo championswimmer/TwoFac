@@ -3,10 +3,11 @@ title: "Secure Session Management in TwoFac: Android Biometrics, iOS Local Auth,
 datePublished: Mon Mar 23 2026 03:17:26 GMT+0000 (Coordinated Universal Time)
 slug: secure-session-management-in-twofac-android-ios-webauthn
 tags: security, biometrics, webauthn, android, ios, kotlin, multiplatform, opensource
-cover: ./img/03-secure-session-cover.png
+cover: ./img/03-secure-session-cover.webp
+coverAlt: "An Android phone, desktop browser security key, and iPhone connected around a protected central vault"
 ---
 
-![](./img/03-secure-session-cover.png)
+![An Android phone, desktop browser security key, and iPhone connected around a protected central vault](./img/03-secure-session-cover.webp)
 
 In the [previous post](https://arnav.tech/under-the-hood-how-totp-works-and-how-twofac-generates-your-2fa-codes), I focused on how TwoFac generates OTPs once it already has the secret material it needs. But that naturally leads to the next question: **how do we unlock that secret material safely without asking the user to type their vault passkey every single time?**
 

@@ -3,9 +3,10 @@ title: "How Backups Work in TwoFac: Google Drive, iCloud, Local Files, and Plugg
 datePublished: Fri Apr 10 2026 16:32:24 GMT+0000 (Coordinated Universal Time)
 slug: how-backups-work-in-twofac-google-drive-icloud-local-files
 tags: backups, architecture, kotlin, multiplatform, android, ios, security, opensource
-cover: ./img/04-backups-cover.jpg
+cover: ./img/04-backups-cover.webp
+coverAlt: "TwoFac shared backup code connecting encrypted phone backups to Google Drive and iCloud"
 ---
-![](./img/04-backups-cover.jpg)
+![TwoFac shared backup code connecting encrypted phone backups to Google Drive and iCloud](./img/04-backups-cover.webp)
 
 In the [previous post](https://arnav.tech/secure-session-management-in-twofac-android-ios-webauthn), I talked about how TwoFac unlocks secrets once they are already sitting on a device. This post is about the part that, in practice, caused me a lot more architectural pacing around the room: **how those secrets leave one device, survive a backup trip through Google Drive or iCloud or a plain old local file, and then come back into another vault without the shared core turning into a landfill of platform-specific code**.
 
@@ -192,7 +193,7 @@ There is one little detail in the import path that I think is especially cute. `
 
 So once the bytes are in memory, local file import effectively looks the same as "download a backup blob from some remote source", and the shared restore code gets to remain blissfully uninterested in where those bytes originally came from.
 
-![](./img/04-backups-ios-v-android.png)
+![Side-by-side diagram comparing TwoFac backup transport on Android with Google Drive and on iOS with iCloud Drive](./img/04-backups-ios-v-android.webp)
 
 ## How Android Uses Google Drive
 
@@ -315,7 +316,7 @@ So the architecture is already leaning a little beyond manual export and import,
 
 ## Why This Architecture Makes New Providers Easy to Add
 
-![](./img/04-backup-extendable.png)
+![Extensible backup architecture with shared reusable logic and pluggable provider modules for Dropbox, WebDAV, and S3](./img/04-backup-extendable.webp)
 
 This is probably my favorite part of the whole design, mostly because it feels kind to future me.
 

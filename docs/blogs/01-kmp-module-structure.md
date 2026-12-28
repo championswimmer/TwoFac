@@ -3,11 +3,12 @@ title: "Architecting TwoFac: My Journey into Kotlin Multiplatform Module Structu
 datePublished: Mon Mar 02 2026 10:00:00 GMT+0000 (Coordinated Universal Time)
 slug: architecting-twofac-kotlin-multiplatform-module-structure
 tags: kotlin, kmp, architecture, opensource, multiplatform
-cover: ./img/01-kmp-hero-image.png
+cover: ./img/01-kmp-hero-image.webp
+coverAlt: "Comic-style illustration of TwoFac's Kotlin Compose core connecting mobile, web, desktop, watch, and command-line targets"
 
 ---
 
-![](./img/01-kmp-hero-image.png)
+![Comic-style illustration of TwoFac's Kotlin Compose core connecting mobile, web, desktop, watch, and command-line targets](./img/01-kmp-hero-image.webp)
 
 
 In my [previous post](https://arnav.tech/my-next-project-building-the-open-source-cross-platform-authenticator-i-always-wanted), I talked about why I'm building **TwoFac**. The short version? I got tired of proprietary "digital cages" like Authy and wanted an authenticator that was open, secure, and—most importantly—everywhere I am.
@@ -18,7 +19,7 @@ Today, I want to walk you through the technical decisions and the module structu
 
 ## The Core Philosophy: Logic as a Library
 
-![](./img/01-kmp-architecture.jpg)
+![TwoFac system architecture with mobile and web clients flowing into a shared Kotlin Multiplatform core and desktop clients](./img/01-kmp-architecture.webp)
 
 A mistake I see often in cross-platform development is trying to force a single UI framework onto every device. While Compose Multiplatform is amazing (and we use it!), sometimes you just want a native experience—like on the tiny circular screen of a watch.
 
@@ -42,7 +43,7 @@ If `composeApp` holds the UI, how do the mobile apps work? We have very thin `an
 
 **The Pure Native CLI (`cliApp`):**
 
-![](./img/01-kmp-cli.jpg)
+![Illustration of a developer using a neon-lit terminal to run the TwoFac generate command](./img/01-kmp-cli.webp)
 
 Our CLI tool is completely separate from `composeApp`. It depends directly on `sharedLib`. But here is the cool part: `cliApp` uses Kotlin/Native to compile into a pure native binary for Mac, Windows, and Linux. There is zero JVM involved when you run `2fac` in your terminal; it links against `sharedLib` as a native `klib`, making it incredibly fast.
 
@@ -159,7 +160,7 @@ crypto-core = { module = "dev.whyoleg.cryptography:cryptography-core", version.r
 
 ## Data Persistence: Enter KStore
 
-![](./img/01-kmp-kstore.jpg)
+![Illustration of an accounts.json chest synchronized between local files, Android, and a secure cloud folder](./img/01-kmp-kstore.webp)
 
 One problem I faced early on was how to handle data storage. A browser extension uses `localStorage`, a mobile app uses files (or DataStore), and a CLI tool might use a hidden folder in `$HOME`.
 
