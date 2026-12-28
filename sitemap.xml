@@ -46,6 +46,11 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://twofac.app/compare/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://twofac.app/compare/2fas/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -94,6 +99,11 @@
     <loc>https://twofac.app/compare/microsoft-authenticator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://twofac.app/migrate/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://twofac.app/migrate/2fas/</loc>
