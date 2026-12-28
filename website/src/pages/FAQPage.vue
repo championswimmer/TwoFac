@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import MainLayout from '../layouts/MainLayout.vue'
 import FAQItem from '../components/FAQItem.vue'
-import { useSEO } from '../composables/useSEO'
-
-useSEO({
-  title: 'FAQ',
-  description:
-    'Frequently asked questions about TwoFac — the free, open-source, cross-platform two-factor authentication app. Learn about features, security, migration, and more.',
-  canonicalPath: '/faq',
-})
+import { createBreadcrumbList, useSEO } from '../composables/useSEO'
 
 const faqs = [
   {
@@ -62,6 +55,33 @@ const faqs = [
       'TwoFac is on GitHub! You can contribute code, report bugs, suggest features, or help with documentation. Check out the repository\'s CONTRIBUTING guide to get started. All contributions are welcome, from typo fixes to new platform support.',
   },
 ]
+
+const description =
+  'Frequently asked questions about TwoFac — the free, open-source, cross-platform two-factor authentication app. Learn about features, security, migration, and more.'
+
+useSEO({
+  title: 'FAQ',
+  description,
+  canonicalPath: '/faq',
+  jsonLd: [
+    {
+      '@type': 'FAQPage',
+      name: 'TwoFac frequently asked questions',
+      mainEntity: faqs.map((faq) => ({
+        '@type': 'Question',
+        name: faq.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: faq.answer,
+        },
+      })),
+    },
+    createBreadcrumbList([
+      { name: 'Home', path: '/' },
+      { name: 'FAQ', path: '/faq' },
+    ]),
+  ],
+})
 </script>
 
 <template>

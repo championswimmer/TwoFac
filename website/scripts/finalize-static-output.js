@@ -3,7 +3,6 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   getBlogRouteEntries,
-  getPrerenderRoutePaths,
   INDEXABLE_STATIC_ROUTES,
   NON_INDEXABLE_STATIC_ROUTES,
   SITE_URL,
@@ -134,9 +133,19 @@ function setCanonical(routePath) {
   fs.writeFileSync(htmlPath, html, 'utf-8')
 }
 
-for (const routePath of getPrerenderRoutePaths()) {
+for (const routePath of [
+  ...INDEXABLE_STATIC_ROUTES.map(({ path }) => path),
+  ...getBlogRouteEntries().map(({ path }) => path),
+]) {
   setCanonical(routePath)
 }
+
+const generated404Html = fs.readFileSync(generated404File, 'utf-8')
+fs.writeFileSync(
+  generated404File,
+  normalizeInternalHref(generated404Html),
+  'utf-8',
+)
 
 if (!fs.existsSync(generated404File)) {
   throw new Error(`Could not find the prerendered 404 page at ${generated404File}`)

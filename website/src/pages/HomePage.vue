@@ -4,13 +4,61 @@ import HeroSection from '../components/HeroSection.vue'
 import FeatureCard from '../components/FeatureCard.vue'
 import PlatformBadge from '../components/PlatformBadge.vue'
 import WaitlistSection from '../components/WaitlistSection.vue'
-import { useSEO } from '../composables/useSEO'
+import {
+  absoluteUrl,
+  DEFAULT_SOCIAL_IMAGE,
+  normalizeCanonicalUrl,
+  SITE_URL,
+  useSEO,
+} from '../composables/useSEO'
+
+const description =
+  'TwoFac is a free, open-source two-factor authentication app for Android, iOS, macOS, Windows, Linux, Web, CLI, and wearables. Secure, private, and cross-platform.'
 
 useSEO({
   title: 'Open Source Cross-Platform 2FA',
-  description:
-    'TwoFac is a free, open-source two-factor authentication app for Android, iOS, macOS, Windows, Linux, Web, CLI, and wearables. Secure, private, and cross-platform.',
+  description,
   canonicalPath: '/',
+  jsonLd: [
+    {
+      '@type': 'Organization',
+      '@id': `${SITE_URL}/#organization`,
+      name: 'TwoFac',
+      url: `${SITE_URL}/`,
+      logo: absoluteUrl('/twofac-logo.png'),
+      sameAs: ['https://github.com/championswimmer/TwoFac'],
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      url: `${SITE_URL}/`,
+      name: 'TwoFac',
+      description,
+      publisher: { '@id': `${SITE_URL}/#organization` },
+    },
+    {
+      '@type': 'SoftwareApplication',
+      '@id': `${SITE_URL}/#software`,
+      name: 'TwoFac',
+      description,
+      url: `${SITE_URL}/`,
+      image: DEFAULT_SOCIAL_IMAGE,
+      applicationCategory: 'SecurityApplication',
+      applicationSubCategory: 'Authenticator',
+      operatingSystem:
+        'Android, iOS, macOS, Windows, Linux, Web, Wear OS, watchOS, Chrome, Firefox',
+      isAccessibleForFree: true,
+      codeRepository: 'https://github.com/championswimmer/TwoFac',
+      downloadUrl: normalizeCanonicalUrl('/download'),
+      license: 'https://opensource.org/license/mit',
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD',
+      },
+      publisher: { '@id': `${SITE_URL}/#organization` },
+    },
+  ],
 })
 
 const features = [

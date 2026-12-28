@@ -1,14 +1,49 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import MainLayout from '../layouts/MainLayout.vue'
-import { useSEO } from '../composables/useSEO'
+import {
+  createBreadcrumbList,
+  DEFAULT_SOCIAL_IMAGE,
+  SITE_URL,
+  useSEO,
+} from '../composables/useSEO'
 import storeLinks from '../data/store-links.json'
+
+const description =
+  'Download TwoFac for Android, iOS, macOS, Windows, Linux, Web, CLI, and wearables. Free, open-source two-factor authentication for every platform.'
 
 useSEO({
   title: 'Download',
-  description:
-    'Download TwoFac for Android, iOS, macOS, Windows, Linux, Web, CLI, and wearables. Free, open-source two-factor authentication for every platform.',
+  description,
   canonicalPath: '/download',
+  jsonLd: [
+    {
+      '@type': 'SoftwareApplication',
+      '@id': `${SITE_URL}/#software`,
+      name: 'TwoFac',
+      description,
+      url: `${SITE_URL}/download/`,
+      image: DEFAULT_SOCIAL_IMAGE,
+      applicationCategory: 'SecurityApplication',
+      applicationSubCategory: 'Authenticator',
+      operatingSystem:
+        'Android, iOS, macOS, Windows, Linux, Web, Wear OS, watchOS, Chrome, Firefox',
+      isAccessibleForFree: true,
+      codeRepository: 'https://github.com/championswimmer/TwoFac',
+      downloadUrl: `${SITE_URL}/download/`,
+      license: 'https://opensource.org/license/mit',
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD',
+      },
+      publisher: { '@id': `${SITE_URL}/#organization` },
+    },
+    createBreadcrumbList([
+      { name: 'Home', path: '/' },
+      { name: 'Download', path: '/download' },
+    ]),
+  ],
 })
 
 interface ReleaseAsset {

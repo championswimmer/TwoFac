@@ -7,6 +7,7 @@ import { marked } from 'marked';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const websiteDir = path.resolve(__dirname, '..');
+const publicDir = path.join(websiteDir, 'public');
 const blogsDir = path.resolve(websiteDir, '..', 'docs', 'blogs');
 const imgSrcDir = path.join(blogsDir, 'img');
 const imgDestDir = path.join(websiteDir, 'public', 'images', 'blogs');
@@ -20,6 +21,94 @@ function escapeHtml(value) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
+}
+
+function readImageMetadata(filePath) {
+  const buffer = fs.readFileSync(filePath);
+
+  if (
+    buffer.length >= 24 &&
+    buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+  ) {
+    return {
+      width: buffer.readUInt32BE(16),
+      height: buffer.readUInt32BE(20),
+      type: 'image/png',
+    };
+  }
+
+  if (buffer.length >= 10 && buffer[0] === 0xff && buffer[1] === 0xd8) {
+    let offset = 2;
+    const startOfFrameMarkers = new Set([
+      0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf,
+    ]);
+
+    while (offset + 4 < buffer.length) {
+      if (buffer[offset] !== 0xff) {
+        offset++;
+        continue;
+      }
+
+      const marker = buffer[offset + 1];
+      const segmentLength = buffer.readUInt16BE(offset + 2);
+      if (startOfFrameMarkers.has(marker) && segmentLength >= 7) {
+        return {
+          width: buffer.readUInt16BE(offset + 7),
+          height: buffer.readUInt16BE(offset + 5),
+          type: 'image/jpeg',
+        };
+      }
+
+      if (marker === 0xda || marker === 0xd9 || segmentLength < 2) {
+        break;
+      }
+      offset += 2 + segmentLength;
+    }
+  }
+
+  if (
+    buffer.length >= 12 &&
+    buffer.toString('ascii', 0, 3) === 'GIF' &&
+    buffer.toString('ascii', 3, 6).match(/^8[79]a$/)
+  ) {
+    return {
+      width: buffer.readUInt16LE(6),
+      height: buffer.readUInt16LE(8),
+      type: 'image/gif',
+    };
+  }
+
+  if (
+    buffer.length >= 30 &&
+    buffer.toString('ascii', 0, 4) === 'RIFF' &&
+    buffer.toString('ascii', 8, 12) === 'WEBP'
+  ) {
+    const format = buffer.toString('ascii', 12, 16);
+    if (format === 'VP8X') {
+      return {
+        width: 1 + buffer.readUIntLE(24, 3),
+        height: 1 + buffer.readUIntLE(27, 3),
+        type: 'image/webp',
+      };
+    }
+    if (format === 'VP8 ' && buffer.subarray(23, 26).equals(Buffer.from([0x9d, 0x01, 0x2a]))) {
+      return {
+        width: buffer.readUInt16LE(26) & 0x3fff,
+        height: buffer.readUInt16LE(28) & 0x3fff,
+        type: 'image/webp',
+      };
+    }
+    if (format === 'VP8L' && buffer[20] === 0x2f) {
+      const bits = buffer.readUInt32LE(21);
+      return {
+        width: (bits & 0x3fff) + 1,
+        height: ((bits >>> 14) & 0x3fff) + 1,
+        type: 'image/webp',
+      };
+    }
+  }
+
+  return undefined;
 }
 
 const renderer = new marked.Renderer();
@@ -89,11 +178,33 @@ for (const file of mdFiles) {
     excerpt,
   };
 
+  if (typeof frontmatter.author === 'string' && frontmatter.author.trim()) {
+    blog.author = frontmatter.author.trim();
+  }
+
+  if (typeof frontmatter.authorUrl === 'string' && frontmatter.authorUrl.trim()) {
+    blog.authorUrl = frontmatter.authorUrl.trim();
+  }
+
+  if (frontmatter.dateModified) {
+    blog.dateModified = new Date(frontmatter.dateModified).toISOString();
+  }
+
   if (frontmatter.cover) {
     if (frontmatter.cover.startsWith('./img/')) {
       blog.cover = frontmatter.cover.replace('./img/', '/images/blogs/');
     } else {
       blog.cover = frontmatter.cover;
+    }
+
+    if (blog.cover.startsWith('/')) {
+      const imagePath = path.join(publicDir, blog.cover.replace(/^\//, ''));
+      const metadata = fs.existsSync(imagePath) ? readImageMetadata(imagePath) : undefined;
+      if (metadata) {
+        blog.coverWidth = metadata.width;
+        blog.coverHeight = metadata.height;
+        blog.coverType = metadata.type;
+      }
     }
   }
 
