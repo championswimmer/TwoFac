@@ -16,6 +16,7 @@ This repository is a Kotlin Multiplatform 2FA project with multiple app frontend
   - Provides 2FA codes with auto-refresh, account management, backup workflows, and platform info commands
 - `watchApp/`: Android Wear OS companion with synced OTP data, offline caching, and pager-based code display
 - `iosApp/`: Xcode project containing the native iOS wrapper plus the watchOS companion targets
+- `website/`: Vue/Vite landing page, download pages, and blog site (blog content and images live in `docs/blogs/`)
 
 ## Dependency direction
 
