@@ -22,7 +22,7 @@ useSEO({
       '@id': `${SITE_URL}/#software`,
       name: 'TwoFac',
       description,
-      url: `${SITE_URL}/download`,
+      url: `${SITE_URL}/download/`,
       image: DEFAULT_SOCIAL_IMAGE,
       applicationCategory: 'SecurityApplication',
       applicationSubCategory: 'Authenticator',
@@ -30,7 +30,7 @@ useSEO({
         'Android, iOS, macOS, Windows, Linux, Web, Wear OS, watchOS, Chrome, Firefox',
       isAccessibleForFree: true,
       codeRepository: 'https://github.com/championswimmer/TwoFac',
-      downloadUrl: `${SITE_URL}/download`,
+      downloadUrl: `${SITE_URL}/download/`,
       license: 'https://opensource.org/license/mit',
       offers: {
         '@type': 'Offer',

@@ -7,6 +7,7 @@ import WaitlistSection from '../components/WaitlistSection.vue'
 import {
   absoluteUrl,
   DEFAULT_SOCIAL_IMAGE,
+  normalizeCanonicalUrl,
   SITE_URL,
   useSEO,
 } from '../composables/useSEO'
@@ -48,7 +49,7 @@ useSEO({
         'Android, iOS, macOS, Windows, Linux, Web, Wear OS, watchOS, Chrome, Firefox',
       isAccessibleForFree: true,
       codeRepository: 'https://github.com/championswimmer/TwoFac',
-      downloadUrl: absoluteUrl('/download'),
+      downloadUrl: normalizeCanonicalUrl('/download'),
       license: 'https://opensource.org/license/mit',
       offers: {
         '@type': 'Offer',
