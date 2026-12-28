@@ -89,14 +89,14 @@ const steps = [
             </p>
             <router-link
               v-if="step.number === 1"
-              to="/download"
+              to="/download/"
               class="mt-3 inline-flex text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline"
             >
               Go to Downloads <i class="fa-solid fa-arrow-right-long ml-1" aria-hidden="true" />
             </router-link>
             <router-link
               v-if="step.number === 3"
-              to="/blog"
+              to="/migrate/"
               class="mt-3 inline-flex text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline"
             >
               Read migration guides <i class="fa-solid fa-arrow-right-long ml-1" aria-hidden="true" />
@@ -115,20 +115,25 @@ const steps = [
         <p class="mt-2 text-secondary-600 dark:text-secondary-400">
           Explore the full list of
           <router-link
-            to="/features"
+            to="/features/"
             class="font-medium text-primary-600 dark:text-primary-400 hover:underline"
           >features</router-link>,
           read our
           <router-link
-            to="/faq"
+            to="/faq/"
             class="font-medium text-primary-600 dark:text-primary-400 hover:underline"
           >FAQ</router-link>,
           or check out the
           <router-link
-            to="/blog"
+            to="/compare/"
             class="font-medium text-primary-600 dark:text-primary-400 hover:underline"
-          >blog</router-link>
-          for tips and migration guides.
+          >comparisons</router-link>,
+          or browse
+          <router-link
+            to="/migrate/"
+            class="font-medium text-primary-600 dark:text-primary-400 hover:underline"
+          >migration guides</router-link>
+          before moving your accounts.
         </p>
       </div>
     </div>

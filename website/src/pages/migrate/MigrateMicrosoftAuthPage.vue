@@ -18,6 +18,8 @@ const howToSteps: HowToStep[] = [
 <template>
   <MigratePageLayout
     app-name="Microsoft Authenticator"
+    canonical-path="/migrate/microsoft-authenticator"
+    compare-path="/compare/microsoft-authenticator/"
     hero-description="Microsoft Authenticator intentionally restricts exporting 2FA secrets. Because there is no official export button, standard migration requires manually transferring your accounts, service by service."
     :how-to-steps="howToSteps"
   >

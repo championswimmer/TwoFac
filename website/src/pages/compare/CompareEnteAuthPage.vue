@@ -61,6 +61,7 @@ const faqs: FAQEntry[] = [
 <template>
   <ComparePageLayout
     competitor-name="Ente Auth"
+    canonical-path="/compare/ente-auth"
     :hero-description="heroDescription"
     :glance-stats="glanceStats"
     comparison-subtitle="Both apps share a strong foundation — here's where they diverge."
@@ -69,7 +70,7 @@ const faqs: FAQEntry[] = [
     :faqs="faqs"
     cta-heading="Try TwoFac — The Complete 2FA Experience"
     cta-body="If you love Ente Auth's privacy-first approach but want CLI access, browser autofill, wearable apps, and native performance, TwoFac is the next step. Available on 11+ platforms, completely free."
-    guide-link="/migrate/ente-auth"
+    guide-link="/migrate/ente-auth/"
     guide-link-text="Migration Guide →"
   >
     <template #intro>
@@ -160,14 +161,14 @@ const faqs: FAQEntry[] = [
           <h2 class="text-2xl font-bold text-secondary-900 dark:text-white mb-4">Compare Ente Auth Against More Alternatives</h2>
           <div class="grid gap-4 sm:grid-cols-2">
             <RouterLink
-              to="/compare/ente-auth-vs-2fas-vs-twofac"
+              to="/compare/ente-auth-vs-2fas-vs-twofac/"
               class="rounded-xl border border-secondary-200 dark:border-secondary-700 p-5 hover:border-primary-300 dark:hover:border-primary-700 transition-colors"
             >
               <span class="font-semibold text-secondary-900 dark:text-white">Ente Auth vs 2FAS vs TwoFac</span>
               <span class="mt-2 block text-sm text-secondary-600 dark:text-secondary-400">Compare Ente Auth with 2FAS and TwoFac across mobile, desktop, browser, CLI, and wearable support.</span>
             </RouterLink>
             <RouterLink
-              to="/compare/ente-auth-vs-proton-authenticator-vs-twofac"
+              to="/compare/ente-auth-vs-proton-authenticator-vs-twofac/"
               class="rounded-xl border border-secondary-200 dark:border-secondary-700 p-5 hover:border-primary-300 dark:hover:border-primary-700 transition-colors"
             >
               <span class="font-semibold text-secondary-900 dark:text-white">Ente Auth vs Proton Authenticator vs TwoFac</span>

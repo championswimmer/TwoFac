@@ -165,6 +165,20 @@ const platforms = [
             <span><strong>Google Authenticator</strong> — Import via QR code export</span>
           </li>
         </ul>
+        <div class="mt-8 flex flex-col gap-4 sm:flex-row">
+          <router-link
+            to="/migrate/"
+            class="inline-flex items-center justify-center rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-800 dark:bg-primary-600 dark:hover:bg-primary-500"
+          >
+            Browse migration guides
+          </router-link>
+          <router-link
+            to="/compare/"
+            class="inline-flex items-center justify-center rounded-lg border border-secondary-300 px-5 py-2.5 text-sm font-semibold text-secondary-800 transition-colors hover:bg-secondary-100 dark:border-secondary-600 dark:text-secondary-100 dark:hover:bg-secondary-800"
+          >
+            Compare authenticator apps
+          </router-link>
+        </div>
       </section>
 
       <!-- Open Source -->

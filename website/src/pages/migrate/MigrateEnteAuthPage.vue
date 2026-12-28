@@ -19,6 +19,8 @@ const howToSteps: HowToStep[] = [
 <template>
   <MigratePageLayout
     app-name="Ente Auth"
+    canonical-path="/migrate/ente-auth"
+    compare-path="/compare/ente-auth/"
     hero-description="Migrating from Ente Auth to TwoFac is incredibly easy using the Ente Auth export functionality. TwoFac officially supports importing Ente Auth text exports."
     :how-to-steps="howToSteps"
   >

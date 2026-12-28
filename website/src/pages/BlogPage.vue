@@ -24,7 +24,7 @@ useSEO({
         <RouterLink
           v-for="post in blogs"
           :key="post.slug"
-          :to="`/blog/${post.slug}`"
+          :to="`/blog/${post.slug}/`"
           class="group block rounded-xl border border-secondary-200 dark:border-secondary-700 bg-secondary-50 dark:bg-secondary-900 overflow-hidden hover:bg-secondary-100 hover:border-primary-300 dark:hover:bg-secondary-800 dark:hover:border-primary-600 transition-colors duration-200"
         >
           <!-- Cover image -->

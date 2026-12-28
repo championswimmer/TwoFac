@@ -20,6 +20,8 @@ const howToSteps: HowToStep[] = [
 <template>
   <MigratePageLayout
     app-name="Google Authenticator"
+    canonical-path="/migrate/google-authenticator"
+    compare-path="/compare/google-authenticator/"
     hero-description="Migrating from Google Authenticator to TwoFac takes just a few minutes using Google's built-in QR export feature. No manual re-entry required."
     :how-to-steps="howToSteps"
   >

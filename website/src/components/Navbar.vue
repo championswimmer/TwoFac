@@ -5,11 +5,13 @@ import { RouterLink } from 'vue-router'
 const mobileMenuOpen = ref(false)
 
 const navLinks = [
-  { name: 'Features', to: '/features' },
-  { name: 'Screenshots', to: '/screenshots' },
-  { name: 'Download', to: '/download' },
-  { name: 'Blog', to: '/blog' },
-  { name: 'FAQ', to: '/faq' },
+  { name: 'Features', to: '/features/' },
+  { name: 'Compare', to: '/compare/' },
+  { name: 'Migrate', to: '/migrate/' },
+  { name: 'Screenshots', to: '/screenshots/' },
+  { name: 'Download', to: '/download/' },
+  { name: 'Blog', to: '/blog/' },
+  { name: 'FAQ', to: '/faq/' },
 ]
 </script>
 

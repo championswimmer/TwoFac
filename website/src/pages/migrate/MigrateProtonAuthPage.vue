@@ -19,6 +19,8 @@ const howToSteps: HowToStep[] = [
 <template>
   <MigratePageLayout
     app-name="Proton Authenticator"
+    canonical-path="/migrate/proton-authenticator"
+    compare-path="/compare/proton-authenticator/"
     hero-description="Migrating from Proton Authenticator to TwoFac is easy using Proton's JSON export functionality. You can quickly bring all your 2FA accounts into TwoFac's broader ecosystem."
     :how-to-steps="howToSteps"
   >

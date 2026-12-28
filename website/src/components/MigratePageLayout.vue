@@ -11,8 +11,12 @@ export interface HowToStep {
 const props = defineProps<{
   /** App name being migrated from, e.g. "Google Authenticator" */
   appName: string
+  /** Canonical route path for this migration guide */
+  canonicalPath: string
   /** Hero paragraph describing the migration context */
   heroDescription: string
+  /** Related comparison route; omitted when no comparison page exists */
+  comparePath?: string
   /** Array of steps for the HowTo JSON-LD schema */
   howToSteps?: HowToStep[]
 }>()
@@ -38,13 +42,13 @@ useHead(() => ({
           "@type": "ListItem",
           "position": 2,
           "name": "Migrate",
-          "item": "https://twofac.app/migrate"
+          "item": "https://twofac.app/migrate/"
         },
         {
           "@type": "ListItem",
           "position": 3,
           "name": `Migrate from ${props.appName}`,
-          "item": `https://twofac.app/migrate/${props.appName.toLowerCase().replace(/\s+/g, '-')}`
+          "item": `https://twofac.app${props.canonicalPath}/`
         }
       ]
     }),
@@ -95,13 +99,14 @@ useHead(() => ({
         </p>
         <div class="flex flex-col sm:flex-row gap-4 justify-center">
           <RouterLink
-            to="/download"
+            to="/download/"
             class="inline-flex items-center justify-center px-8 py-3 rounded-lg bg-primary-600 text-white font-medium hover:bg-primary-700 transition-colors shadow-sm"
           >
             Download TwoFac
           </RouterLink>
           <RouterLink
-            :to="`/compare/${appName.toLowerCase().replace(' ', '-')}`"
+            v-if="comparePath"
+            :to="comparePath"
             class="inline-flex items-center justify-center px-8 py-3 rounded-lg border border-secondary-300 dark:border-secondary-600 text-secondary-700 dark:text-secondary-300 font-medium hover:bg-secondary-50 dark:hover:bg-secondary-800 transition-colors"
           >
             See Full Comparison

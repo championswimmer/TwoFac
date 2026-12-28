@@ -185,10 +185,22 @@ const platforms = [
         </p>
         <div class="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
           <router-link
-            to="/download"
+            to="/download/"
             class="inline-flex items-center rounded-lg border border-primary-700 bg-primary-700 px-6 py-3 text-base font-semibold text-secondary-50 hover:bg-primary-800 transition-colors dark:border-primary-500 dark:bg-primary-600 dark:hover:bg-primary-500"
           >
             Download TwoFac
+          </router-link>
+          <router-link
+            to="/compare/"
+            class="inline-flex items-center rounded-lg border border-secondary-400 px-6 py-3 text-base font-semibold text-secondary-800 hover:bg-secondary-200 transition-colors dark:border-secondary-600 dark:text-secondary-200 dark:hover:bg-secondary-800"
+          >
+            Compare 2FA Apps
+          </router-link>
+          <router-link
+            to="/migrate/"
+            class="inline-flex items-center rounded-lg border border-secondary-400 px-6 py-3 text-base font-semibold text-secondary-800 hover:bg-secondary-200 transition-colors dark:border-secondary-600 dark:text-secondary-200 dark:hover:bg-secondary-800"
+          >
+            Migration Guides
           </router-link>
           <a
             href="https://github.com/championswimmer/TwoFac"

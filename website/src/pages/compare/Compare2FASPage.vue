@@ -61,6 +61,7 @@ const faqs: FAQEntry[] = [
 <template>
   <ComparePageLayout
     competitor-name="2FAS"
+    canonical-path="/compare/2fas"
     :hero-description="heroDescription"
     :glance-stats="glanceStats"
     comparison-subtitle="Both apps are open source, but they differ significantly in platform coverage and feature depth."
@@ -69,7 +70,7 @@ const faqs: FAQEntry[] = [
     :faqs="faqs"
     cta-heading="Ready to Go Beyond Mobile?"
     cta-body="If you love 2FAS's open-source ethos but need desktop, CLI, and wearable support, TwoFac is the natural upgrade. Import your 2FAS accounts and get started in minutes."
-    guide-link="/migrate/2fas"
+    guide-link="/migrate/2fas/"
     guide-link-text="Migration Guide →"
   >
     <template #intro>
@@ -158,14 +159,14 @@ const faqs: FAQEntry[] = [
           <h2 class="text-2xl font-bold text-secondary-900 dark:text-white mb-4">Compare 2FAS Against More Alternatives</h2>
           <div class="grid gap-4 sm:grid-cols-2">
             <RouterLink
-              to="/compare/ente-auth-vs-2fas-vs-twofac"
+              to="/compare/ente-auth-vs-2fas-vs-twofac/"
               class="rounded-xl border border-secondary-200 dark:border-secondary-700 p-5 hover:border-primary-300 dark:hover:border-primary-700 transition-colors"
             >
               <span class="font-semibold text-secondary-900 dark:text-white">Ente Auth vs 2FAS vs TwoFac</span>
               <span class="mt-2 block text-sm text-secondary-600 dark:text-secondary-400">See how 2FAS compares with Ente Auth and TwoFac across sync, desktop, browser, and wearable workflows.</span>
             </RouterLink>
             <RouterLink
-              to="/compare/2fas-vs-proton-authenticator-vs-twofac"
+              to="/compare/2fas-vs-proton-authenticator-vs-twofac/"
               class="rounded-xl border border-secondary-200 dark:border-secondary-700 p-5 hover:border-primary-300 dark:hover:border-primary-700 transition-colors"
             >
               <span class="font-semibold text-secondary-900 dark:text-white">2FAS vs Proton Authenticator vs TwoFac</span>

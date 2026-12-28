@@ -20,6 +20,8 @@ const howToSteps: HowToStep[] = [
 <template>
   <MigratePageLayout
     app-name="Bitwarden Authenticator"
+    canonical-path="/migrate/bitwarden"
+    compare-path="/compare/bitwarden/"
     hero-description="Migrating from Bitwarden Authenticator (or the Bitwarden Password Manager) to TwoFac involves exporting your vault data and transferring your TOTP seeds."
     :how-to-steps="howToSteps"
   >
