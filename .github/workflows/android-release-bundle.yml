@@ -43,22 +43,33 @@ jobs:
         id: prepare-aabs
         shell: bash
         run: |
+          set -euo pipefail
+
           prepare_aab() {
             local module="$1"
             local artifact_prefix="$2"
             local output_name="$3"
             local bundle_dir="$module/build/outputs/bundle/release"
-            local metadata="$bundle_dir/output-metadata.json"
-            local output_file
+            local manifest="$module/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml"
+            local output_files=()
             local version_code
             local artifact_name
 
-            output_file="$(jq -er '.elements[0].outputFile | select(type == "string" and length > 0)' "$metadata")"
-            version_code="$(jq -er '.elements[0].versionCode | select(type == "number")' "$metadata")"
+            mapfile -t output_files < <(compgen -G "$bundle_dir/*.aab" || true)
+            if [ "${#output_files[@]}" -ne 1 ]; then
+              echo "Expected exactly one AAB in $bundle_dir, found ${#output_files[@]}"
+              exit 1
+            fi
+
+            version_code="$(sed -nE 's/.*android:versionCode="([0-9]+)".*/\1/p' "$manifest")"
+            if [[ ! "$version_code" =~ ^[0-9]+$ ]]; then
+              echo "Could not read the version code from $manifest"
+              exit 1
+            fi
             artifact_name="$artifact_prefix-$version_code.aab"
 
             mkdir -p "$RUNNER_TEMP/android-release-bundles/$output_name"
-            cp "$bundle_dir/$output_file" "$RUNNER_TEMP/android-release-bundles/$output_name/$artifact_name"
+            cp "${output_files[0]}" "$RUNNER_TEMP/android-release-bundles/$output_name/$artifact_name"
             echo "$output_name=$artifact_name" >> "$GITHUB_OUTPUT"
           }
 
