@@ -78,8 +78,8 @@ flowchart LR
     Enc["Encrypted payload<br/>encryptedAccounts = accountLabel + salt + encryptedURI"]
     Json["Versioned JSON backup file"]
 
-    Vault -->|exportAccountsPlaintext()| Plain
-    Vault -->|exportAccountsEncrypted()| Enc
+    Vault -->|"exportAccountsPlaintext()"| Plain
+    Vault -->|"exportAccountsEncrypted()"| Enc
     Plain --> Json
     Enc --> Json
 ```

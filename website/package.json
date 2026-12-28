@@ -4,8 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "prebuild": "node scripts/copy-assets.js && node scripts/build-store-links.js && node scripts/build-blogs.js",
-    "predev": "node scripts/copy-assets.js && node scripts/build-store-links.js && node scripts/build-blogs.js",
+    "prebuild": "node scripts/copy-assets.js && node scripts/build-store-links.js && node scripts/validate-mermaid.js && node scripts/build-blogs.js",
+    "predev": "node scripts/copy-assets.js && node scripts/build-store-links.js && node scripts/validate-mermaid.js && node scripts/build-blogs.js",
     "dev": "vite",
     "build": "vue-tsc -b && vite-ssg build && node scripts/finalize-static-output.js && node scripts/generate-sitemap.js",
     "preview": "vite preview",

@@ -20,7 +20,7 @@ function cellClass(value: boolean | string, isTwoFac: boolean): string {
   if (typeof value === 'boolean') {
     if (value && isTwoFac) return 'text-green-600 dark:text-green-400 font-bold'
     if (value) return 'text-green-600 dark:text-green-400'
-    return 'text-secondary-400 dark:text-secondary-600'
+    return 'text-secondary-500 dark:text-secondary-400'
   }
   return isTwoFac
     ? 'text-secondary-900 dark:text-white font-medium'

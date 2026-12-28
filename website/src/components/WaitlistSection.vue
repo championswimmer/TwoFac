@@ -107,28 +107,32 @@ function reset() {
       <!-- Form -->
       <form v-else class="mt-8" @submit.prevent="submit">
         <div class="flex flex-col gap-3 sm:flex-row sm:gap-2">
+          <label for="waitlist-name" class="sr-only">Your name</label>
           <input
+            id="waitlist-name"
             v-model="name"
             type="text"
             placeholder="Your name"
             autocomplete="given-name"
             required
             :disabled="state === 'loading'"
-            class="flex-1 min-w-0 rounded-lg border border-secondary-300 bg-white px-4 py-3 text-sm text-secondary-900 placeholder-secondary-400 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-60 dark:border-secondary-700 dark:bg-secondary-900 dark:text-white dark:placeholder-secondary-500 dark:focus:border-primary-400 dark:focus:ring-primary-400"
+            class="flex-1 min-w-0 rounded-lg border border-secondary-300 bg-white px-4 py-3 text-sm text-secondary-900 placeholder-secondary-400 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-60 dark:border-secondary-700 dark:bg-secondary-900 dark:text-white dark:placeholder-secondary-400 dark:focus:border-primary-400 dark:focus:ring-primary-400"
           />
+          <label for="waitlist-email" class="sr-only">Email address</label>
           <input
+            id="waitlist-email"
             v-model="email"
             type="email"
             placeholder="you@example.com"
             autocomplete="email"
             required
             :disabled="state === 'loading'"
-            class="flex-1 min-w-0 rounded-lg border border-secondary-300 bg-white px-4 py-3 text-sm text-secondary-900 placeholder-secondary-400 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-60 dark:border-secondary-700 dark:bg-secondary-900 dark:text-white dark:placeholder-secondary-500 dark:focus:border-primary-400 dark:focus:ring-primary-400"
+            class="flex-1 min-w-0 rounded-lg border border-secondary-300 bg-white px-4 py-3 text-sm text-secondary-900 placeholder-secondary-400 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-60 dark:border-secondary-700 dark:bg-secondary-900 dark:text-white dark:placeholder-secondary-400 dark:focus:border-primary-400 dark:focus:ring-primary-400"
           />
           <button
             type="submit"
             :disabled="state === 'loading'"
-            class="inline-flex items-center justify-center gap-2 rounded-lg border border-primary-700 bg-primary-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:border-primary-500 dark:bg-primary-600 dark:hover:bg-primary-500"
+            class="inline-flex items-center justify-center gap-2 rounded-lg border border-primary-700 bg-primary-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:border-primary-500 dark:bg-primary-700 dark:hover:bg-primary-600"
           >
             <i v-if="state === 'loading'" class="fa-solid fa-spinner animate-spin" aria-hidden="true" />
             <span>{{ state === 'loading' ? 'Joining…' : 'Notify Me' }}</span>
@@ -145,7 +149,7 @@ function reset() {
         </p>
       </form>
 
-      <p class="mt-6 text-xs text-secondary-500 dark:text-secondary-500">
+      <p class="mt-6 text-xs text-secondary-500 dark:text-secondary-400">
         No spam. Just important release announcements.
       </p>
     </div>

@@ -168,7 +168,7 @@ const platforms = [
         <div class="mt-8 flex flex-col gap-4 sm:flex-row">
           <router-link
             to="/migrate/"
-            class="inline-flex items-center justify-center rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-800 dark:bg-primary-600 dark:hover:bg-primary-500"
+            class="inline-flex items-center justify-center rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-800 dark:bg-primary-700 dark:hover:bg-primary-600"
           >
             Browse migration guides
           </router-link>
@@ -196,7 +196,7 @@ const platforms = [
             href="https://github.com/championswimmer/TwoFac"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center rounded-lg border border-primary-700 bg-primary-700 px-5 py-2.5 text-sm font-semibold text-secondary-50 hover:bg-primary-800 transition-colors dark:border-primary-500 dark:bg-primary-600 dark:hover:bg-primary-500"
+            class="inline-flex items-center rounded-lg border border-primary-700 bg-primary-700 px-5 py-2.5 text-sm font-semibold text-secondary-50 hover:bg-primary-800 transition-colors dark:border-primary-500 dark:bg-primary-700 dark:hover:bg-primary-600"
           >
             View on GitHub <i class="fa-solid fa-arrow-right-long ml-2" aria-hidden="true" />
           </a>

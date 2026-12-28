@@ -186,7 +186,7 @@ const platforms = [
         <div class="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
           <router-link
             to="/download/"
-            class="inline-flex items-center rounded-lg border border-primary-700 bg-primary-700 px-6 py-3 text-base font-semibold text-secondary-50 hover:bg-primary-800 transition-colors dark:border-primary-500 dark:bg-primary-600 dark:hover:bg-primary-500"
+            class="inline-flex items-center rounded-lg border border-primary-700 bg-primary-700 px-6 py-3 text-base font-semibold text-secondary-50 hover:bg-primary-800 transition-colors dark:border-primary-500 dark:bg-primary-700 dark:hover:bg-primary-600"
           >
             Download TwoFac
           </router-link>
