@@ -4,7 +4,7 @@ datePublished: Sat Jun 21 2025 23:19:59 GMT+0000 (Coordinated Universal Time)
 cuid: cmc6v2xf8000k02l2fd3q6x66
 slug: my-next-project-building-the-open-source-cross-platform-authenticator-i-always-wanted
 cover: ./img/00-open-source-authenticator.webp
-coverAlt: "An open padlock with a check mark connected to desktop, mobile, smartwatch, and cloud icons"
+coverAlt: "A closed blue padlock with a white check mark connected to desktop, mobile, smartwatch, and cloud icons"
 tags: authentication, opensource, authorization
 
 ---
