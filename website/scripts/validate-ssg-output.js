@@ -81,6 +81,38 @@ function robotsMeta(html) {
     .filter((tag) => attributeValue(tag, 'name')?.toLowerCase() === 'robots')
 }
 
+function openGraphUrlMeta(html) {
+  return [...(html.matchAll(/<meta\b[^>]*>/gi) ?? [])]
+    .map((match) => match[0])
+    .filter((tag) => attributeValue(tag, 'property')?.toLowerCase() === 'og:url')
+}
+
+function structuredDataEntries(html, context) {
+  return [...html.matchAll(
+    /<script\b(?=[^>]*\btype=(["'])application\/ld\+json\1)[^>]*>([\s\S]*?)<\/script>/gi,
+  )].flatMap((match) => {
+    try {
+      const value = JSON.parse(match[2])
+      return Array.isArray(value) ? value : [value]
+    }
+    catch (error) {
+      fail(`Invalid JSON-LD in ${context}: ${error.message}`)
+    }
+  })
+}
+
+function structuredUrl(value) {
+  if (typeof value === 'string') {
+    return value
+  }
+
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value.url ?? value['@id']
+  }
+
+  return undefined
+}
+
 function walkFiles(directory) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const entryPath = path.join(directory, entry.name)
@@ -134,6 +166,19 @@ function parseRouterPaths() {
 
 function withoutTrailingSlash(routePath) {
   return routePath === '/' ? routePath : routePath.replace(/\/$/, '')
+}
+
+function canonicalUrlByPath() {
+  return new Map(
+    [
+      ...INDEXABLE_STATIC_ROUTES,
+      ...NON_INDEXABLE_STATIC_ROUTES,
+      ...getBlogRouteEntries(),
+    ].map((route) => [
+      withoutTrailingSlash(route.path),
+      `${SITE_URL}${route.path}`,
+    ]),
+  )
 }
 
 function validateRouteManifest() {
@@ -191,6 +236,7 @@ function validateExpectedHtmlFiles() {
 
 function validateIndexableHtml(sitemapEntries, entriesByUrl) {
   const indexableRoutes = [...INDEXABLE_STATIC_ROUTES, ...getBlogRouteEntries()]
+  const canonicalBySlashlessPath = canonicalUrlByPath()
 
   for (const route of indexableRoutes) {
     const html = readFile(routeToHtmlPath(route.path))
@@ -214,6 +260,28 @@ function validateIndexableHtml(sitemapEntries, entriesByUrl) {
       fail(`Canonical ${canonicalUrl} does not match sitemap URL ${sitemapEntry.loc}`)
     }
 
+    const ogUrls = openGraphUrlMeta(html)
+    if (ogUrls.length !== 1) {
+      fail(`Expected exactly one og:url for ${route.path}, found ${ogUrls.length}`)
+    }
+
+    const ogUrl = attributeValue(ogUrls[0], 'content')
+    if (ogUrl !== canonicalUrl) {
+      fail(`og:url for ${route.path} is ${ogUrl}, expected ${canonicalUrl}`)
+    }
+
+    for (const entry of structuredDataEntries(html, route.path)) {
+      validateStructuredDataUrlPolicy(
+        entry,
+        canonicalUrl,
+        canonicalBySlashlessPath,
+        route.path,
+        true,
+      )
+    }
+
+    validateInternalHrefPolicy(html, canonicalBySlashlessPath, route.path)
+
     const manifestEntry = sitemapEntries.find((entry) => entry.url === expectedUrl)
     if (!manifestEntry) {
       fail(`Indexable route ${route.path} is missing from sitemap entries`)
@@ -221,7 +289,88 @@ function validateIndexableHtml(sitemapEntries, entriesByUrl) {
   }
 }
 
+function validateStructuredDataUrlPolicy(
+  entry,
+  canonicalUrl,
+  canonicalByPath,
+  context,
+  isRoot = false,
+) {
+  if (!entry || typeof entry !== 'object') {
+    return
+  }
+
+  if (
+    isRoot &&
+    entry['@type'] === 'BreadcrumbList' &&
+    Array.isArray(entry.itemListElement)
+  ) {
+    const lastItem = entry.itemListElement.at(-1)
+    if (lastItem && typeof lastItem === 'object' && 'item' in lastItem) {
+      const lastItemUrl = structuredUrl(lastItem.item)
+      if (lastItemUrl !== canonicalUrl) {
+        fail(`Final breadcrumb URL for ${context} is ${lastItemUrl}, expected ${canonicalUrl}`)
+      }
+    }
+  }
+
+  if (isRoot) {
+    for (const key of ['url', 'mainEntityOfPage']) {
+      if (key in entry) {
+        const pageUrl = structuredUrl(entry[key])
+        if (pageUrl !== canonicalUrl) {
+          fail(`Structured data ${key} for ${context} is ${pageUrl}, expected ${canonicalUrl}`)
+        }
+      }
+    }
+  }
+
+  for (const [key, value] of Object.entries(entry)) {
+    if (['url', 'mainEntityOfPage', 'item'].includes(key)) {
+      const urlValue = structuredUrl(value)
+      if (urlValue?.startsWith(SITE_URL)) {
+        const parsedUrl = new URL(urlValue)
+        const expectedUrl = canonicalByPath.get(parsedUrl.pathname)
+        if (expectedUrl && expectedUrl !== urlValue) {
+          fail(`Structured data ${key} in ${context} uses non-canonical URL ${urlValue}`)
+        }
+      }
+    }
+
+    if (value && typeof value === 'object') {
+      const values = Array.isArray(value) ? value : [value]
+      for (const child of values) {
+        validateStructuredDataUrlPolicy(child, canonicalUrl, canonicalByPath, context)
+      }
+    }
+  }
+}
+
+function validateInternalHrefPolicy(html, canonicalByPath, context) {
+  for (const match of html.matchAll(/\bhref=(["'])(.*?)\1/gi)) {
+    const href = match[2]
+    let url
+    try {
+      url = new URL(href, SITE_URL)
+    }
+    catch {
+      fail(`Invalid href in ${context}: ${href}`)
+    }
+
+    if (url.origin !== SITE_URL) {
+      continue
+    }
+
+    const canonicalUrl = canonicalByPath.get(url.pathname)
+    if (canonicalUrl && url.pathname !== new URL(canonicalUrl).pathname) {
+      fail(`Internal href in ${context} uses non-canonical target ${href}`)
+    }
+  }
+}
+
 function validateNoindexPages() {
+  const canonicalBySlashlessPath = canonicalUrlByPath()
+
   for (const route of NON_INDEXABLE_STATIC_ROUTES) {
     const htmlFiles = [routeToHtmlPath(route.path)]
 
@@ -230,7 +379,8 @@ function validateNoindexPages() {
     }
 
     for (const htmlFile of htmlFiles) {
-      const meta = robotsMeta(readFile(htmlFile))
+      const html = readFile(htmlFile)
+      const meta = robotsMeta(html)
       if (meta.length !== 1) {
         fail(`Expected exactly one robots meta tag in ${htmlFile}, found ${meta.length}`)
       }
@@ -239,6 +389,8 @@ function validateNoindexPages() {
       if (!robots?.includes('noindex') || !robots.includes('nofollow')) {
         fail(`Expected ${htmlFile} to be noindex, nofollow`)
       }
+
+      validateInternalHrefPolicy(html, canonicalBySlashlessPath, htmlFile)
     }
   }
 }

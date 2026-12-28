@@ -133,6 +133,8 @@ This checks:
 - route-manifest/router drift
 - prerendered content in the body
 - exactly one canonical on every indexable page
+- canonical `og:url` and page-level structured-data URLs
+- slash-normalized internal links to canonical manifest routes
 - canonical/sitemap URL agreement
 - noindex coverage for every non-indexable 404 output
 - blog/article metadata
