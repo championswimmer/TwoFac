@@ -176,6 +176,36 @@ function readImageMetadata(filePath) {
     }
   }
 
+  if (
+    buffer.length >= 30 &&
+    buffer.toString('ascii', 0, 4) === 'RIFF' &&
+    buffer.toString('ascii', 8, 12) === 'WEBP'
+  ) {
+    const format = buffer.toString('ascii', 12, 16)
+    if (format === 'VP8X') {
+      return {
+        width: 1 + buffer.readUIntLE(24, 3),
+        height: 1 + buffer.readUIntLE(27, 3),
+        type: 'image/webp',
+      }
+    }
+    if (format === 'VP8 ' && buffer.subarray(23, 26).equals(Buffer.from([0x9d, 0x01, 0x2a]))) {
+      return {
+        width: buffer.readUInt16LE(26) & 0x3fff,
+        height: buffer.readUInt16LE(28) & 0x3fff,
+        type: 'image/webp',
+      }
+    }
+    if (format === 'VP8L' && buffer[20] === 0x2f) {
+      const bits = buffer.readUInt32LE(21)
+      return {
+        width: (bits & 0x3fff) + 1,
+        height: ((bits >>> 14) & 0x3fff) + 1,
+        type: 'image/webp',
+      }
+    }
+  }
+
   return undefined
 }
 
