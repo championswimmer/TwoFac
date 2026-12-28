@@ -19,6 +19,8 @@ const howToSteps: HowToStep[] = [
 <template>
   <MigratePageLayout
     app-name="Aegis Authenticator"
+    canonical-path="/migrate/aegis-authenticator"
+    compare-path="/compare/aegis-authenticator/"
     hero-description="Migrating from Aegis to TwoFac is usually straightforward because Aegis can export a standard plain-text URI list that TwoFac can import."
     :how-to-steps="howToSteps"
   >

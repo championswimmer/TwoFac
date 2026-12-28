@@ -2,42 +2,44 @@
 import { RouterLink } from 'vue-router'
 
 const productLinks = [
-  { name: 'Features', to: '/features' },
-  { name: 'Screenshots', to: '/screenshots' },
-  { name: 'Download', to: '/download' },
-  { name: 'Getting Started', to: '/getting-started' },
+  { name: 'Features', to: '/features/' },
+  { name: 'Screenshots', to: '/screenshots/' },
+  { name: 'Download', to: '/download/' },
+  { name: 'Getting Started', to: '/getting-started/' },
 ]
 
 const resourceRouterLinks = [
-  { name: 'Blog', to: '/blog' },
-  { name: 'FAQ', to: '/faq' },
-  { name: 'Privacy Policy', to: '/privacy' },
-  { name: 'Terms of Service', to: '/terms' },
+  { name: 'Blog', to: '/blog/' },
+  { name: 'FAQ', to: '/faq/' },
+  { name: 'Privacy Policy', to: '/privacy/' },
+  { name: 'Terms of Service', to: '/terms/' },
 ]
 
 const resourceExternalLinks = [
-  { name: 'Documentation', href: '/getting-started' },
+  { name: 'Documentation', href: '/getting-started/' },
 ]
 
 const compareLinks = [
-  { name: 'vs Google Authenticator', to: '/compare/google-authenticator' },
-  { name: 'vs Microsoft Authenticator', to: '/compare/microsoft-authenticator' },
-  { name: 'vs 2FAS', to: '/compare/2fas' },
-  { name: 'vs Ente Auth', to: '/compare/ente-auth' },
-  { name: 'vs Bitwarden', to: '/compare/bitwarden' },
-  { name: 'vs Aegis Authenticator', to: '/compare/aegis-authenticator' },
-  { name: 'vs Proton Authenticator', to: '/compare/proton-authenticator' },
+  { name: 'All comparisons', to: '/compare/' },
+  { name: 'vs Google Authenticator', to: '/compare/google-authenticator/' },
+  { name: 'vs Microsoft Authenticator', to: '/compare/microsoft-authenticator/' },
+  { name: 'vs 2FAS', to: '/compare/2fas/' },
+  { name: 'vs Ente Auth', to: '/compare/ente-auth/' },
+  { name: 'vs Bitwarden', to: '/compare/bitwarden/' },
+  { name: 'vs Aegis Authenticator', to: '/compare/aegis-authenticator/' },
+  { name: 'vs Proton Authenticator', to: '/compare/proton-authenticator/' },
 ]
 
 const migrateLinks = [
-  { name: 'from Google Auth', to: '/migrate/google-authenticator' },
-  { name: 'from Microsoft Auth', to: '/migrate/microsoft-authenticator' },
-  { name: 'from 2FAS', to: '/migrate/2fas' },
-  { name: 'from Ente Auth', to: '/migrate/ente-auth' },
-  { name: 'from Bitwarden', to: '/migrate/bitwarden' },
-  { name: 'from Authy', to: '/migrate/authy' },
-  { name: 'from Aegis', to: '/migrate/aegis-authenticator' },
-  { name: 'from Proton', to: '/migrate/proton-authenticator' },
+  { name: 'All migration guides', to: '/migrate/' },
+  { name: 'from Google Auth', to: '/migrate/google-authenticator/' },
+  { name: 'from Microsoft Auth', to: '/migrate/microsoft-authenticator/' },
+  { name: 'from 2FAS', to: '/migrate/2fas/' },
+  { name: 'from Ente Auth', to: '/migrate/ente-auth/' },
+  { name: 'from Bitwarden', to: '/migrate/bitwarden/' },
+  { name: 'from Authy', to: '/migrate/authy/' },
+  { name: 'from Aegis', to: '/migrate/aegis-authenticator/' },
+  { name: 'from Proton', to: '/migrate/proton-authenticator/' },
 ]
 
 const communityLinks = [

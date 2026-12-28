@@ -62,6 +62,7 @@ const faqs: FAQEntry[] = [
 <template>
   <ComparePageLayout
     competitor-name="Proton Authenticator"
+    canonical-path="/compare/proton-authenticator"
     :hero-description="heroDescription"
     :glance-stats="glanceStats"
     comparison-subtitle="Both apps are privacy-focused and modern. The difference is how many places you can actually use them."
@@ -70,7 +71,7 @@ const faqs: FAQEntry[] = [
     :faqs="faqs"
     cta-heading="Keep the Privacy, Add More Reach"
     cta-body="If Proton Authenticator appeals to you because it's open source, encrypted, and cross-platform, TwoFac gives you all of that plus browser, web, CLI, and wearable workflows."
-    guide-link="/migrate/proton-authenticator"
+    guide-link="/migrate/proton-authenticator/"
     guide-link-text="Migration Guide →"
   >
     <template #intro>
@@ -154,14 +155,14 @@ const faqs: FAQEntry[] = [
           <h2 class="text-2xl font-bold text-secondary-900 dark:text-white mb-4">Compare Proton Authenticator Against More Alternatives</h2>
           <div class="grid gap-4 sm:grid-cols-2">
             <RouterLink
-              to="/compare/ente-auth-vs-proton-authenticator-vs-twofac"
+              to="/compare/ente-auth-vs-proton-authenticator-vs-twofac/"
               class="rounded-xl border border-secondary-200 dark:border-secondary-700 p-5 hover:border-primary-300 dark:hover:border-primary-700 transition-colors"
             >
               <span class="font-semibold text-secondary-900 dark:text-white">Ente Auth vs Proton Authenticator vs TwoFac</span>
               <span class="mt-2 block text-sm text-secondary-600 dark:text-secondary-400">Compare privacy-focused Ente and Proton with TwoFac's browser, web, CLI, and wearable access.</span>
             </RouterLink>
             <RouterLink
-              to="/compare/2fas-vs-proton-authenticator-vs-twofac"
+              to="/compare/2fas-vs-proton-authenticator-vs-twofac/"
               class="rounded-xl border border-secondary-200 dark:border-secondary-700 p-5 hover:border-primary-300 dark:hover:border-primary-700 transition-colors"
             >
               <span class="font-semibold text-secondary-900 dark:text-white">2FAS vs Proton Authenticator vs TwoFac</span>

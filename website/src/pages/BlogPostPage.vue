@@ -157,7 +157,7 @@ watch(
     <!-- Post found -->
     <article v-if="post" class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
       <RouterLink
-        to="/blog"
+        to="/blog/"
         class="inline-flex items-center text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline mb-8"
       >
         ← Back to Blog
@@ -198,7 +198,7 @@ watch(
         The blog post you're looking for could not be found.
       </p>
       <RouterLink
-        to="/blog"
+        to="/blog/"
         class="inline-flex items-center px-6 py-3 rounded-lg bg-primary-600 text-white font-medium hover:bg-primary-700 transition-colors"
       >
         ← Back to Blog

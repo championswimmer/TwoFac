@@ -56,6 +56,11 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('../pages/TermsPage.vue'),
   },
   {
+    path: '/compare',
+    name: 'compare',
+    component: () => import('../pages/compare/CompareIndexPage.vue'),
+  },
+  {
     path: '/compare/2fas',
     name: 'compare-2fas',
     component: () => import('../pages/compare/Compare2FASPage.vue'),
@@ -104,6 +109,11 @@ export const routes: RouteRecordRaw[] = [
     path: '/compare/microsoft-authenticator',
     name: 'compare-microsoft-authenticator',
     component: () => import('../pages/compare/CompareMicrosoftAuthPage.vue'),
+  },
+  {
+    path: '/migrate',
+    name: 'migrate',
+    component: () => import('../pages/migrate/MigrateIndexPage.vue'),
   },
   {
     path: '/migrate/2fas',

@@ -61,6 +61,7 @@ const faqs: FAQEntry[] = [
 <template>
   <ComparePageLayout
     competitor-name="Bitwarden Authenticator"
+    canonical-path="/compare/bitwarden"
     :hero-description="heroDescription"
     :glance-stats="glanceStats"
     comparison-subtitle="Comparing TwoFac against the Bitwarden standalone authenticator app and noting where the PM integration differs."
@@ -69,7 +70,7 @@ const faqs: FAQEntry[] = [
     :faqs="faqs"
     cta-heading="Try the Dedicated 2FA Experience"
     cta-body="Purpose-built for 2FA. Free on every platform. No account, no subscription, no compromise. TwoFac pairs perfectly with any password manager — including Bitwarden."
-    guide-link="/migrate/bitwarden"
+    guide-link="/migrate/bitwarden/"
     guide-link-text="Migration Guide →"
   >
     <template #intro>

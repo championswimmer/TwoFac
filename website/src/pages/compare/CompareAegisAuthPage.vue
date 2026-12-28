@@ -60,6 +60,7 @@ const faqs: FAQEntry[] = [
 <template>
   <ComparePageLayout
     competitor-name="Aegis Authenticator"
+    canonical-path="/compare/aegis-authenticator"
     :hero-description="heroDescription"
     :glance-stats="glanceStats"
     comparison-subtitle="Aegis is excellent for Android-only local vaults. TwoFac is built for people who need that experience everywhere."
@@ -68,7 +69,7 @@ const faqs: FAQEntry[] = [
     :faqs="faqs"
     cta-heading="Want Aegis-Level Privacy on Every Device?"
     cta-body="If you like Aegis because it's open source, secure, and tracker-free, TwoFac delivers that same philosophy across phones, desktops, browsers, terminals, and wearables."
-    guide-link="/migrate/aegis-authenticator"
+    guide-link="/migrate/aegis-authenticator/"
     guide-link-text="Migration Guide →"
   >
     <template #intro>

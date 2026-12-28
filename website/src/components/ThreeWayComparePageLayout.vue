@@ -74,13 +74,13 @@ useHead(() => ({
             "@type": "ListItem",
             "position": 2,
             "name": "Compare",
-            "item": "https://twofac.app/compare"
+            "item": "https://twofac.app/compare/"
           },
           {
             "@type": "ListItem",
             "position": 3,
             "name": `${props.appOneName} vs ${props.appTwoName} vs TwoFac`,
-            "item": `https://twofac.app${props.canonicalPath}`
+            "item": `https://twofac.app${props.canonicalPath}/`
           }
         ]
       })
@@ -101,7 +101,7 @@ useHead(() => ({
         </p>
         <div class="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
           <RouterLink
-            to="/download"
+            to="/download/"
             class="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-primary-600 text-white font-medium hover:bg-primary-700 transition-colors shadow-sm"
           >
             Download TwoFac Free
@@ -213,7 +213,7 @@ useHead(() => ({
         <h2 class="text-2xl sm:text-3xl font-bold text-secondary-900 dark:text-white mb-4">{{ ctaHeading }}</h2>
         <p class="text-secondary-600 dark:text-secondary-400 mb-8 max-w-2xl mx-auto">{{ ctaBody }}</p>
         <RouterLink
-          to="/download"
+          to="/download/"
           class="inline-flex items-center justify-center px-8 py-3 rounded-lg bg-primary-600 text-white font-medium hover:bg-primary-700 transition-colors shadow-sm"
         >
           Download TwoFac Free

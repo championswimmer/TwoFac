@@ -32,7 +32,7 @@ const platforms = [
         <!-- CTA buttons -->
         <div class="mt-10 flex flex-col items-center lg:items-start justify-center lg:justify-start gap-4 sm:flex-row">
           <RouterLink
-            to="/download"
+            to="/download/"
             class="inline-flex items-center gap-2 rounded-lg border border-primary-700 bg-primary-700 px-8 py-3.5 text-base font-semibold text-secondary-50 transition-colors hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 focus:ring-offset-secondary-100 dark:border-primary-500 dark:bg-primary-600 dark:hover:bg-primary-500 dark:focus:ring-offset-secondary-900"
           >
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">

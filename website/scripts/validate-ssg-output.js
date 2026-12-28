@@ -293,16 +293,19 @@ function withoutTrailingSlash(routePath) {
 }
 
 function canonicalUrlByPath() {
-  return new Map(
-    [
-      ...INDEXABLE_STATIC_ROUTES,
-      ...NON_INDEXABLE_STATIC_ROUTES,
-      ...getBlogRouteEntries(),
-    ].map((route) => [
-      withoutTrailingSlash(route.path),
-      `${SITE_URL}${route.path}`,
-    ]),
-  )
+  const canonicalByPath = new Map()
+
+  for (const route of [
+    ...INDEXABLE_STATIC_ROUTES,
+    ...NON_INDEXABLE_STATIC_ROUTES,
+    ...getBlogRouteEntries(),
+  ]) {
+    const canonicalUrl = `${SITE_URL}${route.path}`
+    canonicalByPath.set(route.path, canonicalUrl)
+    canonicalByPath.set(withoutTrailingSlash(route.path), canonicalUrl)
+  }
+
+  return canonicalByPath
 }
 
 function validateRouteManifest() {
@@ -456,7 +459,10 @@ function validateStructuredDataUrlPolicy(
       if (urlValue?.startsWith(SITE_URL)) {
         const parsedUrl = new URL(urlValue)
         const expectedUrl = canonicalByPath.get(parsedUrl.pathname)
-        if (expectedUrl && expectedUrl !== urlValue) {
+        if (!expectedUrl) {
+          fail(`Structured data ${key} in ${context} resolves to unknown route ${urlValue}`)
+        }
+        if (expectedUrl !== urlValue) {
           fail(`Structured data ${key} in ${context} uses non-canonical URL ${urlValue}`)
         }
       }

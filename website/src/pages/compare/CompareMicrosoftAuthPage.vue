@@ -64,6 +64,7 @@ const faqs: FAQEntry[] = [
 <template>
   <ComparePageLayout
     competitor-name="Microsoft Authenticator"
+    canonical-path="/compare/microsoft-authenticator"
     :hero-description="heroDescription"
     :glance-stats="glanceStats"
     comparison-subtitle="Microsoft Authenticator excels in enterprise Microsoft integration. TwoFac excels everywhere else."
@@ -72,7 +73,7 @@ const faqs: FAQEntry[] = [
     :faqs="faqs"
     cta-heading="Take Back Control of Your 2FA"
     cta-body="Open source, no telemetry, no vendor lock-in, and available on every platform — including the desktop and Linux that Microsoft forgot. Switch to TwoFac and experience 2FA done right."
-    guide-link="/migrate/microsoft-authenticator"
+    guide-link="/migrate/microsoft-authenticator/"
     guide-link-text="Migration Guide →"
   >
     <template #intro>

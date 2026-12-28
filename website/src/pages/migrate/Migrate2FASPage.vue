@@ -19,6 +19,8 @@ const howToSteps: HowToStep[] = [
 <template>
   <MigratePageLayout
     app-name="2FAS"
+    canonical-path="/migrate/2fas"
+    compare-path="/compare/2fas/"
     hero-description="Migrating from 2FAS to TwoFac is fast and fully supported. You can export your tokens from 2FAS and import them directly into TwoFac."
     :how-to-steps="howToSteps"
   >

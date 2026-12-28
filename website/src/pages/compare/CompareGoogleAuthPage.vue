@@ -62,6 +62,7 @@ const faqs: FAQEntry[] = [
 <template>
   <ComparePageLayout
     competitor-name="Google Authenticator"
+    canonical-path="/compare/google-authenticator"
     :hero-description="heroDescription"
     :glance-stats="glanceStats"
     comparison-subtitle="A detailed breakdown of every feature that matters for your 2FA workflow."
@@ -70,7 +71,7 @@ const faqs: FAQEntry[] = [
     :faqs="faqs"
     cta-heading="Ready to Upgrade from Google Authenticator?"
     cta-body="Open source, cross-platform, and end-to-end encrypted. TwoFac is everything Google Authenticator should have been. Switch in minutes — your 2FA accounts come with you."
-    guide-link="/migrate/google-authenticator"
+    guide-link="/migrate/google-authenticator/"
     guide-link-text="Migration Guide →"
   >
     <template #intro>

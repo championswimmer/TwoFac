@@ -18,6 +18,7 @@ const howToSteps: HowToStep[] = [
 <template>
   <MigratePageLayout
     app-name="Authy"
+    canonical-path="/migrate/authy"
     hero-description="Authy famously blocks users from exporting their 2FA tokens. The official migration method requires manually moving your accounts, ensuring you're no longer trapped."
     :how-to-steps="howToSteps"
   >
