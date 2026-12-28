@@ -145,8 +145,16 @@ const communityLinks = [
         class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-6 sm:flex-row sm:px-6 lg:px-8"
       >
         <div class="flex items-center gap-2.5">
-          <img src="/twofac-logo.svg" alt="TwoFac logo" class="h-6 w-6" />
-          <p class="text-sm text-secondary-500">
+          <img
+            src="/twofac-logo.svg"
+            alt="TwoFac logo"
+            width="24"
+            height="24"
+            loading="lazy"
+            decoding="async"
+            class="h-6 w-6"
+          />
+          <p class="text-sm text-secondary-400">
             &copy; TwoFac. Open source under MIT License.
           </p>
         </div>
@@ -157,7 +165,7 @@ const communityLinks = [
             href="https://github.com/championswimmer/TwoFac"
             target="_blank"
             rel="noopener noreferrer"
-            class="text-secondary-500 transition-colors hover:text-white"
+            class="text-secondary-400 transition-colors hover:text-white"
             aria-label="GitHub"
           >
             <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">

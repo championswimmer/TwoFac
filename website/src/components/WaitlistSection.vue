@@ -128,7 +128,7 @@ function reset() {
           <button
             type="submit"
             :disabled="state === 'loading'"
-            class="inline-flex items-center justify-center gap-2 rounded-lg border border-primary-700 bg-primary-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:border-primary-500 dark:bg-primary-600 dark:hover:bg-primary-500"
+            class="inline-flex items-center justify-center gap-2 rounded-lg border border-primary-700 bg-primary-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:border-primary-500 dark:bg-primary-700 dark:hover:bg-primary-600"
           >
             <i v-if="state === 'loading'" class="fa-solid fa-spinner animate-spin" aria-hidden="true" />
             <span>{{ state === 'loading' ? 'Joining…' : 'Notify Me' }}</span>
@@ -145,7 +145,7 @@ function reset() {
         </p>
       </form>
 
-      <p class="mt-6 text-xs text-secondary-500 dark:text-secondary-500">
+      <p class="mt-6 text-xs text-secondary-500 dark:text-secondary-400">
         No spam. Just important release announcements.
       </p>
     </div>

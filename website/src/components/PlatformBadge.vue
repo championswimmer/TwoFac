@@ -15,7 +15,7 @@ withDefaults(
     :class="
       available
         ? 'border border-secondary-300 bg-secondary-50 text-secondary-700 hover:bg-secondary-100 dark:border-secondary-700 dark:bg-secondary-900 dark:text-secondary-300 dark:hover:bg-secondary-800'
-        : 'border border-secondary-200 bg-secondary-100 text-secondary-500 dark:border-secondary-800 dark:bg-secondary-950 dark:text-secondary-600'
+        : 'border border-secondary-200 bg-secondary-100 text-secondary-500 dark:border-secondary-800 dark:bg-secondary-950 dark:text-secondary-400'
     "
   >
     <i :class="icon" class="text-base" aria-hidden="true" />

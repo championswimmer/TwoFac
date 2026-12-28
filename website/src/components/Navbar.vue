@@ -22,7 +22,15 @@ const navLinks = [
     <nav class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
       <!-- Logo -->
       <RouterLink to="/" class="flex items-center gap-2.5">
-        <img src="/twofac-logo.svg" alt="TwoFac logo" class="h-8 w-8" />
+        <img
+          src="/twofac-logo.svg"
+          alt="TwoFac logo"
+          width="32"
+          height="32"
+          loading="eager"
+          decoding="async"
+          class="h-8 w-8"
+        />
         <span class="text-xl font-bold tracking-tight text-secondary-900 dark:text-white">
           TwoFac
         </span>

@@ -121,6 +121,8 @@ function readImageMetadata(filePath) {
 
 let currentMarkdownFile = '';
 let currentMarkdownImageCount = 0;
+let currentMarkdownBlogTitle = '';
+let currentMarkdownSectionTitle = '';
 
 function resolveLocalBlogImage(href, markdownFile) {
   if (!href.startsWith('./img/')) {
@@ -153,16 +155,26 @@ function resolveLocalBlogImage(href, markdownFile) {
 
 const renderer = new marked.Renderer();
 const defaultCodeRenderer = renderer.code.bind(renderer);
+const defaultHeadingRenderer = renderer.heading;
 
 renderer.code = (token) => {
   const normalizedLang = token.lang?.match(/\S+/)?.[0]?.toLowerCase();
 
   if (normalizedLang === 'mermaid') {
     const diagramSource = token.text.replace(/\n$/, '');
-    return `<pre class="mermaid">${escapeHtml(diagramSource)}</pre>\n`;
+    const diagramTitle = currentMarkdownSectionTitle || currentMarkdownBlogTitle;
+    return `<pre class="mermaid" data-mermaid-title="${escapeHtml(diagramTitle)}">${escapeHtml(diagramSource)}</pre>\n`;
   }
 
   return defaultCodeRenderer(token);
+};
+
+renderer.heading = function (token) {
+  currentMarkdownSectionTitle = token.text
+    .replace(/<[^>]*>/g, '')
+    .replace(/[`*_~]/g, '')
+    .trim();
+  return defaultHeadingRenderer.call(this, token);
 };
 
 renderer.image = (token) => {
@@ -229,6 +241,8 @@ for (const file of mdFiles) {
   currentMarkdownImageCount = 0;
   const raw = fs.readFileSync(currentMarkdownFile, 'utf-8');
   const { data: frontmatter, content } = matter(raw);
+  currentMarkdownBlogTitle = readRequiredString(frontmatter, 'title', file);
+  currentMarkdownSectionTitle = '';
 
   // Convert markdown to HTML
   const html = marked.parse(content);

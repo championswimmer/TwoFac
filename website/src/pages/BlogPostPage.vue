@@ -112,6 +112,37 @@ function getMermaidTheme(): 'default' | 'dark' {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'default'
 }
 
+function labelMermaidDiagrams(mermaidBlocks: HTMLElement[]): void {
+  const postSlug = post.value?.slug.replace(/[^a-z0-9_-]/gi, '-') ?? 'post'
+
+  mermaidBlocks.forEach((block, index) => {
+    const svg = block.querySelector<SVGSVGElement>(':scope > svg')
+    if (!svg) {
+      return
+    }
+
+    const titleText =
+      block.dataset.mermaidTitle?.trim() ||
+      `${post.value?.title ?? 'Blog post'} diagram ${index + 1}`
+    const rootTitles = Array.from(svg.children).filter(
+      (child): child is SVGTitleElement => child.tagName.toLowerCase() === 'title',
+    )
+    const title = rootTitles.shift() ?? document.createElementNS('http://www.w3.org/2000/svg', 'title')
+
+    rootTitles.forEach((duplicate) => duplicate.remove())
+    title.id = `twofac-${postSlug}-mermaid-title-${index + 1}`
+    title.textContent = titleText
+
+    if (title.parentNode !== svg) {
+      svg.prepend(title)
+    }
+
+    svg.setAttribute('role', 'img')
+    svg.setAttribute('aria-labelledby', title.id)
+    svg.removeAttribute('aria-label')
+  })
+}
+
 async function renderMermaidDiagrams(): Promise<void> {
   if (import.meta.env.SSR || !blogContent.value) {
     return
@@ -132,6 +163,7 @@ async function renderMermaidDiagrams(): Promise<void> {
   })
 
   await mermaid.run({ nodes: mermaidBlocks })
+  labelMermaidDiagrams(mermaidBlocks)
 }
 
 function queueMermaidRender(): void {
