@@ -2,11 +2,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Migrate from Aegis Authenticator to TwoFac: 2026 Migration Guide | TwoFac</title>
 <link rel="stylesheet" crossorigin href="/assets/app-DIuPc-hd.css">
-<link rel="modulepreload" crossorigin href="/assets/MigrateAegisAuthPage-BPMc9C6c.js">
-<link rel="modulepreload" crossorigin href="/assets/MigratePageLayout-C_vFRdGD.js">
-<link rel="modulepreload" crossorigin href="/assets/useSEO-0okx84Rx.js">
-<script type="module" crossorigin src="/assets/app-DouOS7Bd.js"></script>
-<meta property="og:image" content="https://twofac.app/twofac_logo_512.png">
+<link rel="modulepreload" crossorigin href="/assets/MigrateAegisAuthPage-Bh5QTJ8J.js">
+<link rel="modulepreload" crossorigin href="/assets/MigratePageLayout-xITJEqSU.js">
+<link rel="modulepreload" crossorigin href="/assets/useSEO-BoSx6396.js">
+<script type="module" crossorigin src="/assets/app-BO0gn6Xw.js"></script>
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://twofac.app/twofac-social-card.png">
+<meta property="og:image:alt" content="TwoFac — secure, open-source two-factor authentication across platforms">
 <meta property="og:type" content="website">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
 <link rel="icon" type="image/svg+xml" href="/twofac-logo.svg">
@@ -15,11 +17,15 @@
 <meta property="og:site_name" content="TwoFac">
 <meta property="og:title" content="How to Migrate from Aegis Authenticator to TwoFac: 2026 Migration Guide | TwoFac">
 <meta property="og:description" content="Step-by-step guide to migrate your 2FA accounts from Aegis Authenticator to TwoFac using Aegis plain-text URI exports.">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
 <meta property="og:url" content="https://twofac.app/migrate/aegis-authenticator/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="How to Migrate from Aegis Authenticator to TwoFac: 2026 Migration Guide | TwoFac">
 <meta name="twitter:description" content="Step-by-step guide to migrate your 2FA accounts from Aegis Authenticator to TwoFac using Aegis plain-text URI exports.">
-<meta name="twitter:image" content="https://twofac.app/twofac_logo_512.png">
+<meta name="twitter:image" content="https://twofac.app/twofac-social-card.png">
+<meta name="twitter:image:alt" content="TwoFac — secure, open-source two-factor authentication across platforms">
 <link rel="canonical" href="https://twofac.app/migrate/aegis-authenticator/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://twofac.app/"},{"@type":"ListItem","position":2,"name":"Migrate","item":"https://twofac.app/migrate"},{"@type":"ListItem","position":3,"name":"Migrate from Aegis Authenticator","item":"https://twofac.app/migrate/aegis-authenticator/"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"How to Migrate from Aegis Authenticator to TwoFac","description":"Migrating from Aegis to TwoFac is usually straightforward because Aegis can export a standard plain-text URI list that TwoFac can import.","step":[{"@type":"HowToStep","name":"Export a Plain-Text URI List from Aegis","text":"Open Aegis on Android. Go to Settings, then Import / Export. Choose Export and select the plain-text URI list format rather than the encrypted vault export. Save the file to a secure location on your device."},{"@type":"HowToStep","name":"Import the URI List into TwoFac","text":"Open TwoFac, go to Settings, and use the Import option to select the text file exported from Aegis. TwoFac can read newline-separated otpauth:// entries and will add your accounts to the vault."},{"@type":"HowToStep","name":"Secure and Verify","text":"Confirm that every code works in TwoFac, then delete the plain-text export file. Enable biometric lock in TwoFac and create a new encrypted backup."}]}</script></head>

@@ -2,11 +2,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Migrate from Bitwarden Authenticator to TwoFac: 2026 Migration Guide | TwoFac</title>
 <link rel="stylesheet" crossorigin href="/assets/app-DIuPc-hd.css">
-<link rel="modulepreload" crossorigin href="/assets/MigrateBitwardenPage-DQLQrpKd.js">
-<link rel="modulepreload" crossorigin href="/assets/MigratePageLayout-C_vFRdGD.js">
-<link rel="modulepreload" crossorigin href="/assets/useSEO-0okx84Rx.js">
-<script type="module" crossorigin src="/assets/app-DouOS7Bd.js"></script>
-<meta property="og:image" content="https://twofac.app/twofac_logo_512.png">
+<link rel="modulepreload" crossorigin href="/assets/MigrateBitwardenPage-BILWMOLn.js">
+<link rel="modulepreload" crossorigin href="/assets/MigratePageLayout-xITJEqSU.js">
+<link rel="modulepreload" crossorigin href="/assets/useSEO-BoSx6396.js">
+<script type="module" crossorigin src="/assets/app-BO0gn6Xw.js"></script>
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://twofac.app/twofac-social-card.png">
+<meta property="og:image:alt" content="TwoFac — secure, open-source two-factor authentication across platforms">
 <meta property="og:type" content="website">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
 <link rel="icon" type="image/svg+xml" href="/twofac-logo.svg">
@@ -15,11 +17,15 @@
 <meta property="og:site_name" content="TwoFac">
 <meta property="og:title" content="How to Migrate from Bitwarden Authenticator to TwoFac: 2026 Migration Guide | TwoFac">
 <meta property="og:description" content="Step-by-step guide to migrate your 2FA accounts from Bitwarden Authenticator or Bitwarden Password Manager to TwoFac.">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
 <meta property="og:url" content="https://twofac.app/migrate/bitwarden/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="How to Migrate from Bitwarden Authenticator to TwoFac: 2026 Migration Guide | TwoFac">
 <meta name="twitter:description" content="Step-by-step guide to migrate your 2FA accounts from Bitwarden Authenticator or Bitwarden Password Manager to TwoFac.">
-<meta name="twitter:image" content="https://twofac.app/twofac_logo_512.png">
+<meta name="twitter:image" content="https://twofac.app/twofac-social-card.png">
+<meta name="twitter:image:alt" content="TwoFac — secure, open-source two-factor authentication across platforms">
 <link rel="canonical" href="https://twofac.app/migrate/bitwarden/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://twofac.app/"},{"@type":"ListItem","position":2,"name":"Migrate","item":"https://twofac.app/migrate"},{"@type":"ListItem","position":3,"name":"Migrate from Bitwarden Authenticator","item":"https://twofac.app/migrate/bitwarden/"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"How to Migrate from Bitwarden Authenticator to TwoFac","description":"Migrating from Bitwarden Authenticator (or the Bitwarden Password Manager) to TwoFac involves exporting your vault data and transferring your TOTP seeds.","step":[{"@type":"HowToStep","name":"Exporting from the Standalone App","text":"Open the Bitwarden Authenticator app. Tap the Settings (gear) icon. Tap Export. Select JSON as your preferred file format. Tap Export items and save the file."},{"@type":"HowToStep","name":"Exporting from the Bitwarden Password Manager","text":"Log in to the Bitwarden Web Vault or Desktop app. Go to Tools > Export Vault. Select .json as the format. Enter your master password to confirm and download the JSON file."},{"@type":"HowToStep","name":"Import into TwoFac","text":"Open the exported JSON file on a secure, offline computer. Locate the totp fields or otpauth:// URIs for your accounts. Open TwoFac and click Add Account. Manually paste the secret seeds or URIs to add each account."},{"@type":"HowToStep","name":"Secure Your New Setup","text":"Delete the unencrypted export file from your computer and empty the trash. Enable Biometric Unlock in TwoFac. Generate an encrypted backup directly from TwoFac."}]}</script></head>
