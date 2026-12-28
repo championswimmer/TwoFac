@@ -135,6 +135,16 @@ function metaTags(html, property) {
     .filter((tag) => attributeValue(tag, 'property')?.toLowerCase() === property)
 }
 
+function namedMetaTags(html, name) {
+  return [...html.matchAll(/<meta\b[^>]*>/gi)]
+    .map((match) => match[0])
+    .filter((tag) => attributeValue(tag, 'name')?.toLowerCase() === name)
+}
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 function readImageMetadata(filePath) {
   const buffer = fs.readFileSync(filePath)
 
@@ -173,6 +183,36 @@ function readImageMetadata(filePath) {
         break
       }
       offset += 2 + length
+    }
+  }
+
+  if (
+    buffer.length >= 30 &&
+    buffer.toString('ascii', 0, 4) === 'RIFF' &&
+    buffer.toString('ascii', 8, 12) === 'WEBP'
+  ) {
+    const format = buffer.toString('ascii', 12, 16)
+    if (format === 'VP8X') {
+      return {
+        width: 1 + buffer.readUIntLE(24, 3),
+        height: 1 + buffer.readUIntLE(27, 3),
+        type: 'image/webp',
+      }
+    }
+    if (format === 'VP8 ' && buffer.subarray(23, 26).equals(Buffer.from([0x9d, 0x01, 0x2a]))) {
+      return {
+        width: buffer.readUInt16LE(26) & 0x3fff,
+        height: buffer.readUInt16LE(28) & 0x3fff,
+        type: 'image/webp',
+      }
+    }
+    if (format === 'VP8L' && buffer[20] === 0x2f) {
+      const bits = buffer.readUInt32LE(21)
+      return {
+        width: (bits & 0x3fff) + 1,
+        height: ((bits >>> 14) & 0x3fff) + 1,
+        type: 'image/webp',
+      }
     }
   }
 
@@ -601,23 +641,42 @@ function validateRepresentativeContent() {
   for (const blog of generatedBlogs) {
     const html = readFile(routeToHtmlPath(`/blog/${blog.slug}/`))
     const articleAuthorTags = metaTags(html, 'article:author')
+    const ogImageAltTags = metaTags(html, 'og:image:alt')
+    const twitterImageAltTags = namedMetaTags(html, 'twitter:image:alt')
     const article = flattenStructuredData(
       structuredDataEntries(html, `/blog/${blog.slug}/`),
     ).find((entry) => entry['@type'] === 'BlogPosting')
 
-    if (!blog.author && (articleAuthorTags.length > 0 || article?.author)) {
-      fail(`Blog ${blog.slug} has inferred author metadata`)
+    if (!blog.author || !blog.authorUrl) {
+      fail(`Blog ${blog.slug} is missing explicit author metadata`)
     }
-    if (blog.author) {
-      const authorMeta = articleAuthorTags.length === 1
-        ? attributeValue(articleAuthorTags[0], 'content')
-        : undefined
-      if (
-        authorMeta !== (blog.authorUrl ?? blog.author) ||
-        article?.author?.name !== blog.author
-      ) {
-        fail(`Explicit author metadata for blog ${blog.slug} is inconsistent`)
-      }
+    const authorMeta = articleAuthorTags.length === 1
+      ? attributeValue(articleAuthorTags[0], 'content')
+      : undefined
+    if (
+      authorMeta !== blog.authorUrl ||
+      article?.author?.name !== blog.author ||
+      article?.author?.url !== blog.authorUrl
+    ) {
+      fail(`Explicit author metadata for blog ${blog.slug} is inconsistent`)
+    }
+
+    const visibleAuthorPattern = new RegExp(
+      `<a\\b(?=[^>]*\\bhref="${escapeRegExp(blog.authorUrl)}")` +
+      `(?=[^>]*\\brel="author")[^>]*>\\s*${escapeRegExp(blog.author)}\\s*</a>`,
+    )
+    if (!visibleAuthorPattern.test(html) || !html.includes('class="blog-author"')) {
+      fail(`Blog ${blog.slug} is missing its visible author byline`)
+    }
+
+    if (
+      !blog.coverAlt ||
+      ogImageAltTags.length !== 1 ||
+      attributeValue(ogImageAltTags[0], 'content') !== blog.coverAlt ||
+      twitterImageAltTags.length !== 1 ||
+      attributeValue(twitterImageAltTags[0], 'content') !== blog.coverAlt
+    ) {
+      fail(`Social image alt text for blog ${blog.slug} does not match coverAlt`)
     }
   }
 }

@@ -2,14 +2,17 @@
 title: "Under the Hood: How TOTP Works and How TwoFac Generates Your 2FA Codes"
 datePublished: Sun Mar 08 2026 10:00:00 GMT+0000 (Coordinated Universal Time)
 slug: under-the-hood-how-totp-works-and-how-twofac-generates-your-2fa-codes
+author: Arnav Gupta
+authorUrl: https://github.com/championswimmer
 tags: kotlin, cryptography, totp, hotp, security, 2fa, opensource
-cover: ./img/02-cover-image.png
+cover: ./img/02-cover-image.webp
+coverAlt: "A secret key, clock, and HMAC-SHA-1 calculation combining to generate a six-digit authenticator code"
 ---
 In the [previous article](https://arnav.tech/architecting-twofac-my-journey-into-kotlin-multiplatform-module-structure), I walked through how TwoFac is structured as a Kotlin Multiplatform project. With that groundwork out of the way, we can zoom in on one of the most important pieces in the shared core: OTP generation itself. When you open an authenticator app and watch a 6-digit code ticking down, it's easy to treat it as magic and move on. But there's some genuinely elegant cryptography behind that little countdown. In this post, I'm going to pop the hood on **TOTP** — Time-based One-Time Passwords — unpack the math, walk through the RFCs, and then show how we implement it in TwoFac.
 
 > **Note:** This post focuses only on OTP generation — how we take a shared secret and turn it into those familiar 6-digit codes. How we *store* secrets securely (PBKDF2, AES-GCM, the `accounts.json` file) is a story for the next post.
 
-![Cover Image](./img/02-cover-image.png)
+![A secret key, clock, and HMAC-SHA-1 calculation combining to generate a six-digit authenticator code](./img/02-cover-image.webp)
 
 ## Why Do We Even Need a "Second Factor"?
 
@@ -87,7 +90,7 @@ otp = code % 1000000  →  "038314"
 
 ### Visualizing the HOTP Flow
 
-![HOTP Flow](./img/02-hotp-flow.jpg)
+![HOTP flow from a secret key and counter through HMAC-SHA1, dynamic truncation, and modulo reduction to a six-digit code](./img/02-hotp-flow.webp)
 
 <details>
     <summary>Diagram: HOTP Flow</summary>
@@ -146,7 +149,7 @@ Thirty seconds is a compromise between security and usability. Shorter windows, 
 
 Real devices don't keep perfect time, so a bit of clock drift is expected. To account for that, servers usually accept OTPs from the **previous**, **current**, and **next** time windows — effectively a 90-second acceptance window. That's usually enough to absorb minor drift without giving up much security.
 
-![TOTP Drift Tolerance](./img/02-totp-flow.jpg)
+![TOTP flow deriving a time counter, generating an OTP, and validating it against the previous, current, and next time windows](./img/02-totp-flow.webp)
 
 <details>
     <summary>Diagram: TOTP Drift Tolerance</summary>
@@ -192,7 +195,7 @@ In practice, almost every service still uses SHA-1. A few more security-consciou
 
 When you turn on 2FA on a website, the flow usually looks like this under the hood:
 
-![](./img/02-totp-registration-flow.jpg)
+![Sequence diagram showing a server, browser, and authenticator app enrolling and validating a TOTP account](./img/02-totp-registration-flow.webp)
 
 <details>
     <summary>Diagram: TOTP Registration Flow</summary>
@@ -468,7 +471,7 @@ class TOTP(
 
 This is one of my favorite bits of the codebase. `TOTP` doesn't reimplement any crypto logic; it just turns time into a counter and hands the real work to `HOTP`. The `validateOTP` method then checks the ±1 time windows, which is the standard tolerance for clock drift.
 
-![TOTP HOTP Class Diagram](./img/02-totp-hotp-class-diagram.jpg)
+![Class diagram showing the OTP interface, HOTP implementation, and TOTP delegation relationship](./img/02-totp-hotp-class-diagram.webp)
 
 <details>
     <summary>Diagram: TOTP and HOTP Class Structure</summary>
@@ -630,7 +633,7 @@ If the implementation matches the RFC test vectors on every platform we support 
 
 Here's the end-to-end picture in TwoFac, from scanning a QR code all the way to showing the 6-digit code on screen:
 
-![Entire TwoFac flow](./img/02-totp-e2e-flow.jpg)
+![End-to-end TwoFac flow from scanning an otpauth QR code through encrypted storage to generating an OTP](./img/02-totp-e2e-flow.webp)
 
 <details>
     <summary>Diagram: TwoFac End-to-End Flow</summary>

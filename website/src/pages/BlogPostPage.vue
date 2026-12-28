@@ -23,8 +23,9 @@ interface BlogPost {
   content: string
   excerpt: string
   cover?: string
-  author?: string
-  authorUrl?: string
+  coverAlt?: string
+  author: string
+  authorUrl: string
   coverWidth?: number
   coverHeight?: number
   coverType?: string
@@ -87,9 +88,13 @@ useSEO({
   noindex: computed(() => !post.value),
   ogType: computed(() => (post.value ? 'article' : 'website')),
   ogImage: computed(() => post.value?.cover),
-  ogImageAlt: computed(() =>
-    post.value ? `${post.value.title} cover image` : undefined,
-  ),
+  ogImageAlt: computed(() => {
+    if (!post.value) {
+      return undefined
+    }
+
+    return post.value.coverAlt?.trim() || `${post.value.title} cover image`
+  }),
   ogImageWidth: computed(() => post.value?.coverWidth),
   ogImageHeight: computed(() => post.value?.coverHeight),
   ogImageType: computed(() => post.value?.coverType),
@@ -165,12 +170,22 @@ watch(
 
       <!-- Header -->
       <header class="mb-8">
-        <time
-          :datetime="post.datePublished"
-          class="text-sm text-secondary-500 dark:text-secondary-400"
-        >
-          {{ formatPublishedDate(post.datePublished) }}
-        </time>
+        <div class="text-sm text-secondary-500 dark:text-secondary-400">
+          <time :datetime="post.datePublished">
+            {{ formatPublishedDate(post.datePublished) }}
+          </time>
+          <span aria-hidden="true"> · </span>
+          <span class="blog-author">
+            By
+            <a
+              :href="post.authorUrl"
+              rel="author"
+              class="font-medium text-primary-600 dark:text-primary-400 hover:underline"
+            >
+              {{ post.author }}
+            </a>
+          </span>
+        </div>
 
         <h1 class="mt-2 text-3xl sm:text-4xl font-bold text-secondary-900 dark:text-white leading-tight">
           {{ post.title }}
