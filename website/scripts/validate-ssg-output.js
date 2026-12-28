@@ -14,6 +14,7 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const websiteDir = path.resolve(__dirname, '..')
 const distDir = path.join(websiteDir, 'dist')
+const blogsFile = path.join(websiteDir, 'src', 'data', 'blogs.json')
 
 function fail(message) {
   throw new Error(message)
@@ -88,9 +89,10 @@ function openGraphUrlMeta(html) {
 }
 
 function structuredDataEntries(html, context) {
-  return [...html.matchAll(
+  const matches = [...html.matchAll(
     /<script\b(?=[^>]*\btype=(["'])application\/ld\+json\1)[^>]*>([\s\S]*?)<\/script>/gi,
-  )].flatMap((match) => {
+  )]
+  const entries = matches.flatMap((match) => {
     try {
       const value = JSON.parse(match[2])
       return Array.isArray(value) ? value : [value]
@@ -99,6 +101,128 @@ function structuredDataEntries(html, context) {
       fail(`Invalid JSON-LD in ${context}: ${error.message}`)
     }
   })
+  const serialized = entries.map((entry) => JSON.stringify(entry))
+  if (new Set(serialized).size !== serialized.length) {
+    fail(`Duplicate JSON-LD data in ${context}`)
+  }
+
+  const ids = flattenStructuredData(entries)
+    .map((entry) => entry['@id'])
+    .filter(Boolean)
+  if (new Set(ids).size !== ids.length) {
+    fail(`Duplicate JSON-LD @id in ${context}`)
+  }
+
+  return entries
+}
+
+function flattenStructuredData(value) {
+  if (Array.isArray(value)) {
+    return value.flatMap(flattenStructuredData)
+  }
+  if (!value || typeof value !== 'object') {
+    return []
+  }
+  if (Array.isArray(value['@graph'])) {
+    return flattenStructuredData(value['@graph'])
+  }
+  return [value]
+}
+
+function metaTags(html, property) {
+  return [...html.matchAll(/<meta\b[^>]*>/gi)]
+    .map((match) => match[0])
+    .filter((tag) => attributeValue(tag, 'property')?.toLowerCase() === property)
+}
+
+function readImageMetadata(filePath) {
+  const buffer = fs.readFileSync(filePath)
+
+  if (
+    buffer.length >= 24 &&
+    buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+  ) {
+    return {
+      width: buffer.readUInt32BE(16),
+      height: buffer.readUInt32BE(20),
+      type: 'image/png',
+    }
+  }
+
+  if (buffer.length >= 10 && buffer[0] === 0xff && buffer[1] === 0xd8) {
+    let offset = 2
+    const frameMarkers = new Set([
+      0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf,
+    ])
+
+    while (offset + 4 < buffer.length) {
+      if (buffer[offset] !== 0xff) {
+        offset++
+        continue
+      }
+      const marker = buffer[offset + 1]
+      const length = buffer.readUInt16BE(offset + 2)
+      if (frameMarkers.has(marker) && length >= 7) {
+        return {
+          width: buffer.readUInt16BE(offset + 7),
+          height: buffer.readUInt16BE(offset + 5),
+          type: 'image/jpeg',
+        }
+      }
+      if (marker === 0xda || marker === 0xd9 || length < 2) {
+        break
+      }
+      offset += 2 + length
+    }
+  }
+
+  return undefined
+}
+
+function validateMetadataConsistency(html, context) {
+  const entries = structuredDataEntries(html, context)
+  const imageTags = metaTags(html, 'og:image')
+  if (imageTags.length !== 1) {
+    fail(`Expected exactly one og:image for ${context}, found ${imageTags.length}`)
+  }
+  const imageUrl = attributeValue(imageTags[0], 'content')
+
+  for (const entry of flattenStructuredData(entries)) {
+    if (typeof entry.image === 'string' && entry.image !== imageUrl) {
+      fail(`Structured image for ${context} is ${entry.image}, expected ${imageUrl}`)
+    }
+  }
+
+  const widthTags = metaTags(html, 'og:image:width')
+  const heightTags = metaTags(html, 'og:image:height')
+  const typeTags = metaTags(html, 'og:image:type')
+  if (widthTags.length > 1 || heightTags.length > 1 || typeTags.length > 1) {
+    fail(`Duplicate OG image metadata in ${context}`)
+  }
+  if (widthTags.length !== heightTags.length) {
+    fail(`Incomplete OG image dimensions in ${context}`)
+  }
+
+  if (widthTags.length === 1 && imageUrl?.startsWith(`${SITE_URL}/`)) {
+    const imagePath = path.join(distDir, new URL(imageUrl).pathname.replace(/^\//, ''))
+    const metadata = fs.existsSync(imagePath) ? readImageMetadata(imagePath) : undefined
+    if (!metadata) {
+      fail(`Cannot read local OG image metadata for ${imageUrl}`)
+    }
+
+    if (
+      Number(attributeValue(widthTags[0], 'content')) !== metadata.width ||
+      Number(attributeValue(heightTags[0], 'content')) !== metadata.height
+    ) {
+      fail(`OG image dimensions in ${context} do not match ${imageUrl}`)
+    }
+    if (
+      typeTags.length === 1 &&
+      attributeValue(typeTags[0], 'content') !== metadata.type
+    ) {
+      fail(`OG image type in ${context} does not match ${imageUrl}`)
+    }
+  }
 }
 
 function structuredUrl(value) {
@@ -279,6 +403,7 @@ function validateIndexableHtml(sitemapEntries, entriesByUrl) {
         true,
       )
     }
+    validateMetadataConsistency(html, route.path)
 
     validateInternalHrefPolicy(html, canonicalBySlashlessPath, route.path)
 
@@ -389,7 +514,11 @@ function validateNoindexPages() {
       if (!robots?.includes('noindex') || !robots.includes('nofollow')) {
         fail(`Expected ${htmlFile} to be noindex, nofollow`)
       }
+      if (canonicalLinks(html).length !== 0 || openGraphUrlMeta(html).length !== 0) {
+        fail(`Noindex page ${htmlFile} must not include canonical or og:url metadata`)
+      }
 
+      validateMetadataConsistency(html, htmlFile)
       validateInternalHrefPolicy(html, canonicalBySlashlessPath, htmlFile)
     }
   }
@@ -460,6 +589,30 @@ function validateRepresentativeContent() {
     assertIncludes(blogDetailHtml, 'property="og:type" content="article"', 'blog detail head')
     assertIncludes(blogDetailHtml, 'article:published_time', 'blog detail head')
     assertIncludes(blogDetailHtml, '<article', 'blog detail HTML')
+  }
+
+  const generatedBlogs = JSON.parse(readFile(blogsFile))
+  for (const blog of generatedBlogs) {
+    const html = readFile(routeToHtmlPath(`/blog/${blog.slug}/`))
+    const articleAuthorTags = metaTags(html, 'article:author')
+    const article = flattenStructuredData(
+      structuredDataEntries(html, `/blog/${blog.slug}/`),
+    ).find((entry) => entry['@type'] === 'BlogPosting')
+
+    if (!blog.author && (articleAuthorTags.length > 0 || article?.author)) {
+      fail(`Blog ${blog.slug} has inferred author metadata`)
+    }
+    if (blog.author) {
+      const authorMeta = articleAuthorTags.length === 1
+        ? attributeValue(articleAuthorTags[0], 'content')
+        : undefined
+      if (
+        authorMeta !== (blog.authorUrl ?? blog.author) ||
+        article?.author?.name !== blog.author
+      ) {
+        fail(`Explicit author metadata for blog ${blog.slug} is inconsistent`)
+      }
+    }
   }
 }
 
