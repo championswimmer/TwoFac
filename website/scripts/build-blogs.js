@@ -14,6 +14,14 @@ const imgDestDir = path.join(websiteDir, 'public', 'images', 'blogs');
 const dataDir = path.join(websiteDir, 'src', 'data');
 const outputFile = path.join(dataDir, 'blogs.json');
 
+function readRequiredString(frontmatter, field, file) {
+  if (typeof frontmatter[field] !== 'string' || !frontmatter[field].trim()) {
+    throw new Error(`${field} is required in ${file}`);
+  }
+
+  return frontmatter[field].trim();
+}
+
 function escapeHtml(value) {
   return String(value)
     .replaceAll('&', '&amp;')
@@ -247,14 +255,17 @@ for (const file of mdFiles) {
     tags,
     content: html,
     excerpt,
+    author: readRequiredString(frontmatter, 'author', file),
+    authorUrl: readRequiredString(frontmatter, 'authorUrl', file),
   };
 
-  if (typeof frontmatter.author === 'string' && frontmatter.author.trim()) {
-    blog.author = frontmatter.author.trim();
-  }
-
-  if (typeof frontmatter.authorUrl === 'string' && frontmatter.authorUrl.trim()) {
-    blog.authorUrl = frontmatter.authorUrl.trim();
+  try {
+    const authorUrl = new URL(blog.authorUrl);
+    if (!['http:', 'https:'].includes(authorUrl.protocol)) {
+      throw new Error('unsupported protocol');
+    }
+  } catch {
+    throw new Error(`authorUrl must be an absolute HTTP(S) URL in ${file}`);
   }
 
   if (frontmatter.dateModified) {

@@ -2,6 +2,8 @@
 title: "Under the Hood: How TOTP Works and How TwoFac Generates Your 2FA Codes"
 datePublished: Sun Mar 08 2026 10:00:00 GMT+0000 (Coordinated Universal Time)
 slug: under-the-hood-how-totp-works-and-how-twofac-generates-your-2fa-codes
+author: Arnav Gupta
+authorUrl: https://github.com/championswimmer
 tags: kotlin, cryptography, totp, hotp, security, 2fa, opensource
 cover: ./img/02-cover-image.webp
 coverAlt: "A secret key, clock, and HMAC-SHA-1 calculation combining to generate a six-digit authenticator code"

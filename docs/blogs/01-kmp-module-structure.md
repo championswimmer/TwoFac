@@ -2,6 +2,8 @@
 title: "Architecting TwoFac: My Journey into Kotlin Multiplatform Module Structure"
 datePublished: Mon Mar 02 2026 10:00:00 GMT+0000 (Coordinated Universal Time)
 slug: architecting-twofac-kotlin-multiplatform-module-structure
+author: Arnav Gupta
+authorUrl: https://github.com/championswimmer
 tags: kotlin, kmp, architecture, opensource, multiplatform
 cover: ./img/01-kmp-hero-image.webp
 coverAlt: "Comic-style illustration of TwoFac's Kotlin Compose core connecting mobile, web, desktop, watch, and command-line targets"

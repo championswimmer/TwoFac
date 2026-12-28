@@ -2,6 +2,8 @@
 title: "Secure Session Management in TwoFac: Android Biometrics, iOS Local Auth, and WebAuthn"
 datePublished: Mon Mar 23 2026 03:17:26 GMT+0000 (Coordinated Universal Time)
 slug: secure-session-management-in-twofac-android-ios-webauthn
+author: Arnav Gupta
+authorUrl: https://github.com/championswimmer
 tags: security, biometrics, webauthn, android, ios, kotlin, multiplatform, opensource
 cover: ./img/03-secure-session-cover.webp
 coverAlt: "An Android phone, desktop browser security key, and iPhone connected around a protected central vault"

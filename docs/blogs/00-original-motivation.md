@@ -3,6 +3,8 @@ title: "My Next Project: Building the Open-Source, Cross-Platform Authenticator 
 datePublished: Sat Jun 21 2025 23:19:59 GMT+0000 (Coordinated Universal Time)
 cuid: cmc6v2xf8000k02l2fd3q6x66
 slug: my-next-project-building-the-open-source-cross-platform-authenticator-i-always-wanted
+author: Arnav Gupta
+authorUrl: https://github.com/championswimmer
 cover: ./img/00-open-source-authenticator.webp
 coverAlt: "A closed blue padlock with a white check mark connected to desktop, mobile, smartwatch, and cloud icons"
 tags: authentication, opensource, authorization

@@ -2,6 +2,8 @@
 title: "How Backups Work in TwoFac: Google Drive, iCloud, Local Files, and Pluggable Transports"
 datePublished: Fri Apr 10 2026 16:32:24 GMT+0000 (Coordinated Universal Time)
 slug: how-backups-work-in-twofac-google-drive-icloud-local-files
+author: Arnav Gupta
+authorUrl: https://github.com/championswimmer
 tags: backups, architecture, kotlin, multiplatform, android, ios, security, opensource
 cover: ./img/04-backups-cover.webp
 coverAlt: "TwoFac shared backup code connecting encrypted phone backups to Google Drive and iCloud"
