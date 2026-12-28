@@ -29,7 +29,7 @@ npm run validate:ssg
 2. generates `src/data/blogs.json` from blog sources
 3. type-checks the app
 4. runs `vite-ssg build`
-5. finalizes `dist/404.html` for static-host fallbacks
+5. normalizes generated canonical URLs and finalizes `dist/404.html`
 6. generates `dist/sitemap.xml`
 
 ## Route prerendering
@@ -47,33 +47,31 @@ That file is the single source of truth for:
 
 Static routes:
 - `/`
-- `/features`
-- `/download`
-- `/getting-started`
-- `/screenshots`
-- `/faq`
-- `/blog`
-- `/privacy`
-- `/terms`
-- `/compare/2fas`
-- `/compare/ente-auth`
-- `/compare/bitwarden`
-- `/compare/google-authenticator`
-- `/compare/microsoft-authenticator`
-- `/404`
+- `/features/`
+- `/download/`
+- `/getting-started/`
+- `/screenshots/`
+- `/faq/`
+- `/blog/`
+- `/privacy/`
+- `/terms/`
+- comparison and migration routes under `/compare/` and `/migrate/`
+- `/404/`
 
 Dynamic prerendered routes:
-- every `/blog/:slug` entry generated into `src/data/blogs.json`
+- every `/blog/:slug/` entry generated into `src/data/blogs.json`
 
 ## Output shape
 
 The SSG build uses **nested directory output**:
 
-- `/features` → `dist/features/index.html`
-- `/blog/some-post` → `dist/blog/some-post/index.html`
-- `/404` → `dist/404/index.html`
+- `/features/` → `dist/features/index.html`
+- `/blog/some-post/` → `dist/blog/some-post/index.html`
+- `/404/` → `dist/404/index.html`
 
 A root-level `dist/404.html` is also created so static hosts like GitHub Pages can use it as a fallback page for deep links.
+
+Non-root canonical paths use trailing slashes. The sitemap contains only absolute canonical URLs for indexable pages, with blog publication dates as `lastmod` values when available. Static pages do not receive a synthetic build-date `lastmod`.
 
 ## SEO and head tags
 
@@ -130,13 +128,15 @@ After building, run:
 npm run validate:ssg
 ```
 
-This checks representative generated HTML for:
-- expected route files
+This checks:
+- every manifest route and the complete expected HTML output
+- route-manifest/router drift
 - prerendered content in the body
-- route-specific SEO tags
+- exactly one canonical on every indexable page
+- canonical/sitemap URL agreement
+- noindex coverage for every non-indexable 404 output
 - blog/article metadata
-- `404` noindex behavior
-- sitemap coverage
+- exact sitemap coverage, redirect variants, and optional sitemap fields
 
 ## Deployment notes
 
