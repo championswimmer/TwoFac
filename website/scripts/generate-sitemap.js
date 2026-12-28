@@ -8,9 +8,6 @@ const __dirname = path.dirname(__filename)
 const websiteDir = path.resolve(__dirname, '..')
 const distDir = path.join(websiteDir, 'dist')
 
-const SITE_URL = 'https://twofac.app'
-const TODAY = new Date().toISOString().split('T')[0]
-
 function xmlEscape(str) {
   return str
     .replace(/&/g, '&amp;')
@@ -20,20 +17,22 @@ function xmlEscape(str) {
     .replace(/'/g, '&apos;')
 }
 
-function urlEntry(loc, lastmod, changefreq, priority) {
-  return [
-    '  <url>',
-    `    <loc>${xmlEscape(loc)}</loc>`,
-    `    <lastmod>${lastmod}</lastmod>`,
-    `    <changefreq>${changefreq}</changefreq>`,
-    `    <priority>${priority}</priority>`,
-    '  </url>',
-  ].join('\n')
+function optionalTag(name, value) {
+  return value ? `    <${name}>${xmlEscape(value)}</${name}>` : undefined
 }
 
-const entries = getSitemapEntries(TODAY).map((entry) =>
-  urlEntry(`${SITE_URL}${entry.path}`, entry.lastmod, entry.changefreq, entry.priority),
-)
+function urlEntry(entry) {
+  return [
+    '  <url>',
+    `    <loc>${xmlEscape(entry.url)}</loc>`,
+    optionalTag('lastmod', entry.lastmod),
+    optionalTag('changefreq', entry.changefreq),
+    optionalTag('priority', entry.priority),
+    '  </url>',
+  ].filter(Boolean).join('\n')
+}
+
+const entries = getSitemapEntries().map(urlEntry)
 
 const sitemap = [
   '<?xml version="1.0" encoding="UTF-8"?>',

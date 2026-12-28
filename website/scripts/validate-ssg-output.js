@@ -1,83 +1,479 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { getBlogRouteEntries, INDEXABLE_STATIC_ROUTES } from './route-manifest.js'
+import {
+  getBlogRouteEntries,
+  getPrerenderRoutePaths,
+  getSitemapEntries,
+  INDEXABLE_STATIC_ROUTES,
+  NON_INDEXABLE_STATIC_ROUTES,
+  SITE_URL,
+} from './route-manifest.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const websiteDir = path.resolve(__dirname, '..')
 const distDir = path.join(websiteDir, 'dist')
 
+function fail(message) {
+  throw new Error(message)
+}
+
 function routeToHtmlPath(routePath) {
   if (routePath === '/') {
     return path.join(distDir, 'index.html')
   }
 
-  return path.join(distDir, routePath.replace(/^\//, ''), 'index.html')
+  return path.join(distDir, routePath.replace(/^\//, '').replace(/\/$/, ''), 'index.html')
 }
 
-function assertExists(filePath) {
-  if (!fs.existsSync(filePath)) {
-    throw new Error(`Expected file to exist: ${filePath}`)
+function assertCanonicalRoutePath(routePath, context) {
+  if (routePath === '/') {
+    return
+  }
+
+  if (!routePath.startsWith('/') || !routePath.endsWith('/')) {
+    fail(`${context} route must be an absolute trailing-slash path: ${routePath}`)
   }
 }
 
 function readFile(filePath) {
-  assertExists(filePath)
+  if (!fs.existsSync(filePath)) {
+    fail(`Expected file to exist: ${filePath}`)
+  }
+
   return fs.readFileSync(filePath, 'utf-8')
 }
 
 function assertIncludes(haystack, needle, context) {
   if (!haystack.includes(needle)) {
-    throw new Error(`Expected ${context} to include: ${needle}`)
+    fail(`Expected ${context} to include: ${needle}`)
   }
 }
 
-const homepageHtml = readFile(routeToHtmlPath('/'))
-const compareHtml = readFile(routeToHtmlPath('/compare/google-authenticator'))
-const blogIndexHtml = readFile(routeToHtmlPath('/blog'))
-const blogDetailRoute = getBlogRouteEntries()[0]
-const blogDetailHtml = readFile(routeToHtmlPath(blogDetailRoute.path))
-const notFoundHtml = readFile(path.join(distDir, '404.html'))
-const sitemapXml = readFile(path.join(distDir, 'sitemap.xml'))
+function assertExactItems(actual, expected, context) {
+  const actualSorted = [...actual].sort()
+  const expectedSorted = [...expected].sort()
 
-for (const route of INDEXABLE_STATIC_ROUTES) {
-  assertExists(routeToHtmlPath(route.path))
+  if (JSON.stringify(actualSorted) !== JSON.stringify(expectedSorted)) {
+    fail(
+      `${context} drifted.\n` +
+      `Expected: ${expectedSorted.join(', ')}\n` +
+      `Actual: ${actualSorted.join(', ')}`,
+    )
+  }
 }
 
-for (const route of getBlogRouteEntries()) {
-  assertExists(routeToHtmlPath(route.path))
+function attributeValue(tag, name) {
+  const match = tag.match(new RegExp(`\\b${name}=(["'])(.*?)\\1`, 'i'))
+  return match?.[2]
 }
 
-assertIncludes(homepageHtml, 'Why TwoFac?', 'homepage HTML')
-assertIncludes(homepageHtml, '<title>Open Source Cross-Platform 2FA | TwoFac</title>', 'homepage head')
-assertIncludes(homepageHtml, 'name="description"', 'homepage head')
-assertIncludes(homepageHtml, 'property="og:url" content="https://twofac.app/"', 'homepage head')
-
-assertIncludes(compareHtml, '<title>TwoFac vs Google Authenticator: Best Open Source 2FA Alternative (2026) | TwoFac</title>', 'compare page head')
-assertIncludes(compareHtml, 'TwoFac vs Google Authenticator at a Glance', 'compare page HTML')
-assertIncludes(compareHtml, 'property="og:url" content="https://twofac.app/compare/google-authenticator"', 'compare page head')
-
-assertIncludes(blogIndexHtml, '>Blog</h1>', 'blog index HTML')
-assertIncludes(blogIndexHtml, 'property="og:url" content="https://twofac.app/blog"', 'blog index head')
-
-assertIncludes(blogDetailHtml, 'property="og:type" content="article"', 'blog detail head')
-assertIncludes(blogDetailHtml, 'article:published_time', 'blog detail head')
-assertIncludes(blogDetailHtml, '<article', 'blog detail HTML')
-
-assertIncludes(notFoundHtml, 'name="robots" content="noindex, nofollow"', '404 head')
-assertIncludes(notFoundHtml, 'Page not found', '404 HTML')
-
-for (const route of INDEXABLE_STATIC_ROUTES) {
-  assertIncludes(sitemapXml, `https://twofac.app${route.path}`, 'sitemap.xml')
+function canonicalLinks(html) {
+  return [...(html.matchAll(/<link\b[^>]*>/gi) ?? [])]
+    .map((match) => match[0])
+    .filter((tag) => attributeValue(tag, 'rel')?.toLowerCase().split(/\s+/).includes('canonical'))
 }
 
-for (const route of getBlogRouteEntries()) {
-  assertIncludes(sitemapXml, `https://twofac.app${route.path}`, 'sitemap.xml')
+function robotsMeta(html) {
+  return [...(html.matchAll(/<meta\b[^>]*>/gi) ?? [])]
+    .map((match) => match[0])
+    .filter((tag) => attributeValue(tag, 'name')?.toLowerCase() === 'robots')
 }
 
-if (sitemapXml.includes('https://twofac.app/404')) {
-  throw new Error('Sitemap should not include /404')
+function openGraphUrlMeta(html) {
+  return [...(html.matchAll(/<meta\b[^>]*>/gi) ?? [])]
+    .map((match) => match[0])
+    .filter((tag) => attributeValue(tag, 'property')?.toLowerCase() === 'og:url')
 }
 
-console.log(`Validated prerendered HTML for ${INDEXABLE_STATIC_ROUTES.length + getBlogRouteEntries().length} route(s)`)
+function structuredDataEntries(html, context) {
+  return [...html.matchAll(
+    /<script\b(?=[^>]*\btype=(["'])application\/ld\+json\1)[^>]*>([\s\S]*?)<\/script>/gi,
+  )].flatMap((match) => {
+    try {
+      const value = JSON.parse(match[2])
+      return Array.isArray(value) ? value : [value]
+    }
+    catch (error) {
+      fail(`Invalid JSON-LD in ${context}: ${error.message}`)
+    }
+  })
+}
+
+function structuredUrl(value) {
+  if (typeof value === 'string') {
+    return value
+  }
+
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value.url ?? value['@id']
+  }
+
+  return undefined
+}
+
+function walkFiles(directory) {
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const entryPath = path.join(directory, entry.name)
+    return entry.isDirectory() ? walkFiles(entryPath) : [entryPath]
+  })
+}
+
+function xmlUnescape(value) {
+  return value
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+}
+
+function parseSitemap(xml) {
+  const entries = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((match) => {
+    const block = match[1]
+    const values = {}
+
+    for (const name of ['loc', 'lastmod', 'changefreq', 'priority']) {
+      const matches = [...block.matchAll(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`, 'g'))]
+      if (matches.length > 1) {
+        fail(`Sitemap entry has duplicate <${name}> tags`)
+      }
+      if (matches.length === 1) {
+        values[name] = xmlUnescape(matches[0][1])
+      }
+    }
+
+    if (!values.loc) {
+      fail('Sitemap entry is missing <loc>')
+    }
+
+    return values
+  })
+
+  const urlCount = (xml.match(/<url>/g) ?? []).length
+  if (entries.length !== urlCount) {
+    fail(`Parsed ${entries.length} sitemap URL blocks from ${urlCount} tags`)
+  }
+
+  return entries
+}
+
+function parseRouterPaths() {
+  const source = readFile(path.join(websiteDir, 'src', 'router', 'routes.ts'))
+  return [...source.matchAll(/\bpath:\s*(['"])(.*?)\1/g)].map((match) => match[2])
+}
+
+function withoutTrailingSlash(routePath) {
+  return routePath === '/' ? routePath : routePath.replace(/\/$/, '')
+}
+
+function canonicalUrlByPath() {
+  return new Map(
+    [
+      ...INDEXABLE_STATIC_ROUTES,
+      ...NON_INDEXABLE_STATIC_ROUTES,
+      ...getBlogRouteEntries(),
+    ].map((route) => [
+      withoutTrailingSlash(route.path),
+      `${SITE_URL}${route.path}`,
+    ]),
+  )
+}
+
+function validateRouteManifest() {
+  const allRoutes = [
+    ...INDEXABLE_STATIC_ROUTES,
+    ...NON_INDEXABLE_STATIC_ROUTES,
+    ...getBlogRouteEntries(),
+  ]
+  const routePaths = allRoutes.map((route) => route.path)
+
+  for (const route of allRoutes) {
+    assertCanonicalRoutePath(route.path, 'Manifest')
+  }
+
+  if (new Set(routePaths).size !== routePaths.length) {
+    fail('Route manifest contains duplicate canonical paths')
+  }
+}
+
+function validateRouterDrift() {
+  const routerPaths = parseRouterPaths()
+  const concreteManifestPaths = [
+    ...INDEXABLE_STATIC_ROUTES,
+    ...NON_INDEXABLE_STATIC_ROUTES,
+  ].map((route) => withoutTrailingSlash(route.path))
+  const concreteRouterPaths = routerPaths.filter((routePath) => !routePath.includes(':'))
+  const dynamicRouterPaths = routerPaths.filter((routePath) => routePath.includes(':'))
+
+  assertExactItems(concreteRouterPaths, concreteManifestPaths, 'Router and route manifest concrete routes')
+
+  if (!dynamicRouterPaths.includes('/blog/:slug')) {
+    fail('Router is missing the /blog/:slug route required by generated blog entries')
+  }
+
+  assertExactItems(
+    dynamicRouterPaths,
+    ['/blog/:slug', '/:pathMatch(.*)*'],
+    'Router dynamic routes',
+  )
+}
+
+function validateExpectedHtmlFiles() {
+  const prerenderPaths = getPrerenderRoutePaths()
+  const expectedHtmlFiles = prerenderPaths.map(routeToHtmlPath)
+  const fallback404File = path.join(distDir, '404.html')
+  expectedHtmlFiles.push(fallback404File)
+
+  const actualHtmlFiles = walkFiles(distDir).filter((filePath) => filePath.endsWith('.html'))
+  assertExactItems(actualHtmlFiles, expectedHtmlFiles, 'Expected dist HTML files')
+
+  for (const filePath of expectedHtmlFiles) {
+    readFile(filePath)
+  }
+}
+
+function validateIndexableHtml(sitemapEntries, entriesByUrl) {
+  const indexableRoutes = [...INDEXABLE_STATIC_ROUTES, ...getBlogRouteEntries()]
+  const canonicalBySlashlessPath = canonicalUrlByPath()
+
+  for (const route of indexableRoutes) {
+    const html = readFile(routeToHtmlPath(route.path))
+    const links = canonicalLinks(html)
+    const expectedUrl = `${SITE_URL}${route.path}`
+
+    if (links.length !== 1) {
+      fail(`Expected exactly one canonical link for ${route.path}, found ${links.length}`)
+    }
+
+    const canonicalUrl = attributeValue(links[0], 'href')
+    if (canonicalUrl !== expectedUrl) {
+      fail(`Canonical for ${route.path} is ${canonicalUrl}, expected ${expectedUrl}`)
+    }
+
+    const sitemapEntry = entriesByUrl.get(expectedUrl)
+    if (!sitemapEntry) {
+      fail(`Canonical ${expectedUrl} is missing from sitemap`)
+    }
+    if (canonicalUrl !== sitemapEntry.loc) {
+      fail(`Canonical ${canonicalUrl} does not match sitemap URL ${sitemapEntry.loc}`)
+    }
+
+    const ogUrls = openGraphUrlMeta(html)
+    if (ogUrls.length !== 1) {
+      fail(`Expected exactly one og:url for ${route.path}, found ${ogUrls.length}`)
+    }
+
+    const ogUrl = attributeValue(ogUrls[0], 'content')
+    if (ogUrl !== canonicalUrl) {
+      fail(`og:url for ${route.path} is ${ogUrl}, expected ${canonicalUrl}`)
+    }
+
+    for (const entry of structuredDataEntries(html, route.path)) {
+      validateStructuredDataUrlPolicy(
+        entry,
+        canonicalUrl,
+        canonicalBySlashlessPath,
+        route.path,
+        true,
+      )
+    }
+
+    validateInternalHrefPolicy(html, canonicalBySlashlessPath, route.path)
+
+    const manifestEntry = sitemapEntries.find((entry) => entry.url === expectedUrl)
+    if (!manifestEntry) {
+      fail(`Indexable route ${route.path} is missing from sitemap entries`)
+    }
+  }
+}
+
+function validateStructuredDataUrlPolicy(
+  entry,
+  canonicalUrl,
+  canonicalByPath,
+  context,
+  isRoot = false,
+) {
+  if (!entry || typeof entry !== 'object') {
+    return
+  }
+
+  if (
+    isRoot &&
+    entry['@type'] === 'BreadcrumbList' &&
+    Array.isArray(entry.itemListElement)
+  ) {
+    const lastItem = entry.itemListElement.at(-1)
+    if (lastItem && typeof lastItem === 'object' && 'item' in lastItem) {
+      const lastItemUrl = structuredUrl(lastItem.item)
+      if (lastItemUrl !== canonicalUrl) {
+        fail(`Final breadcrumb URL for ${context} is ${lastItemUrl}, expected ${canonicalUrl}`)
+      }
+    }
+  }
+
+  if (isRoot) {
+    for (const key of ['url', 'mainEntityOfPage']) {
+      if (key in entry) {
+        const pageUrl = structuredUrl(entry[key])
+        if (pageUrl !== canonicalUrl) {
+          fail(`Structured data ${key} for ${context} is ${pageUrl}, expected ${canonicalUrl}`)
+        }
+      }
+    }
+  }
+
+  for (const [key, value] of Object.entries(entry)) {
+    if (['url', 'mainEntityOfPage', 'item'].includes(key)) {
+      const urlValue = structuredUrl(value)
+      if (urlValue?.startsWith(SITE_URL)) {
+        const parsedUrl = new URL(urlValue)
+        const expectedUrl = canonicalByPath.get(parsedUrl.pathname)
+        if (expectedUrl && expectedUrl !== urlValue) {
+          fail(`Structured data ${key} in ${context} uses non-canonical URL ${urlValue}`)
+        }
+      }
+    }
+
+    if (value && typeof value === 'object') {
+      const values = Array.isArray(value) ? value : [value]
+      for (const child of values) {
+        validateStructuredDataUrlPolicy(child, canonicalUrl, canonicalByPath, context)
+      }
+    }
+  }
+}
+
+function validateInternalHrefPolicy(html, canonicalByPath, context) {
+  for (const match of html.matchAll(/\bhref=(["'])(.*?)\1/gi)) {
+    const href = match[2]
+    let url
+    try {
+      url = new URL(href, SITE_URL)
+    }
+    catch {
+      fail(`Invalid href in ${context}: ${href}`)
+    }
+
+    if (url.origin !== SITE_URL) {
+      continue
+    }
+
+    const canonicalUrl = canonicalByPath.get(url.pathname)
+    if (canonicalUrl && url.pathname !== new URL(canonicalUrl).pathname) {
+      fail(`Internal href in ${context} uses non-canonical target ${href}`)
+    }
+  }
+}
+
+function validateNoindexPages() {
+  const canonicalBySlashlessPath = canonicalUrlByPath()
+
+  for (const route of NON_INDEXABLE_STATIC_ROUTES) {
+    const htmlFiles = [routeToHtmlPath(route.path)]
+
+    if (withoutTrailingSlash(route.path) === '/404') {
+      htmlFiles.push(path.join(distDir, '404.html'))
+    }
+
+    for (const htmlFile of htmlFiles) {
+      const html = readFile(htmlFile)
+      const meta = robotsMeta(html)
+      if (meta.length !== 1) {
+        fail(`Expected exactly one robots meta tag in ${htmlFile}, found ${meta.length}`)
+      }
+
+      const robots = attributeValue(meta[0], 'content')?.toLowerCase().split(/\s*,\s*/)
+      if (!robots?.includes('noindex') || !robots.includes('nofollow')) {
+        fail(`Expected ${htmlFile} to be noindex, nofollow`)
+      }
+
+      validateInternalHrefPolicy(html, canonicalBySlashlessPath, htmlFile)
+    }
+  }
+}
+
+function validateSitemap(sitemapEntries) {
+  const sitemapXml = readFile(path.join(distDir, 'sitemap.xml'))
+  const parsedEntries = parseSitemap(sitemapXml)
+  const parsedByUrl = new Map(parsedEntries.map((entry) => [entry.loc, entry]))
+
+  if (parsedByUrl.size !== parsedEntries.length) {
+    fail('Sitemap contains duplicate URL entries')
+  }
+
+  assertExactItems(
+    parsedEntries.map((entry) => entry.loc),
+    sitemapEntries.map((entry) => entry.url),
+    'Sitemap URLs',
+  )
+
+  for (const entry of sitemapEntries) {
+    const parsed = parsedByUrl.get(entry.url)
+    if (!parsed) {
+      continue
+    }
+
+    for (const name of ['lastmod', 'changefreq', 'priority']) {
+      if (parsed[name] !== entry[name]) {
+        fail(
+          `Sitemap ${name} for ${entry.url} is ${JSON.stringify(parsed[name])}, ` +
+          `expected ${JSON.stringify(entry[name])}`,
+        )
+      }
+    }
+  }
+
+  for (const entry of parsedEntries) {
+    const url = new URL(entry.loc)
+    if (url.origin !== SITE_URL) {
+      fail(`Sitemap URL is not absolute on the canonical origin: ${entry.loc}`)
+    }
+    if (url.pathname === '/404' || url.pathname === '/404/' || url.pathname === '/404.html') {
+      fail(`Sitemap must not include a 404 or 404 redirect variant: ${entry.loc}`)
+    }
+    if (url.pathname !== '/' && !url.pathname.endsWith('/')) {
+      fail(`Sitemap contains a non-canonical redirect variant: ${entry.loc}`)
+    }
+  }
+
+  return parsedByUrl
+}
+
+function validateRepresentativeContent() {
+  const homepageHtml = readFile(routeToHtmlPath('/'))
+  const compareHtml = readFile(routeToHtmlPath('/compare/google-authenticator/'))
+  const blogIndexHtml = readFile(routeToHtmlPath('/blog/'))
+  const blogDetailRoute = getBlogRouteEntries()[0]
+
+  assertIncludes(homepageHtml, 'Why TwoFac?', 'homepage HTML')
+  assertIncludes(homepageHtml, '<title>Open Source Cross-Platform 2FA | TwoFac</title>', 'homepage head')
+  assertIncludes(homepageHtml, 'name="description"', 'homepage head')
+  assertIncludes(compareHtml, '<title>TwoFac vs Google Authenticator: Best Open Source 2FA Alternative (2026) | TwoFac</title>', 'compare page head')
+  assertIncludes(compareHtml, 'TwoFac vs Google Authenticator at a Glance', 'compare page HTML')
+  assertIncludes(blogIndexHtml, '>Blog</h1>', 'blog index HTML')
+
+  if (blogDetailRoute) {
+    const blogDetailHtml = readFile(routeToHtmlPath(blogDetailRoute.path))
+    assertIncludes(blogDetailHtml, 'property="og:type" content="article"', 'blog detail head')
+    assertIncludes(blogDetailHtml, 'article:published_time', 'blog detail head')
+    assertIncludes(blogDetailHtml, '<article', 'blog detail HTML')
+  }
+}
+
+validateRouteManifest()
+validateRouterDrift()
+validateExpectedHtmlFiles()
+
+const sitemapEntries = getSitemapEntries()
+const entriesByUrl = validateSitemap(sitemapEntries)
+validateIndexableHtml(sitemapEntries, entriesByUrl)
+validateNoindexPages()
+validateRepresentativeContent()
+
+console.log(
+  `Validated ${getPrerenderRoutePaths().length} prerendered route(s), ` +
+  `${sitemapEntries.length} sitemap URL(s), canonicals, and 404 indexing policy`,
+)

@@ -24,11 +24,14 @@ export function useSEO(options: {
     const ogType = toValue(options.ogType) ?? 'website'
     const publishedTime = toValue(options.publishedTime)
 
+    const normalizedCanonicalPath = canonicalPath && canonicalPath !== '/'
+      ? `${canonicalPath.replace(/\/+$/, '')}/`
+      : canonicalPath
     const resolvedImage = (ogImage ?? DEFAULT_OG_IMAGE).startsWith('http')
       ? (ogImage ?? DEFAULT_OG_IMAGE)
       : `${SITE_URL}${ogImage ?? DEFAULT_OG_IMAGE}`
 
-    const canonicalUrl = canonicalPath ? `${SITE_URL}${canonicalPath}` : undefined
+    const canonicalUrl = normalizedCanonicalPath ? `${SITE_URL}${normalizedCanonicalPath}` : undefined
     const fullTitle = `${title} | TwoFac`
 
     return {
