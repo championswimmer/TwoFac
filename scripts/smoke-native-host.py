@@ -222,9 +222,14 @@ def test_offline(binary: Path, root: Path) -> None:
                 launch = response_to(process, frames, launch_request("offline-launch"))
                 assert_availability(launch, "DESKTOP_NOT_INSTALLED", False)
             finish_host(process)
-        except BaseException:
-            abort_host(process)
-            raise
+        except BaseException as failure:
+            process.kill()
+            process.wait()
+            stderr = process.stderr.read() if process.stderr is not None else b""
+            raise AssertionError(
+                "offline host failed "
+                f"(exit={process.returncode}, stderr={stderr.decode(errors='replace')!r})"
+            ) from failure
 
     startup_milliseconds = [elapsed * 1000 for elapsed in startup_elapsed]
     startup_median = median(startup_elapsed)
