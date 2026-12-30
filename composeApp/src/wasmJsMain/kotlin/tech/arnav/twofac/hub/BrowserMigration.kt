@@ -22,6 +22,8 @@ internal class BrowserMigration(
 ) {
     private var verifiedImportSnapshot: List<StoredAccount>? = null
 
+    fun hasVerifiedImport(): Boolean = verifiedImportSnapshot != null
+
     suspend fun hasAccounts(): Boolean = try {
         storage.getAccountList().isNotEmpty()
     } catch (cancellation: CancellationException) {
