@@ -17,6 +17,7 @@ import kotlinx.cinterop.toKString
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import platform.posix.memcpy
+import platform.posix.memset
 import platform.windows.CREATE_NO_WINDOW
 import platform.windows.CloseHandle
 import platform.windows.CreateEventW
@@ -58,8 +59,9 @@ import platform.windows.OpenProcessToken
 import platform.windows.PROCESS_QUERY_LIMITED_INFORMATION
 import platform.windows.PROCESS_INFORMATION
 import platform.windows.ReadFile
+import platform.windows.SECURITY_IDENTIFICATION
+import platform.windows.SECURITY_SQOS_PRESENT
 import platform.windows.STARTUPINFOW
-import platform.windows.STD_ERROR_HANDLE
 import platform.windows.STD_INPUT_HANDLE
 import platform.windows.STD_OUTPUT_HANDLE
 import platform.windows.Sleep
@@ -143,7 +145,11 @@ internal actual object HostPlatform {
                 0u,
                 null,
                 OPEN_EXISTING.toUInt(),
-                FILE_FLAG_OVERLAPPED.toUInt(),
+                (
+                    FILE_FLAG_OVERLAPPED or
+                        SECURITY_SQOS_PRESENT or
+                        SECURITY_IDENTIFICATION
+                    ).toUInt(),
                 null,
             )
             if (invalidHandle(handle)) return@memScoped null
@@ -170,11 +176,8 @@ internal actual object HostPlatform {
         if (separator < 0) return@memScoped false
 
         val startup = alloc<STARTUPINFOW>()
+        memset(startup.ptr, 0, sizeOf<STARTUPINFOW>().toULong())
         startup.cb = sizeOf<STARTUPINFOW>().toUInt()
-        startup.dwFlags = 0u
-        startup.hStdInput = null
-        startup.hStdOutput = null
-        startup.hStdError = null
         val process = alloc<PROCESS_INFORMATION>()
         val launched = CreateProcessW(
             fixedPath,
@@ -208,7 +211,7 @@ internal actual object HostPlatform {
         if (invalidHandle(process)) return false
         return try {
             if (GetProcessId(process) != pid) return false
-            val current = currentProcessTokenSid() ?: return false
+            val current = currentUserSid() ?: return false
             val server = tokenSid(process) ?: return false
             current.contentEquals(server)
         } finally {
@@ -216,9 +219,7 @@ internal actual object HostPlatform {
         }
     }
 
-    private fun currentProcessTokenSid(): ByteArray? = tokenSid(GetCurrentProcess())
-
-    private fun currentUserSid(): ByteArray? = currentProcessTokenSid()
+    private fun currentUserSid(): ByteArray? = tokenSid(GetCurrentProcess())
 
     private fun tokenSid(process: HANDLE?): ByteArray? = memScoped {
         val token = alloc<HANDLEVar>()
@@ -387,6 +388,7 @@ private class WindowsPipeConnection(private val pipe: HANDLE) : HostConnection {
         val event = CreateEventW(null, 1, 0, null) ?: return@memScoped null
         try {
             val overlapped = alloc<OVERLAPPED>()
+            memset(overlapped.ptr, 0, sizeOf<OVERLAPPED>().toULong())
             overlapped.hEvent = event
             block(event, overlapped.ptr, alloc<DWORDVar>().ptr)
         } finally {
