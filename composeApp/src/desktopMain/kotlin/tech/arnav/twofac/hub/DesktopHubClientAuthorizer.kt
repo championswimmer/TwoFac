@@ -12,6 +12,7 @@ import tech.arnav.twofac.lib.hub.HubErrorCode
 import tech.arnav.twofac.lib.hub.HubMethod
 import tech.arnav.twofac.lib.hub.HubPairClientParams
 import tech.arnav.twofac.lib.hub.HubPairClientResult
+import tech.arnav.twofac.lib.hub.HubPairingStatus
 import tech.arnav.twofac.lib.hub.HubRequest
 import tech.arnav.twofac.settings.DesktopSettingsManager
 import tech.arnav.twofac.settings.PairedClientRecord
@@ -20,7 +21,7 @@ import java.security.SecureRandom
 import java.util.Base64
 
 internal sealed interface DesktopHubAuthorizationDecision {
-    data object Authorized : DesktopHubAuthorizationDecision
+    data class Authorized(val pairingStatus: HubPairingStatus) : DesktopHubAuthorizationDecision
     data class Denied(
         val code: HubErrorCode,
         val message: String,
@@ -78,7 +79,7 @@ class DesktopHubClientAuthorizer internal constructor(
 
     internal suspend fun authorize(request: HubRequest): DesktopHubAuthorizationDecision {
         if (request.method == HubMethod.PING || request.method == HubMethod.PAIR_CLIENT) {
-            return DesktopHubAuthorizationDecision.Authorized
+            return DesktopHubAuthorizationDecision.Authorized(HubPairingStatus.NOT_APPLICABLE)
         }
         val clientId = request.clientId?.takeIf { it.isNotBlank() }
             ?: return pairingRequired("A client identifier is required")
@@ -89,9 +90,12 @@ class DesktopHubClientAuthorizer internal constructor(
                 return denied("This client was revoked")
             }
             if (request.clientType == HubClientType.CLI && settings.cliIntegrationEnabled) {
-                return DesktopHubAuthorizationDecision.Authorized
+                return DesktopHubAuthorizationDecision.Authorized(HubPairingStatus.NOT_APPLICABLE)
             }
             return pairingRequired("Pair this client before accessing the Desktop Hub")
+        }
+        if (request.clientType != null && request.clientType != client.clientType) {
+            return denied("Client type does not match the paired client")
         }
         val token = request.sessionToken?.takeIf { it.isNotBlank() }
             ?: return denied("Client authentication token is missing")
@@ -112,7 +116,7 @@ class DesktopHubClientAuthorizer internal constructor(
             }
         }
         if (shouldMarkSeen) settingsManager.markClientSeen(clientId, now)
-        return DesktopHubAuthorizationDecision.Authorized
+        return DesktopHubAuthorizationDecision.Authorized(HubPairingStatus.PAIRED)
     }
 
     internal suspend fun pair(request: HubRequest, params: HubPairClientParams): HubPairClientResult {

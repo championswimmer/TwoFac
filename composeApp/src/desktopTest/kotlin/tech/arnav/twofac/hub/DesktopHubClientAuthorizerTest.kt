@@ -10,6 +10,7 @@ import tech.arnav.twofac.lib.hub.HubClientType
 import tech.arnav.twofac.lib.hub.HubErrorCode
 import tech.arnav.twofac.lib.hub.HubMethod
 import tech.arnav.twofac.lib.hub.HubPairClientParams
+import tech.arnav.twofac.lib.hub.HubPairingStatus
 import tech.arnav.twofac.lib.hub.HubRequest
 import tech.arnav.twofac.settings.DesktopSettings
 import tech.arnav.twofac.settings.DesktopSettingsManager
@@ -43,7 +44,10 @@ class DesktopHubClientAuthorizerTest {
         val fixture = fixture(cliEnabled = true)
         val cliRequest = request("cli-1").copy(clientType = HubClientType.CLI)
 
-        assertIs<DesktopHubAuthorizationDecision.Authorized>(fixture.authorizer.authorize(cliRequest))
+        val cliDecision = assertIs<DesktopHubAuthorizationDecision.Authorized>(
+            fixture.authorizer.authorize(cliRequest),
+        )
+        assertEquals(HubPairingStatus.NOT_APPLICABLE, cliDecision.pairingStatus)
         assertTrue(fixture.codec.value.pairedClients.isEmpty())
 
         val browserRequest = cliRequest.copy(clientType = HubClientType.CHROME_EXTENSION)
@@ -83,7 +87,17 @@ class DesktopHubClientAuthorizerTest {
         assertTrue(record.tokenHash.contains(':'))
 
         val protectedRequest = request("browser-1").copy(sessionToken = result.sessionToken)
-        assertIs<DesktopHubAuthorizationDecision.Authorized>(fixture.authorizer.authorize(protectedRequest))
+        val pairedDecision = assertIs<DesktopHubAuthorizationDecision.Authorized>(
+            fixture.authorizer.authorize(protectedRequest),
+        )
+        assertEquals(HubPairingStatus.PAIRED, pairedDecision.pairingStatus)
+        val spoofedType = fixture.authorizer.authorize(
+            protectedRequest.copy(clientType = HubClientType.CLI),
+        )
+        assertEquals(
+            HubErrorCode.UNAUTHORIZED_CLIENT,
+            assertIs<DesktopHubAuthorizationDecision.Denied>(spoofedType).code,
+        )
         val wrongToken = protectedRequest.copy(sessionToken = "not-the-token")
         val denied = fixture.authorizer.authorize(wrongToken)
         assertEquals(HubErrorCode.UNAUTHORIZED_CLIENT, assertIs<DesktopHubAuthorizationDecision.Denied>(denied).code)

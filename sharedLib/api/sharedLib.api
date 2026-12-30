@@ -371,6 +371,17 @@ public final class tech/arnav/twofac/lib/hub/HubAddAccountsBatchParams {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class tech/arnav/twofac/lib/hub/HubClientType : java/lang/Enum {
+	public static final field CHROME_EXTENSION Ltech/arnav/twofac/lib/hub/HubClientType;
+	public static final field CLI Ltech/arnav/twofac/lib/hub/HubClientType;
+	public static final field Companion Ltech/arnav/twofac/lib/hub/HubClientType$Companion;
+	public static final field FIREFOX_EXTENSION Ltech/arnav/twofac/lib/hub/HubClientType;
+	public static final field OTHER Ltech/arnav/twofac/lib/hub/HubClientType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltech/arnav/twofac/lib/hub/HubClientType;
+	public static fun values ()[Ltech/arnav/twofac/lib/hub/HubClientType;
+}
+
 public final class tech/arnav/twofac/lib/hub/HubDeleteAccountParams {
 	public static final field Companion Ltech/arnav/twofac/lib/hub/HubDeleteAccountParams$Companion;
 	public fun <init> (Ljava/lang/String;)V
@@ -508,6 +519,7 @@ public final class tech/arnav/twofac/lib/hub/HubMethod : java/lang/Enum {
 	public static final field HUB_SHUTTING_DOWN Ltech/arnav/twofac/lib/hub/HubMethod;
 	public static final field LIST_ACCOUNTS Ltech/arnav/twofac/lib/hub/HubMethod;
 	public static final field LOCK Ltech/arnav/twofac/lib/hub/HubMethod;
+	public static final field PAIR_CLIENT Ltech/arnav/twofac/lib/hub/HubMethod;
 	public static final field PING Ltech/arnav/twofac/lib/hub/HubMethod;
 	public static final field SUBSCRIBE Ltech/arnav/twofac/lib/hub/HubMethod;
 	public static final field UNLOCK_BIOMETRIC Ltech/arnav/twofac/lib/hub/HubMethod;
@@ -568,6 +580,34 @@ public final class tech/arnav/twofac/lib/hub/HubOtpResult {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class tech/arnav/twofac/lib/hub/HubPairClientParams {
+	public static final field Companion Ltech/arnav/twofac/lib/hub/HubPairClientParams$Companion;
+	public fun <init> (Ltech/arnav/twofac/lib/hub/HubClientType;Ljava/lang/String;)V
+	public final fun component1 ()Ltech/arnav/twofac/lib/hub/HubClientType;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ltech/arnav/twofac/lib/hub/HubClientType;Ljava/lang/String;)Ltech/arnav/twofac/lib/hub/HubPairClientParams;
+	public static synthetic fun copy$default (Ltech/arnav/twofac/lib/hub/HubPairClientParams;Ltech/arnav/twofac/lib/hub/HubClientType;Ljava/lang/String;ILjava/lang/Object;)Ltech/arnav/twofac/lib/hub/HubPairClientParams;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClientType ()Ltech/arnav/twofac/lib/hub/HubClientType;
+	public final fun getDisplayName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tech/arnav/twofac/lib/hub/HubPairClientResult {
+	public static final field Companion Ltech/arnav/twofac/lib/hub/HubPairClientResult$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ltech/arnav/twofac/lib/hub/HubPairClientResult;
+	public static synthetic fun copy$default (Ltech/arnav/twofac/lib/hub/HubPairClientResult;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/arnav/twofac/lib/hub/HubPairClientResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClientId ()Ljava/lang/String;
+	public final fun getSessionToken ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class tech/arnav/twofac/lib/hub/HubPairingStatus : java/lang/Enum {
 	public static final field Companion Ltech/arnav/twofac/lib/hub/HubPairingStatus$Companion;
 	public static final field NOT_APPLICABLE Ltech/arnav/twofac/lib/hub/HubPairingStatus;
@@ -621,19 +661,21 @@ public final class tech/arnav/twofac/lib/hub/HubProtocolException : java/lang/Il
 
 public final class tech/arnav/twofac/lib/hub/HubRequest {
 	public static final field Companion Ltech/arnav/twofac/lib/hub/HubRequest$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ltech/arnav/twofac/lib/hub/HubMessageType;Ltech/arnav/twofac/lib/hub/HubMethod;Lkotlinx/serialization/json/JsonElement;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ltech/arnav/twofac/lib/hub/HubMessageType;Ltech/arnav/twofac/lib/hub/HubMethod;Lkotlinx/serialization/json/JsonElement;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ltech/arnav/twofac/lib/hub/HubMessageType;Ltech/arnav/twofac/lib/hub/HubMethod;Lkotlinx/serialization/json/JsonElement;Ljava/lang/String;Ltech/arnav/twofac/lib/hub/HubClientType;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ltech/arnav/twofac/lib/hub/HubMessageType;Ltech/arnav/twofac/lib/hub/HubMethod;Lkotlinx/serialization/json/JsonElement;Ljava/lang/String;Ltech/arnav/twofac/lib/hub/HubClientType;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ltech/arnav/twofac/lib/hub/HubMessageType;
 	public final fun component4 ()Ltech/arnav/twofac/lib/hub/HubMethod;
 	public final fun component5 ()Lkotlinx/serialization/json/JsonElement;
 	public final fun component6 ()Ljava/lang/String;
-	public final fun component7 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ltech/arnav/twofac/lib/hub/HubMessageType;Ltech/arnav/twofac/lib/hub/HubMethod;Lkotlinx/serialization/json/JsonElement;Ljava/lang/String;Ljava/lang/String;)Ltech/arnav/twofac/lib/hub/HubRequest;
-	public static synthetic fun copy$default (Ltech/arnav/twofac/lib/hub/HubRequest;Ljava/lang/String;Ljava/lang/String;Ltech/arnav/twofac/lib/hub/HubMessageType;Ltech/arnav/twofac/lib/hub/HubMethod;Lkotlinx/serialization/json/JsonElement;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/arnav/twofac/lib/hub/HubRequest;
+	public final fun component7 ()Ltech/arnav/twofac/lib/hub/HubClientType;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ltech/arnav/twofac/lib/hub/HubMessageType;Ltech/arnav/twofac/lib/hub/HubMethod;Lkotlinx/serialization/json/JsonElement;Ljava/lang/String;Ltech/arnav/twofac/lib/hub/HubClientType;Ljava/lang/String;)Ltech/arnav/twofac/lib/hub/HubRequest;
+	public static synthetic fun copy$default (Ltech/arnav/twofac/lib/hub/HubRequest;Ljava/lang/String;Ljava/lang/String;Ltech/arnav/twofac/lib/hub/HubMessageType;Ltech/arnav/twofac/lib/hub/HubMethod;Lkotlinx/serialization/json/JsonElement;Ljava/lang/String;Ltech/arnav/twofac/lib/hub/HubClientType;Ljava/lang/String;ILjava/lang/Object;)Ltech/arnav/twofac/lib/hub/HubRequest;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getClientId ()Ljava/lang/String;
+	public final fun getClientType ()Ltech/arnav/twofac/lib/hub/HubClientType;
 	public final fun getId ()Ljava/lang/String;
 	public final fun getMethod ()Ltech/arnav/twofac/lib/hub/HubMethod;
 	public final fun getParams ()Lkotlinx/serialization/json/JsonElement;

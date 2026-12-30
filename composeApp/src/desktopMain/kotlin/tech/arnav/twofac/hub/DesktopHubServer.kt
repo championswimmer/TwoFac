@@ -16,6 +16,7 @@ import tech.arnav.twofac.lib.hub.HubFrameCodec
 import tech.arnav.twofac.lib.hub.HubFrameDecoder
 import tech.arnav.twofac.lib.hub.HubMethod
 import tech.arnav.twofac.lib.hub.HubProtocolCodec
+import tech.arnav.twofac.lib.hub.HubRequest
 import tech.arnav.twofac.lib.hub.HubResponse
 import tech.arnav.twofac.lib.hub.HubSubscribeParams
 import tech.arnav.twofac.lib.hub.HubVaultState
@@ -34,6 +35,7 @@ class DesktopHubServer internal constructor(
     private val vaultEvents: SharedFlow<VaultUnlockEvent>? = null,
     private val accountEvents: SharedFlow<Unit>? = null,
     private val clientAccessInvalidations: SharedFlow<DesktopClientAccessInvalidation>? = null,
+    private val eventAuthorizer: suspend (HubRequest) -> Boolean,
     private val uiEvents: DesktopHubUiEvents = DesktopHubUiEvents(),
 ) : AutoCloseable {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -158,9 +160,12 @@ class DesktopHubServer internal constructor(
                 }
                 val response = requestHandler.handle(request)
                 if (response.error == null) {
-                    session.clientId = request.clientId
-                    if (request.clientType != null) session.clientType = request.clientType
+                    if (request.method != HubMethod.PING && request.method != HubMethod.PAIR_CLIENT) {
+                        session.clientId = request.clientId
+                        session.clientType = request.clientType
+                    }
                     if (subscribedEvents != null) {
+                        session.subscriptionAuthorizationRequest = request
                         session.subscriptions.clear()
                         session.subscriptions += subscribedEvents
                     }
@@ -178,13 +183,18 @@ class DesktopHubServer internal constructor(
         )
         val bytes = HubFrameCodec.encode(HubProtocolCodec.encodeEvent(event))
         sessions.toList().forEach { session ->
-            if (session.subscriptions.contains(method)) {
-                try {
-                    session.send(bytes)
-                } catch (_: IOException) {
-                    sessions -= session
-                    session.close()
-                }
+            if (!session.subscriptions.contains(method)) return@forEach
+            val authorizationRequest = session.subscriptionAuthorizationRequest
+            if (authorizationRequest == null || !eventAuthorizer(authorizationRequest)) {
+                sessions -= session
+                session.close()
+                return@forEach
+            }
+            try {
+                session.send(bytes)
+            } catch (_: IOException) {
+                sessions -= session
+                session.close()
             }
         }
     }
@@ -216,6 +226,8 @@ private class DesktopHubSession(
     var clientId: String? = null
     @Volatile
     var clientType: HubClientType? = null
+    @Volatile
+    var subscriptionAuthorizationRequest: HubRequest? = null
 
     suspend fun sendResponse(response: HubResponse) {
         send(HubFrameCodec.encode(HubProtocolCodec.encodeResponse(response)))
