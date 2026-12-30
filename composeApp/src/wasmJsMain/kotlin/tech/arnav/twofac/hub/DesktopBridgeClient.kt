@@ -752,6 +752,8 @@ internal class DesktopBridgeClient internal constructor(
     }
 
     private fun failGenerically() {
+        generation++
+        accountGeneration++
         updateState(phase = DesktopPhase.ERROR, failed = true, accounts = emptyList())
     }
 

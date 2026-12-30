@@ -2,6 +2,7 @@ package tech.arnav.twofac.hub
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.buildJsonObject
@@ -103,6 +104,46 @@ class DesktopBridgeClientTest {
         runCurrent()
         assertEquals(DesktopPhase.PAIRING, client.state.value.phase)
         assertTrue(client.state.value.accounts.isEmpty())
+
+        advanceTimeBy(100)
+        runCurrent()
+        assertEquals(DesktopPhase.PAIRING, client.state.value.phase)
+        assertTrue(client.state.value.accounts.isEmpty())
+    }
+
+    @Test
+    fun missingHostStaysMissingAcrossBackgroundPolls() = runTest {
+        val bridge = FakeDesktopBridge().apply { statusLiteral = "HOST_NOT_FOUND" }
+        val client = client(bridge, pollIntervalMillis = 100L)
+
+        client.start()
+        runCurrent()
+        assertEquals(DesktopPhase.MISSING, client.state.value.phase)
+
+        advanceTimeBy(200)
+        runCurrent()
+        assertEquals(DesktopPhase.MISSING, client.state.value.phase)
+        assertFalse(client.state.value.busy)
+        assertTrue(client.state.value.accounts.isEmpty())
+    }
+
+    @Test
+    fun backgroundStatusPollDoesNotToggleBusy() = runTest {
+        val bridge = FakeDesktopBridge()
+        val client = client(bridge, pollIntervalMillis = 100L)
+        client.start()
+        runCurrent()
+        val statusGate = CompletableDeferred<Unit>()
+        bridge.statusGate = statusGate
+
+        advanceTimeBy(100)
+        runCurrent()
+        assertFalse(client.state.value.busy)
+
+        statusGate.complete(Unit)
+        runCurrent()
+        assertFalse(client.state.value.busy)
+        assertEquals(DesktopPhase.CONNECTED, client.state.value.phase)
     }
 
     @Test
@@ -155,6 +196,7 @@ class DesktopBridgeClientTest {
         assertEquals(MigrationPhase.OFFER, client.state.value.migration)
         assertEquals("pending", bridge.preferences["migration"])
 
+        bridge.emitAccountChangeBeforeBatchReply = true
         client.importAccounts("local-password")
         runCurrent()
         assertEquals(MigrationPhase.VERIFIED, client.state.value.migration)
@@ -167,6 +209,22 @@ class DesktopBridgeClientTest {
         assertEquals(MigrationPhase.NONE, client.state.value.migration)
         assertEquals(1, migration.wipeCount)
         assertEquals("archived", bridge.preferences["migration"])
+    }
+
+    @Test
+    fun migrationPreferenceChangeClearsOfferInAnotherView() = runTest {
+        val bridge = FakeDesktopBridge()
+        val client = client(bridge, FakeMigration(hasAccounts = true))
+        client.start()
+        runCurrent()
+        assertEquals(MigrationPhase.OFFER, client.state.value.migration)
+
+        bridge.preferences["migration"] = "archived"
+        bridge.emit("PREFERENCES_CHANGED")
+        runCurrent()
+
+        assertEquals(MigrationPhase.NONE, client.state.value.migration)
+        assertEquals(DesktopPhase.CONNECTED, client.state.value.phase)
     }
 
     private fun kotlinx.coroutines.test.TestScope.client(
@@ -213,7 +271,10 @@ class DesktopBridgeClientTest {
         )
         var statusError: HubError? = null
         var offlineState: String? = null
+        var statusLiteral: String? = null
+        var statusGate: CompletableDeferred<Unit>? = null
         var otpResponse: (suspend () -> String)? = null
+        var emitAccountChangeBeforeBatchReply = false
         var started = false
         var launchRequests = 0
         private var eventHandler: ((String) -> Unit)? = null
@@ -234,9 +295,13 @@ class DesktopBridgeClientTest {
             val request = HubProtocolCodec.decodeRequest(json.encodeToByteArray())
             requests += request.method
             return when (request.method) {
-                HubMethod.GET_STATUS -> statusError?.let { errorResponse(request, it) }
-                    ?: offlineState?.let { offlineStatusResponse(request, it) }
-                    ?: success(request, HubStatusResult.serializer(), status)
+                HubMethod.GET_STATUS -> {
+                    statusGate?.await()
+                    statusLiteral
+                        ?: statusError?.let { errorResponse(request, it) }
+                        ?: offlineState?.let { offlineStatusResponse(request, it) }
+                        ?: success(request, HubStatusResult.serializer(), status)
+                }
                 HubMethod.SUBSCRIBE,
                 HubMethod.PAIR_CLIENT,
                 HubMethod.UNLOCK_BIOMETRIC,
@@ -254,11 +319,19 @@ class DesktopBridgeClientTest {
                 HubMethod.ADD_ACCOUNT,
                 HubMethod.ADD_ACCOUNTS_BATCH,
                 HubMethod.UPDATE_ACCOUNT_COLOR,
-                HubMethod.DELETE_ACCOUNT -> success(
-                    request,
-                    HubMutationResult.serializer(),
-                    HubMutationResult(changed = true, accountId = "account-1"),
-                )
+                HubMethod.DELETE_ACCOUNT -> {
+                    if (request.method == HubMethod.ADD_ACCOUNTS_BATCH &&
+                        emitAccountChangeBeforeBatchReply
+                    ) {
+                        emitEvent(HubMethod.ACCOUNTS_CHANGED)
+                        yield()
+                    }
+                    success(
+                        request,
+                        HubMutationResult.serializer(),
+                        HubMutationResult(changed = true, accountId = "account-1"),
+                    )
+                }
                 else -> success(request)
             }
         }
