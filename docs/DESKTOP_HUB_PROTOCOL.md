@@ -18,6 +18,14 @@ Read operations are `hub.ping`, `hub.getStatus`, `accounts.list`, and `accounts.
 
 `accounts.list` and `accounts.getOtps` response models expose only display metadata and short-lived generated codes. `otpauth://` URIs are accepted on add/import requests, but raw seeds, encrypted account blobs, password/passkey material, and sensitive request credentials are never standard response fields.
 
+### Browser vault import
+
+The extension unlocks the local source with the browser vault password. This password is not a Desktop unlock credential. With an approved pairing and an unlocked Desktop vault, the extension sends the source accounts using `accounts.addBatch`.
+
+A successful batch returns `accountIds` in input order, one ID per input account. Success means every input resolves to a persisted Desktop account, whether newly added or already present on retry. Repeating the same batch is idempotent. An error or an interrupted response does not prove that no writes occurred, and a partial import is not a successful result.
+
+Before offering to erase the local vault, the extension checks that the returned IDs cover the entire batch and are present in a fresh `accounts.list` response. Failure to verify leaves the source intact. Erasure is a separate, user-confirmed operation on browser storage and must not proceed if the source changed since verification. The import does not require a Desktop endpoint that exports raw seeds.
+
 ## Client trust and credentials
 
 `hub.pairClient` accepts a `clientType` (`CLI`, `CHROME_EXTENSION`, `FIREFOX_EXTENSION`, or `OTHER`) and a `displayName` in addition to the request envelope's `clientId`. Desktop must have the corresponding integration switch enabled, then waits for an explicit in-app allow/deny decision. The successful result returns a random `sessionToken` once. Paired clients persist that token using their platform's protected storage and send it on every request after `hub.ping` and `hub.pairClient`. A same-user, peer-verified CLI may identify itself with `clientType = CLI` and use its enabled Desktop CLI integration without pairing; its client ID is still tombstoned after revocation, and it may optionally pair for a token-backed session.
@@ -44,4 +52,6 @@ Desktop writes `desktop-hub.json` in TwoFac's user AppData directory. The strict
 - `DESKTOP_INSTALLED_NOT_RUNNING`: installation or descriptor exists, but endpoint/PID/ping evidence is incomplete or stale.
 - `DESKTOP_NOT_INSTALLED`: neither installation nor a descriptor is present.
 
-Thin clients supply platform-specific installation, process, and endpoint evidence to that state machine.
+Thin clients supply platform-specific installation, process, and endpoint evidence to that state machine. For browser extensions, missing native-messaging registration is separate from a host response that reports `DESKTOP_INSTALLED_NOT_RUNNING`. Auto mode falls back to the browser vault when the native host is missing. A stopped installation with `canLaunchDesktop` offers an explicit **Open Desktop** action, which calls the host-only `hub.launchDesktop` method. Discovery never launches Desktop by itself.
+
+When `vault.locked` arrives, extension views clear their displayed Desktop account data and codes immediately. The extension must not use cached Desktop codes as a standalone fallback. Standalone uses its own browser vault and sends no Hub requests; the PWA does not use the native-messaging channel. See [native messaging setup and verification](NATIVE_MESSAGING.md).
