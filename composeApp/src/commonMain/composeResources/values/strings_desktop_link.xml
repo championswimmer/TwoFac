@@ -1,0 +1,55 @@
+<resources>
+    <!-- Browser extension / Desktop connection -->
+    <string name="desktop_link_nav_home">Codes</string>
+    <string name="desktop_link_nav_accounts">Accounts</string>
+    <string name="desktop_link_nav_settings">Desktop</string>
+    <string name="desktop_link_synced">Synced with TwoFac Desktop</string>
+    <string name="desktop_link_home_empty">No accounts are available in your Desktop vault yet.</string>
+
+    <string name="desktop_link_connecting_title">Connecting to TwoFac Desktop</string>
+    <string name="desktop_link_connecting_body">Checking the Desktop app and restoring the secure connection.</string>
+    <string name="desktop_link_stopped_title">TwoFac Desktop is not running</string>
+    <string name="desktop_link_stopped_body">Open TwoFac Desktop to use your synced vault, or continue with this browser's standalone vault.</string>
+    <string name="desktop_link_pairing_title">Approve this browser in TwoFac Desktop</string>
+    <string name="desktop_link_pairing_body">Open TwoFac Desktop and approve the connection request. Keep this popup open while approval is in progress.</string>
+    <string name="desktop_link_locked_title">Desktop vault is locked</string>
+    <string name="desktop_link_locked_body">Unlock in TwoFac Desktop to display your authentication codes.</string>
+    <string name="desktop_link_error_title">Desktop connection unavailable</string>
+    <string name="desktop_link_error_body">The Desktop connection could not be completed. Retry, or continue in Standalone mode.</string>
+    <string name="desktop_link_action_open_desktop">Open TwoFac Desktop</string>
+    <string name="desktop_link_action_unlock_desktop">Unlock via TwoFac Desktop</string>
+    <string name="desktop_link_action_unlock_password">Enter password</string>
+    <string name="desktop_link_action_retry">Try again</string>
+    <string name="desktop_link_action_standalone">Use Standalone mode</string>
+    <string name="desktop_link_action_pair">Pair with Desktop</string>
+    <string name="desktop_link_action_lock">Lock Desktop vault</string>
+    <string name="desktop_link_action_auto">Auto (Desktop first)</string>
+    <string name="desktop_link_action_import">Import browser accounts</string>
+    <string name="desktop_link_action_keep_desktop">Keep Desktop vault</string>
+    <string name="desktop_link_action_stay_standalone">Stay in Standalone mode</string>
+    <string name="desktop_link_password_title">Unlock Desktop vault</string>
+    <string name="desktop_link_password_body">The password is sent directly to TwoFac Desktop and is never saved by the browser extension.</string>
+    <string name="desktop_link_password_label">Desktop vault password</string>
+
+    <string name="desktop_link_settings_title">Desktop connection</string>
+    <string name="desktop_link_settings_body">Desktop-linked mode is a thin client. Account secrets and vault passwords are kept outside browser storage.</string>
+    <string name="desktop_link_settings_missing">TwoFac Desktop was not detected. Install it to sync accounts and codes securely.</string>
+    <string name="desktop_link_settings_unsupported">Native Desktop sync is available in the browser extension, not this web PWA.</string>
+    <string name="desktop_link_settings_download">Get TwoFac Desktop</string>
+    <string name="desktop_link_settings_repair">Re-pair browser</string>
+    <string name="desktop_link_settings_request_import">Check for browser account migration</string>
+
+    <string name="desktop_link_add_title">Add Desktop account</string>
+    <string name="desktop_link_add_uri_label">Setup URI</string>
+    <string name="desktop_link_add_uri_placeholder">otpauth://totp/…</string>
+    <string name="desktop_link_account_title">Manage Desktop account</string>
+    <string name="desktop_link_account_delete">Delete from Desktop</string>
+
+    <string name="desktop_link_migration_title">Import browser accounts?</string>
+    <string name="desktop_link_migration_body">Your standalone browser vault has accounts. Import them into TwoFac Desktop before using the Desktop vault, or keep the Desktop vault and archive the browser copies.</string>
+    <string name="desktop_link_migration_password_title">Verify browser vault password</string>
+    <string name="desktop_link_migration_password_body">Enter the browser vault password to import its accounts. It is not saved by the extension.</string>
+    <string name="desktop_link_migration_verified_title">Import verified</string>
+    <string name="desktop_link_migration_verified_body">The browser accounts were verified in TwoFac Desktop. Keep the Desktop vault to finish and archive the browser copies.</string>
+    <string name="desktop_link_error_operation_failed">The Desktop operation failed. Try again.</string>
+</resources>
