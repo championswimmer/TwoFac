@@ -49,7 +49,12 @@ internal object HubVaultResolver {
     ): ResolvedVault {
         val path = platform.descriptorPath()
         val rawDescriptor = platform.readDescriptor(path)
-        val descriptor = rawDescriptor?.let(::decodeDescriptor)
+        val descriptor = rawDescriptor?.let {
+            decodeDescriptor(it) ?: throw CliVaultException(
+                "Desktop Hub descriptor is invalid or uses an unsupported protocol; " +
+                    "update Desktop and retry",
+            )
+        }
         val installedPath = platform.desktopPath()
         val stateWithoutLaunch = when {
             installedPath != null || descriptor != null || rawDescriptor != null ->
@@ -65,16 +70,25 @@ internal object HubVaultResolver {
         val existing = connectAndVerify(descriptor, platform)
         if (existing != null) return existing
 
-        var trustedPath: String? = null
         if (launchDesktop && descriptorLaunchAllowed(descriptor, installedPath, rawDescriptor)) {
-            trustedPath = installedPath
+            val trustedPath = installedPath
             if (trustedPath != null && platform.launchDesktop(trustedPath)) {
                 repeat(retryCount) {
                     delay(retryDelayMillis)
-                    val refreshed = platform.readDescriptor(path)?.let(::decodeDescriptor)
+                    val refreshedBytes = platform.readDescriptor(path)
+                    val refreshed = refreshedBytes?.let {
+                        decodeDescriptor(it) ?: throw CliVaultException(
+                            "Desktop launched with an invalid or unsupported Hub descriptor; " +
+                                "update Desktop and retry",
+                        )
+                    }
                     val connected = connectAndVerify(refreshed, platform)
                     if (connected != null) return connected
                 }
+                throw CliVaultException(
+                    "Desktop launched but its Hub did not become ready within " +
+                        "${retryCount * retryDelayMillis} ms; confirm Desktop has started and retry",
+                )
             }
         }
 

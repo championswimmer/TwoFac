@@ -189,6 +189,62 @@ class DesktopHubCliClientTest {
     }
 
     @Test
+    fun presentUnsupportedDescriptorBlocksAutoAndForcedStandalone() = runBlocking {
+        for (backend in listOf(
+            tech.arnav.twofac.cli.storage.CliStorageBackend.AUTO,
+            tech.arnav.twofac.cli.storage.CliStorageBackend.STANDALONE,
+        )) {
+            var standaloneCreated = false
+            val failure = assertFailsWith<CliVaultException> {
+                HubVaultResolver.resolve(
+                    backend,
+                    false,
+                    {
+                        standaloneCreated = true
+                        TwoFacLib.initialise(MemoryStorage())
+                    },
+                    FakePlatform(rawDescriptor = unsupportedProtocolDescriptor()),
+                    0,
+                    0,
+                )
+            }
+
+            assertTrue(failure.message.orEmpty().contains("unsupported protocol"))
+            assertFalse(standaloneCreated)
+        }
+    }
+
+    @Test
+    fun successfulLaunchThatDoesNotBecomeReadyFailsWithoutFallback() = runBlocking {
+        val descriptor = testDescriptor()
+        var standaloneCreated = false
+        val platform = FakePlatform(
+            descriptor = descriptor,
+            connection = FakeHubConnection(),
+            availableAfterLaunch = true,
+            descriptorDelayReads = 3,
+        )
+
+        val failure = assertFailsWith<CliVaultException> {
+            HubVaultResolver.resolve(
+                tech.arnav.twofac.cli.storage.CliStorageBackend.AUTO,
+                true,
+                {
+                    standaloneCreated = true
+                    TwoFacLib.initialise(MemoryStorage())
+                },
+                platform,
+                retryCount = 2,
+                retryDelayMillis = 1_000,
+            )
+        }
+
+        assertTrue(platform.launched)
+        assertTrue(failure.message.orEmpty().contains("did not become ready within 2000 ms"))
+        assertFalse(standaloneCreated)
+    }
+
+    @Test
     fun resolverFailsClosedInDesktopModeAndFallsBackInAutoMode() = runBlocking {
         val platform = FakePlatform()
         var standaloneCreated = false
@@ -325,13 +381,20 @@ private class FakePlatform(
     private val descriptor: DesktopHubDescriptor? = null,
     private val connection: HubCliConnection? = null,
     private val availableAfterLaunch: Boolean = false,
+    private val rawDescriptor: ByteArray? = null,
+    private val descriptorDelayReads: Int = 0,
 ) : HubPlatformAccess {
     var launched: Boolean = false
         private set
+    private var readyReads = 0
 
     override fun descriptorPath(): String = "/app/desktop-hub.json"
-    override fun readDescriptor(path: String): ByteArray? =
-        if (descriptor != null && (!availableAfterLaunch || launched)) DesktopHubDescriptorCodec.encode(descriptor) else null
+    override fun readDescriptor(path: String): ByteArray? {
+        rawDescriptor?.let { return it }
+        if (descriptor == null || (availableAfterLaunch && !launched)) return null
+        if (launched && readyReads++ < descriptorDelayReads) return null
+        return DesktopHubDescriptorCodec.encode(descriptor)
+    }
     override fun connect(descriptor: DesktopHubDescriptor): HubCliConnection? =
         if (!availableAfterLaunch || launched) connection else null
     override fun desktopPath(): String? = if (descriptor != null) descriptor.executablePath else null
@@ -341,6 +404,11 @@ private class FakePlatform(
         return true
     }
 }
+
+private fun unsupportedProtocolDescriptor(): ByteArray = DesktopHubDescriptorCodec.encode(testDescriptor())
+    .decodeToString()
+    .replace("\"protocolVersion\":\"1.0\"", "\"protocolVersion\":\"99.0\"")
+    .encodeToByteArray()
 
 private fun testDescriptor() = DesktopHubDescriptor(
     desktopVersion = "test",
