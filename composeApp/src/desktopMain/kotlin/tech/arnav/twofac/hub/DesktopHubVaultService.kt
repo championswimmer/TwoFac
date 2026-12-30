@@ -16,6 +16,8 @@ import tech.arnav.twofac.lib.hub.HubMethod
 import tech.arnav.twofac.lib.hub.HubMutationResult
 import tech.arnav.twofac.lib.hub.HubOtpCodes
 import tech.arnav.twofac.lib.hub.HubOtpResult
+import tech.arnav.twofac.lib.hub.HubPairClientParams
+import tech.arnav.twofac.lib.hub.HubPairClientResult
 import tech.arnav.twofac.lib.hub.HubPairingStatus
 import tech.arnav.twofac.lib.hub.HubPingResult
 import tech.arnav.twofac.lib.hub.HubProtocolCodec
@@ -41,37 +43,63 @@ class DesktopHubVaultService(
     private val accountsViewModel: AccountsViewModel,
     private val operationGate: VaultOperationGate,
     private val eventBus: VaultEventBus,
+    private val clientAuthorizer: DesktopHubClientAuthorizer,
     private val desktopVersion: String,
 ) : DesktopHubRequestHandler {
     override suspend fun handle(request: HubRequest): HubResponse = try {
+        val pairingStatus = when (val authorization = clientAuthorizer.authorize(request)) {
+            is DesktopHubAuthorizationDecision.Authorized -> authorization.pairingStatus
+            is DesktopHubAuthorizationDecision.Denied -> throw HubRequestFailure(
+                authorization.code,
+                authorization.message,
+                authorization.retryable,
+            )
+        }
         HubResponse(
             id = request.id,
             method = request.method,
-            result = dispatch(request),
+            result = dispatch(request, pairingStatus),
             clientId = request.clientId,
         )
     } catch (failure: HubRequestFailure) {
+        if (request.method == HubMethod.UNLOCK_MANUAL && failure.code == HubErrorCode.HUB_LOCKED) {
+            clientAuthorizer.recordManualUnlockFailure(request)
+        }
         error(request, failure.code, failure.message ?: "Hub request failed", failure.retryable)
+    } catch (failure: DesktopHubClientAuthorizationException) {
+        error(request, failure.code, failure.message ?: "Client authorization failed", failure.retryable)
     } catch (failure: Throwable) {
         if (failure is Error) throw failure
         error(request, HubErrorCode.INTERNAL_ERROR, "Hub operation failed")
     }
 
-    private suspend fun dispatch(request: HubRequest): JsonElement = when (request.method) {
+    private suspend fun dispatch(
+        request: HubRequest,
+        pairingStatus: HubPairingStatus,
+    ): JsonElement = when (request.method) {
         HubMethod.PING -> encoded(
             HubPingResult(desktopVersion = desktopVersion),
             HubPingResult.serializer(),
         )
-        HubMethod.GET_STATUS -> encoded(status(), HubStatusResult.serializer())
+        HubMethod.GET_STATUS -> encoded(status(pairingStatus), HubStatusResult.serializer())
+        HubMethod.PAIR_CLIENT -> {
+            val params = decode(request, HubPairClientParams.serializer())
+            val result = clientAuthorizer.pair(request, params)
+            encoded(result, HubPairClientResult.serializer())
+        }
         HubMethod.UNLOCK_MANUAL -> {
+            clientAuthorizer.enforceManualUnlockRateLimit(request)
             val params = decode(request, HubUnlockManualParams.serializer())
-            unlockResult(vaultUnlockCoordinator.unlock(params.password, VaultUnlockSource.MANUAL_PASSWORD))
+            unlockResult(
+                vaultUnlockCoordinator.unlock(params.password, VaultUnlockSource.MANUAL_PASSWORD),
+                pairingStatus,
+            )
         }
         HubMethod.UNLOCK_BIOMETRIC -> {
             val result = biometricSessionManager.unlockWithOutcome()
             if (result.passkey != null && twoFacLib.isUnlocked()) {
                 accountsViewModel.reloadAccounts()
-                encoded(status(), HubStatusResult.serializer())
+                encoded(status(pairingStatus), HubStatusResult.serializer())
             } else {
                 throw HubRequestFailure(HubErrorCode.HUB_LOCKED, result.detail ?: "Biometric unlock failed", true)
             }
@@ -79,7 +107,7 @@ class DesktopHubVaultService(
         HubMethod.LOCK -> {
             vaultUnlockCoordinator.lock()
             accountsViewModel.evaluateOnVaultReEntry()
-            encoded(status(), HubStatusResult.serializer())
+            encoded(status(pairingStatus), HubStatusResult.serializer())
         }
         HubMethod.LIST_ACCOUNTS -> {
             ensureVaultAccess()
@@ -143,10 +171,13 @@ class DesktopHubVaultService(
         )
     }
 
-    private suspend fun unlockResult(result: VaultUnlockResult): JsonElement = when (result) {
+    private suspend fun unlockResult(
+        result: VaultUnlockResult,
+        pairingStatus: HubPairingStatus,
+    ): JsonElement = when (result) {
         is VaultUnlockResult.Succeeded -> {
             accountsViewModel.reloadAccounts()
-            encoded(status(), HubStatusResult.serializer())
+            encoded(status(pairingStatus), HubStatusResult.serializer())
         }
         VaultUnlockResult.ManualVerificationRequired -> throw HubRequestFailure(
             HubErrorCode.MANUAL_REAUTH_REQUIRED,
@@ -185,7 +216,9 @@ class DesktopHubVaultService(
     private suspend fun listAccounts(): List<HubDisplayAccount> =
         twoFacLib.getAllAccounts().map(StoredAccount.DisplayAccount::toHub)
 
-    internal suspend fun status(): HubStatusResult {
+    internal suspend fun status(
+        pairingStatus: HubPairingStatus = HubPairingStatus.NOT_APPLICABLE,
+    ): HubStatusResult {
         val access = vaultUnlockCoordinator.onVaultAccess()
         val persistedAccounts = runCatching { twoFacLib.storage.getAccountList().size }.getOrDefault(0)
         val state = when {
@@ -198,7 +231,7 @@ class DesktopHubVaultService(
             desktopVersion = desktopVersion,
             vaultState = state,
             secureUnlockAvailable = biometricSessionManager.isSecureUnlockReady(),
-            pairingStatus = HubPairingStatus.NOT_APPLICABLE,
+            pairingStatus = pairingStatus,
         )
     }
 

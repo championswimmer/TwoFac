@@ -4,6 +4,9 @@ import ca.gosyer.appdirs.AppDirs
 import io.github.xxfast.kstore.KStore
 import io.github.xxfast.kstore.file.storeOf
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -12,14 +15,36 @@ import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.serialization.Serializable
+import tech.arnav.twofac.lib.hub.HubClientType
 import tech.arnav.twofac.lib.security.PasswordReauthenticationPolicy
 import java.nio.file.Files
 import java.nio.file.Paths
+
+typealias PairedClientType = HubClientType
+
+@Serializable
+data class PairedClientRecord(
+    val clientId: String,
+    val clientType: HubClientType,
+    val displayName: String,
+    val tokenHash: String,
+    val pairedAtEpochMillis: Long,
+    val lastSeenEpochMillis: Long,
+)
+
+data class DesktopClientAccessInvalidation(
+    val clientId: String? = null,
+    val clientType: HubClientType? = null,
+)
 
 @Serializable
 internal data class DesktopSettings(
     val trayIconEnabled: Boolean = false,
     val showUpcomingCode: Boolean = true,
+    val cliIntegrationEnabled: Boolean = false,
+    val browserIntegrationEnabled: Boolean = false,
+    val pairedClients: List<PairedClientRecord> = emptyList(),
+    val revokedClientIds: Set<String> = emptySet(),
     @Serializable(with = SafePasswordReauthenticationPolicySerializer::class)
     val passwordReauthenticationPolicy: PasswordReauthenticationPolicy = PasswordReauthenticationPolicy(),
 )
@@ -80,6 +105,12 @@ class DesktopSettingsManager internal constructor(
     private val store: KStore<DesktopSettings>? = DesktopSettingsStore.store,
 ) {
 
+    private val _accessInvalidations = MutableSharedFlow<DesktopClientAccessInvalidation>(
+        extraBufferCapacity = 64,
+    )
+    val accessInvalidations: SharedFlow<DesktopClientAccessInvalidation> =
+        _accessInvalidations.asSharedFlow()
+
     // These must stay suspend (no runBlocking): callers may run on the UI thread, which the
     // store's coroutines also need, so blocking it deadlocks the app.
     private suspend fun currentSettings(): DesktopSettings {
@@ -100,6 +131,13 @@ class DesktopSettingsManager internal constructor(
         }
     }
 
+    private suspend fun requireUpdateSettings(update: (DesktopSettings) -> DesktopSettings) {
+        val backingStore = checkNotNull(store) { "Desktop settings store is unavailable" }
+        backingStore.set(update(backingStore.get() ?: DesktopSettings()))
+    }
+
+    internal suspend fun loadDesktopSettings(): DesktopSettings = currentSettings()
+
     suspend fun isTrayIconEnabled(): Boolean {
         return currentSettings().trayIconEnabled
     }
@@ -114,6 +152,82 @@ class DesktopSettingsManager internal constructor(
 
     suspend fun setTrayIconEnabled(enabled: Boolean) {
         updateSettings { it.copy(trayIconEnabled = enabled) }
+    }
+
+    val isCliIntegrationEnabledFlow: Flow<Boolean> = store?.updates
+        ?.map { (it ?: failClosedDesktopSettings()).cliIntegrationEnabled }
+        ?.catch { emit(false) }
+        ?: flowOf(false)
+
+    val isBrowserIntegrationEnabledFlow: Flow<Boolean> = store?.updates
+        ?.map { (it ?: failClosedDesktopSettings()).browserIntegrationEnabled }
+        ?.catch { emit(false) }
+        ?: flowOf(false)
+
+    val pairedClientsFlow: Flow<List<PairedClientRecord>> = store?.updates
+        ?.map { (it ?: failClosedDesktopSettings()).pairedClients }
+        ?.catch { emit(emptyList()) }
+        ?: flowOf(emptyList())
+
+    suspend fun setCliIntegrationEnabled(enabled: Boolean) {
+        val affected = if (enabled) emptyList() else currentSettings().pairedClients.filter {
+            it.clientType == HubClientType.CLI
+        }
+        requireUpdateSettings { it.copy(cliIntegrationEnabled = enabled) }
+        affected.forEach { _accessInvalidations.tryEmit(DesktopClientAccessInvalidation(clientId = it.clientId)) }
+        if (!enabled) {
+            _accessInvalidations.tryEmit(DesktopClientAccessInvalidation(clientType = HubClientType.CLI))
+        }
+    }
+
+    suspend fun setBrowserIntegrationEnabled(enabled: Boolean) {
+        val affected = if (enabled) emptyList() else currentSettings().pairedClients.filter {
+            it.clientType != HubClientType.CLI
+        }
+        requireUpdateSettings { it.copy(browserIntegrationEnabled = enabled) }
+        affected.forEach { _accessInvalidations.tryEmit(DesktopClientAccessInvalidation(clientId = it.clientId)) }
+        if (!enabled) {
+            listOf(
+                HubClientType.CHROME_EXTENSION,
+                HubClientType.FIREFOX_EXTENSION,
+                HubClientType.OTHER,
+            ).forEach {
+                _accessInvalidations.tryEmit(DesktopClientAccessInvalidation(clientType = it))
+            }
+        }
+    }
+
+    internal suspend fun savePairedClient(client: PairedClientRecord) {
+        requireUpdateSettings { settings ->
+            settings.copy(
+                pairedClients = settings.pairedClients.filterNot { it.clientId == client.clientId } + client,
+                revokedClientIds = settings.revokedClientIds - client.clientId,
+            )
+        }
+    }
+
+    internal suspend fun markClientSeen(clientId: String, seenAtEpochMillis: Long) {
+        updateSettings { settings ->
+            settings.copy(
+                pairedClients = settings.pairedClients.map {
+                    if (it.clientId == clientId && it.lastSeenEpochMillis < seenAtEpochMillis) {
+                        it.copy(lastSeenEpochMillis = seenAtEpochMillis)
+                    } else {
+                        it
+                    }
+                },
+            )
+        }
+    }
+
+    suspend fun revokeClient(clientId: String) {
+        requireUpdateSettings { settings ->
+            settings.copy(
+                pairedClients = settings.pairedClients.filterNot { it.clientId == clientId },
+                revokedClientIds = settings.revokedClientIds + clientId,
+            )
+        }
+        _accessInvalidations.tryEmit(DesktopClientAccessInvalidation(clientId = clientId))
     }
 
     suspend fun loadAppPreferences(): AppPreferences {

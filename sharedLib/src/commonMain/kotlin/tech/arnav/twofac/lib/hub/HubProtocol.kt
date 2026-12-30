@@ -44,6 +44,9 @@ enum class HubMethod {
     @SerialName("hub.getStatus")
     GET_STATUS,
 
+    @SerialName("hub.pairClient")
+    PAIR_CLIENT,
+
     @SerialName("vault.unlockBiometric")
     UNLOCK_BIOMETRIC,
 
@@ -132,6 +135,22 @@ enum class HubVaultState {
 
     @SerialName("MANUAL_REAUTH_REQUIRED")
     MANUAL_REAUTH_REQUIRED,
+}
+
+@PublicApi
+@Serializable
+enum class HubClientType {
+    @SerialName("CLI")
+    CLI,
+
+    @SerialName("CHROME_EXTENSION")
+    CHROME_EXTENSION,
+
+    @SerialName("FIREFOX_EXTENSION")
+    FIREFOX_EXTENSION,
+
+    @SerialName("OTHER")
+    OTHER,
 }
 
 @PublicApi

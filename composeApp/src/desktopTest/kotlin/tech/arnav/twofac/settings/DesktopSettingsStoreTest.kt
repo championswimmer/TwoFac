@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import tech.arnav.twofac.lib.TwoFacLib
+import tech.arnav.twofac.lib.hub.HubClientType
 import tech.arnav.twofac.lib.security.PasswordReauthenticationClock
 import tech.arnav.twofac.lib.security.PasswordReauthenticationEvaluator
 import tech.arnav.twofac.lib.security.PasswordReauthenticationInterval
@@ -30,6 +31,18 @@ class DesktopSettingsStoreTest {
         val settings = DesktopSettings(
             trayIconEnabled = true,
             showUpcomingCode = false,
+            cliIntegrationEnabled = true,
+            browserIntegrationEnabled = true,
+            pairedClients = listOf(
+                PairedClientRecord(
+                    clientId = "browser-client",
+                    clientType = HubClientType.CHROME_EXTENSION,
+                    displayName = "Browser",
+                    tokenHash = "salt:hash",
+                    pairedAtEpochMillis = 100,
+                    lastSeenEpochMillis = 200,
+                ),
+            ),
             passwordReauthenticationPolicy = policy,
         )
 
@@ -48,6 +61,9 @@ class DesktopSettingsStoreTest {
 
         assertEquals(true, settings.trayIconEnabled)
         assertEquals(false, settings.showUpcomingCode)
+        assertFalse(settings.cliIntegrationEnabled)
+        assertFalse(settings.browserIntegrationEnabled)
+        assertTrue(settings.pairedClients.isEmpty())
         assertEquals(PasswordReauthenticationPolicy(), settings.passwordReauthenticationPolicy)
     }
 

@@ -21,6 +21,13 @@ final enum class tech.arnav.twofac.lib.hub/DesktopHubDetectionState : kotlin/Enu
     enum entry DESKTOP_RUNNING // tech.arnav.twofac.lib.hub/DesktopHubDetectionState.DESKTOP_RUNNING|null[0]
 }
 
+final enum class tech.arnav.twofac.lib.hub/HubClientType : kotlin/Enum<tech.arnav.twofac.lib.hub/HubClientType> { // tech.arnav.twofac.lib.hub/HubClientType|null[0]
+    enum entry CHROME_EXTENSION // tech.arnav.twofac.lib.hub/HubClientType.CHROME_EXTENSION|null[0]
+    enum entry CLI // tech.arnav.twofac.lib.hub/HubClientType.CLI|null[0]
+    enum entry FIREFOX_EXTENSION // tech.arnav.twofac.lib.hub/HubClientType.FIREFOX_EXTENSION|null[0]
+    enum entry OTHER // tech.arnav.twofac.lib.hub/HubClientType.OTHER|null[0]
+}
+
 final enum class tech.arnav.twofac.lib.hub/HubErrorCode : kotlin/Enum<tech.arnav.twofac.lib.hub/HubErrorCode> { // tech.arnav.twofac.lib.hub/HubErrorCode|null[0]
     enum entry HUB_LOCKED // tech.arnav.twofac.lib.hub/HubErrorCode.HUB_LOCKED|null[0]
     enum entry INTERNAL_ERROR // tech.arnav.twofac.lib.hub/HubErrorCode.INTERNAL_ERROR|null[0]
@@ -49,6 +56,7 @@ final enum class tech.arnav.twofac.lib.hub/HubMethod : kotlin/Enum<tech.arnav.tw
     enum entry HUB_SHUTTING_DOWN // tech.arnav.twofac.lib.hub/HubMethod.HUB_SHUTTING_DOWN|null[0]
     enum entry LIST_ACCOUNTS // tech.arnav.twofac.lib.hub/HubMethod.LIST_ACCOUNTS|null[0]
     enum entry LOCK // tech.arnav.twofac.lib.hub/HubMethod.LOCK|null[0]
+    enum entry PAIR_CLIENT // tech.arnav.twofac.lib.hub/HubMethod.PAIR_CLIENT|null[0]
     enum entry PING // tech.arnav.twofac.lib.hub/HubMethod.PING|null[0]
     enum entry SUBSCRIBE // tech.arnav.twofac.lib.hub/HubMethod.SUBSCRIBE|null[0]
     enum entry UNLOCK_BIOMETRIC // tech.arnav.twofac.lib.hub/HubMethod.UNLOCK_BIOMETRIC|null[0]
@@ -170,6 +178,10 @@ final class tech.arnav.twofac.lib.hub/HubMutationResult // tech.arnav.twofac.lib
 final class tech.arnav.twofac.lib.hub/HubOtpCodes // tech.arnav.twofac.lib.hub/HubOtpCodes|null[0]
 
 final class tech.arnav.twofac.lib.hub/HubOtpResult // tech.arnav.twofac.lib.hub/HubOtpResult|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubPairClientParams // tech.arnav.twofac.lib.hub/HubPairClientParams|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubPairClientResult // tech.arnav.twofac.lib.hub/HubPairClientResult|null[0]
 
 final class tech.arnav.twofac.lib.hub/HubPingResult // tech.arnav.twofac.lib.hub/HubPingResult|null[0]
 

@@ -26,10 +26,13 @@ import tech.arnav.twofac.di.desktopOnboardingModule
 import tech.arnav.twofac.di.desktopQrModule
 import tech.arnav.twofac.di.desktopSessionModule
 import tech.arnav.twofac.di.desktopSettingsModule
+import tech.arnav.twofac.hub.DesktopHubClientAuthorizer
 import tech.arnav.twofac.hub.DesktopHubPaths
 import tech.arnav.twofac.hub.DesktopHubServer
 import tech.arnav.twofac.hub.DesktopHubSingleInstance
 import tech.arnav.twofac.hub.DesktopHubUiEvents
+import tech.arnav.twofac.hub.DesktopPairingApprovalDialog
+import tech.arnav.twofac.hub.DesktopPairingApprovalRequest
 import tech.arnav.twofac.hub.HubAlreadyRunningException
 import tech.arnav.twofac.session.VaultLifecycleController
 import tech.arnav.twofac.session.VaultUnlockCoordinator
@@ -83,6 +86,7 @@ fun main(args: Array<String>) = runBlocking {
         throw IllegalStateException("TwoFac Desktop Hub is already running")
     }
     val hubUiEvents = koinApp.koin.get<DesktopHubUiEvents>()
+    val hubClientAuthorizer = koinApp.koin.get<DesktopHubClientAuthorizer>()
     val initialTrayEnabled = try {
         settingsManager.isTrayIconEnabled()
     } catch (e: Exception) {
@@ -98,6 +102,13 @@ fun main(args: Array<String>) = runBlocking {
             }
             var isTrayPopupVisible by remember { mutableStateOf(false) }
             var mainWindow by remember { mutableStateOf<java.awt.Window?>(null) }
+            var pairingRequests by remember { mutableStateOf(emptyList<DesktopPairingApprovalRequest>()) }
+
+            LaunchedEffect(hubClientAuthorizer) {
+                hubClientAuthorizer.pairingRequests.collect { request ->
+                    pairingRequests = pairingRequests + request
+                }
+            }
 
             LaunchedEffect(hubUiEvents) {
                 hubUiEvents.focus.collect {
@@ -118,6 +129,12 @@ fun main(args: Array<String>) = runBlocking {
             val trayPopupTitle = stringResource(Res.string.desktop_tray_popup_title)
 
             val trayWindowState = rememberWindowState(width = 360.dp, height = 500.dp)
+
+            pairingRequests.firstOrNull()?.let { request ->
+                DesktopPairingApprovalDialog(request) {
+                    pairingRequests = pairingRequests.filterNot { it === request }
+                }
+            }
 
             if (isMainWindowOpen) {
                 Window(

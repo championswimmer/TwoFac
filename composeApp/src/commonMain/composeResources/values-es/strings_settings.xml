@@ -89,4 +89,33 @@
     <string name="desktop_tray_quick_view">Vista rápida</string>
     <string name="desktop_tray_quit">Salir de TwoFac</string>
     <string name="desktop_tray_popup_title">Bandeja de TwoFac</string>
+
+    <!-- Desktop Hub y clientes conectados -->
+    <string name="settings_hub_section_title">Desktop Hub y clientes conectados</string>
+    <string name="settings_hub_status">Desktop Hub lo aloja esta aplicación en ejecución. Esta pantalla no comprueba si el socket local o la canalización con nombre están listos.</string>
+    <string name="settings_hub_tray_guidance_disabled">El icono de la bandeja está desactivado. Actívalo arriba para que Desktop Hub siga disponible en segundo plano para la CLI y las extensiones del navegador cuando se cierre la ventana principal.</string>
+    <string name="settings_hub_tray_guidance_enabled">El icono de la bandeja está activado, así que Desktop Hub puede seguir disponible para la CLI y las extensiones del navegador después de cerrar la ventana principal.</string>
+    <string name="settings_hub_cli_title">Activar sincronización con la CLI</string>
+    <string name="settings_hub_cli_description">Permitir que la CLI de TwoFac de esta cuenta de usuario se conecte a Desktop Hub.</string>
+    <string name="settings_hub_cli_status_enabled">Los clientes CLI pueden conectarse mientras esta aplicación esté en ejecución. Aquí no se comprueba el estado de la conexión en vivo.</string>
+    <string name="settings_hub_cli_status_disabled">Los clientes CLI están bloqueados hasta que actives esto.</string>
+    <string name="settings_hub_browser_title">Activar sincronización con la extensión del navegador</string>
+    <string name="settings_hub_browser_description">Permitir que las extensiones del navegador emparejadas se conecten a Desktop Hub. Activar esto no registra los manifiestos del host de mensajería nativa.</string>
+    <string name="settings_hub_browser_manifest_status">Registro del manifiesto: no registrado. Esta versión no instala ni elimina los manifiestos del host de mensajería nativa de Chrome o Firefox, y no detecta los navegadores instalados.</string>
+    <string name="settings_hub_clients_title">Clientes conectados / emparejados</string>
+    <string name="settings_hub_clients_empty">Aún no hay clientes emparejados. Una extensión del navegador debe aprobarse en la primera conexión. La CLI puede conectarse cuando la sincronización con la CLI está activada.</string>
+    <string name="settings_hub_client_type_cli">CLI</string>
+    <string name="settings_hub_client_type_chrome">Extensión de Chrome</string>
+    <string name="settings_hub_client_type_firefox">Extensión de Firefox</string>
+    <string name="settings_hub_client_type_other">Otro</string>
+    <string name="settings_hub_client_last_seen">Visto por última vez: %1$s</string>
+    <string name="settings_hub_client_last_seen_never">Visto por última vez: nunca</string>
+    <string name="settings_hub_client_paired">Emparejado: %1$s</string>
+    <string name="settings_hub_client_paired_never">Emparejado: desconocido</string>
+    <string name="settings_hub_revoke">Revocar</string>
+    <string name="settings_hub_revoke_content_description">Revocar %1$s</string>
+    <string name="settings_hub_pair_request_title">¿Permitir que este cliente se conecte?</string>
+    <string name="settings_hub_pair_request_message">%1$s quiere conectarse a Desktop Hub. Apruébalo solo si confías en esta solicitud. Código de vinculación: %2$s.</string>
+    <string name="settings_hub_pair_allow">Permitir</string>
+    <string name="settings_hub_pair_deny">Denegar</string>
 </resources>

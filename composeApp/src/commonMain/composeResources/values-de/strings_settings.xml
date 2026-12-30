@@ -89,4 +89,33 @@
     <string name="desktop_tray_quick_view">Schnellansicht</string>
     <string name="desktop_tray_quit">TwoFac beenden</string>
     <string name="desktop_tray_popup_title">TwoFac Tray</string>
+
+    <!-- Desktop Hub und verbundene Clients -->
+    <string name="settings_hub_section_title">Desktop Hub und verbundene Clients</string>
+    <string name="settings_hub_status">Desktop Hub wird von dieser laufenden App bereitgestellt. Dieser Bildschirm prüft nicht, ob der lokale Socket oder die Named Pipe bereit ist.</string>
+    <string name="settings_hub_tray_guidance_disabled">Das Tray-Symbol ist aus. Schalte es oben ein, damit Desktop Hub im Hintergrund für die CLI und Browser-Erweiterungen verfügbar bleibt, wenn das Hauptfenster geschlossen ist.</string>
+    <string name="settings_hub_tray_guidance_enabled">Das Tray-Symbol ist an, sodass Desktop Hub nach dem Schließen des Hauptfensters für die CLI und Browser-Erweiterungen verfügbar bleiben kann.</string>
+    <string name="settings_hub_cli_title">CLI-Synchronisierung aktivieren</string>
+    <string name="settings_hub_cli_description">Der TwoFac-CLI dieses Benutzerkontos erlauben, sich mit Desktop Hub zu verbinden.</string>
+    <string name="settings_hub_cli_status_enabled">CLI-Clients können sich verbinden, solange diese App läuft. Der Live-Verbindungsstatus wird hier nicht geprüft.</string>
+    <string name="settings_hub_cli_status_disabled">CLI-Clients sind blockiert, bis dies eingeschaltet ist.</string>
+    <string name="settings_hub_browser_title">Browser-Erweiterungssynchronisierung aktivieren</string>
+    <string name="settings_hub_browser_description">Gekoppelten Browser-Erweiterungen erlauben, sich mit Desktop Hub zu verbinden. Das Einschalten registriert keine Native-Messaging-Host-Manifeste.</string>
+    <string name="settings_hub_browser_manifest_status">Manifestregistrierung: nicht registriert. Diese Version installiert oder entfernt keine Native-Messaging-Host-Manifeste für Chrome oder Firefox und erkennt installierte Browser nicht.</string>
+    <string name="settings_hub_clients_title">Verbundene / gekoppelte Clients</string>
+    <string name="settings_hub_clients_empty">Noch keine gekoppelten Clients. Eine Browser-Erweiterung muss bei der ersten Verbindung bestätigt werden. Die CLI kann sich verbinden, wenn die CLI-Synchronisierung aktiv ist.</string>
+    <string name="settings_hub_client_type_cli">CLI</string>
+    <string name="settings_hub_client_type_chrome">Chrome-Erweiterung</string>
+    <string name="settings_hub_client_type_firefox">Firefox-Erweiterung</string>
+    <string name="settings_hub_client_type_other">Sonstiges</string>
+    <string name="settings_hub_client_last_seen">Zuletzt gesehen: %1$s</string>
+    <string name="settings_hub_client_last_seen_never">Zuletzt gesehen: nie</string>
+    <string name="settings_hub_client_paired">Gekoppelt: %1$s</string>
+    <string name="settings_hub_client_paired_never">Gekoppelt: unbekannt</string>
+    <string name="settings_hub_revoke">Widerrufen</string>
+    <string name="settings_hub_revoke_content_description">%1$s widerrufen</string>
+    <string name="settings_hub_pair_request_title">Diesem Client die Verbindung erlauben?</string>
+    <string name="settings_hub_pair_request_message">%1$s möchte sich mit Desktop Hub verbinden. Erlaube dies nur, wenn du der Anfrage vertraust. Kopplungscode: %2$s.</string>
+    <string name="settings_hub_pair_allow">Erlauben</string>
+    <string name="settings_hub_pair_deny">Ablehnen</string>
 </resources>
