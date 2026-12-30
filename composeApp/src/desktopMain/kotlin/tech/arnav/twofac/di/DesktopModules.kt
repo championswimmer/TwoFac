@@ -25,6 +25,7 @@ import tech.arnav.twofac.hub.DesktopHubPaths
 import tech.arnav.twofac.hub.DesktopHubServer
 import tech.arnav.twofac.hub.DesktopHubUiEvents
 import tech.arnav.twofac.hub.DesktopHubVaultService
+import tech.arnav.twofac.hub.DesktopHubClientAuthorizer
 import tech.arnav.twofac.hub.createHubTransport
 
 val desktopBackupModule = module {
@@ -48,6 +49,7 @@ val desktopOnboardingModule = module {
 val desktopHubModule = module {
     single { DesktopHubPaths.forCurrentOs() }
     single { DesktopHubUiEvents() }
+    single { DesktopHubClientAuthorizer(get(), get()) }
     single {
         val endpoint = get<DesktopHubEndpoint>()
         DesktopHubDiscoveryWriter(
@@ -64,6 +66,7 @@ val desktopHubModule = module {
             accountsViewModel = get(),
             operationGate = get(),
             eventBus = get(),
+            clientAuthorizer = get(),
             desktopVersion = desktopVersion(),
         )
     }
@@ -74,6 +77,7 @@ val desktopHubModule = module {
             requestHandler = get<DesktopHubVaultService>(),
             vaultEvents = get<VaultUnlockCoordinator>().events,
             accountEvents = get<VaultEventBus>().accountsChanged,
+            clientAccessInvalidations = get<DesktopSettingsManager>().accessInvalidations,
             uiEvents = get(),
         )
     }

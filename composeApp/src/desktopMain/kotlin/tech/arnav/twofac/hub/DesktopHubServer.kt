@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import tech.arnav.twofac.lib.hub.HubAccountsChangedEvent
+import tech.arnav.twofac.lib.hub.HubClientType
 import tech.arnav.twofac.lib.hub.HubEvent
 import tech.arnav.twofac.lib.hub.HubFrameCodec
 import tech.arnav.twofac.lib.hub.HubFrameDecoder
@@ -20,6 +21,7 @@ import tech.arnav.twofac.lib.hub.HubSubscribeParams
 import tech.arnav.twofac.lib.hub.HubVaultState
 import tech.arnav.twofac.lib.hub.HubVaultStateChangedEvent
 import tech.arnav.twofac.session.VaultUnlockEvent
+import tech.arnav.twofac.settings.DesktopClientAccessInvalidation
 import java.io.IOException
 import java.nio.channels.ClosedChannelException
 import java.util.UUID
@@ -31,6 +33,7 @@ class DesktopHubServer internal constructor(
     private val requestHandler: DesktopHubRequestHandler,
     private val vaultEvents: SharedFlow<VaultUnlockEvent>? = null,
     private val accountEvents: SharedFlow<Unit>? = null,
+    private val clientAccessInvalidations: SharedFlow<DesktopClientAccessInvalidation>? = null,
     private val uiEvents: DesktopHubUiEvents = DesktopHubUiEvents(),
 ) : AutoCloseable {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -44,6 +47,19 @@ class DesktopHubServer internal constructor(
         started = true
         discoveryWriter.write()
         acceptJob = scope.launch { acceptConnections() }
+        clientAccessInvalidations?.let { source ->
+            scope.launch {
+                source.collect { invalidation ->
+                    sessions.toList().filter {
+                        (invalidation.clientId != null && it.clientId == invalidation.clientId) ||
+                            (invalidation.clientType != null && it.clientType == invalidation.clientType)
+                    }.forEach {
+                        sessions -= it
+                        it.close()
+                    }
+                }
+            }
+        }
         accountEvents?.let { source ->
             scope.launch {
                 source.collect {
@@ -128,8 +144,8 @@ class DesktopHubServer internal constructor(
                 if (request.clientId == "desktop-instance" && request.method == HubMethod.PING) {
                     uiEvents.requestFocus()
                 }
-                if (request.method == HubMethod.SUBSCRIBE) {
-                    val events = try {
+                val subscribedEvents = if (request.method == HubMethod.SUBSCRIBE) {
+                    try {
                         HubProtocolCodec.decodePayload(
                             requireNotNull(request.params),
                             HubSubscribeParams.serializer(),
@@ -137,10 +153,19 @@ class DesktopHubServer internal constructor(
                     } catch (_: Throwable) {
                         emptySet()
                     }
-                    session.subscriptions.clear()
-                    session.subscriptions += events
+                } else {
+                    null
                 }
-                session.sendResponse(requestHandler.handle(request))
+                val response = requestHandler.handle(request)
+                if (response.error == null) {
+                    session.clientId = request.clientId
+                    if (request.clientType != null) session.clientType = request.clientType
+                    if (subscribedEvents != null) {
+                        session.subscriptions.clear()
+                        session.subscriptions += subscribedEvents
+                    }
+                }
+                session.sendResponse(response)
             }
         }
     }
@@ -187,6 +212,10 @@ private class DesktopHubSession(
     val connection: HubConnection,
 ) : AutoCloseable {
     val subscriptions = ConcurrentHashMap.newKeySet<HubMethod>()
+    @Volatile
+    var clientId: String? = null
+    @Volatile
+    var clientType: HubClientType? = null
 
     suspend fun sendResponse(response: HubResponse) {
         send(HubFrameCodec.encode(HubProtocolCodec.encodeResponse(response)))

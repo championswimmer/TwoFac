@@ -19,6 +19,7 @@ class HubProtocolCodecTest {
                 HubGetOtpsParams.serializer(),
             ),
             clientId = "client-1",
+            clientType = HubClientType.CLI,
             sessionToken = "session-token",
         )
 

@@ -115,7 +115,7 @@
     <string name="settings_hub_revoke">失効</string>
     <string name="settings_hub_revoke_content_description">%1$s を失効にする</string>
     <string name="settings_hub_pair_request_title">このクライアントの接続を許可しますか？</string>
-    <string name="settings_hub_pair_request_message">%1$s が Desktop Hub への接続を要求しています。クライアントに表示された 6 文字の英数字コードが %2$s と一致することを確認してください。</string>
+    <string name="settings_hub_pair_request_message">%1$s が Desktop Hub への接続を要求しています。信頼できるリクエストのみ許可してください。ペアリングコード：%2$s。</string>
     <string name="settings_hub_pair_allow">許可</string>
     <string name="settings_hub_pair_deny">拒否</string>
 </resources>

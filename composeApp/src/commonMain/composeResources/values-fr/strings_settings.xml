@@ -117,7 +117,7 @@ Un nouveau fichier de stockage sera créé lors de la prochaine exécution/utili
     <string name="settings_hub_revoke">Révoquer</string>
     <string name="settings_hub_revoke_content_description">Révoquer %1$s</string>
     <string name="settings_hub_pair_request_title">Autoriser ce client à se connecter ?</string>
-    <string name="settings_hub_pair_request_message">%1$s veut se connecter à Desktop Hub. Confirmez que le code alphanumérique de six caractères affiché par le client correspond à %2$s.</string>
+    <string name="settings_hub_pair_request_message">%1$s veut se connecter à Desktop Hub. Autorisez uniquement cette demande si vous lui faites confiance. Code d’association : %2$s.</string>
     <string name="settings_hub_pair_allow">Autoriser</string>
     <string name="settings_hub_pair_deny">Refuser</string>
 </resources>

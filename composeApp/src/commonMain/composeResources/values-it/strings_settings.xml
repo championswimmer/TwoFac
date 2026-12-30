@@ -115,7 +115,7 @@
     <string name="settings_hub_revoke">Revoca</string>
     <string name="settings_hub_revoke_content_description">Revoca %1$s</string>
     <string name="settings_hub_pair_request_title">Consentire a questo client di connettersi?</string>
-    <string name="settings_hub_pair_request_message">%1$s vuole connettersi a Desktop Hub. Conferma che il codice alfanumerico di sei caratteri mostrato dal client corrisponda a %2$s.</string>
+    <string name="settings_hub_pair_request_message">%1$s vuole connettersi a Desktop Hub. Approva solo se ritieni affidabile questa richiesta. Codice di associazione: %2$s.</string>
     <string name="settings_hub_pair_allow">Consenti</string>
     <string name="settings_hub_pair_deny">Nega</string>
 </resources>

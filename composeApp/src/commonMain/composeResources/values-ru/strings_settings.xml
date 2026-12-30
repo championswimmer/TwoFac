@@ -115,7 +115,7 @@
     <string name="settings_hub_revoke">Отозвать</string>
     <string name="settings_hub_revoke_content_description">Отозвать %1$s</string>
     <string name="settings_hub_pair_request_title">Разрешить этому клиенту подключение?</string>
-    <string name="settings_hub_pair_request_message">%1$s хочет подключиться к Desktop Hub. Подтвердите, что шестисимвольный буквенно-цифровой код, показанный клиентом, совпадает с %2$s.</string>
+    <string name="settings_hub_pair_request_message">%1$s хочет подключиться к Desktop Hub. Разрешайте только доверенный запрос. Код сопряжения: %2$s.</string>
     <string name="settings_hub_pair_allow">Разрешить</string>
     <string name="settings_hub_pair_deny">Отклонить</string>
 </resources>

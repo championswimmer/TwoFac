@@ -147,11 +147,8 @@ actual fun PlatformSettingsContent(onQuit: (() -> Unit)?) {
 
 /**
  * Settings-only surface. Native messaging host manifest install/removal is issue #213 and is
- * intentionally not performed here. Live socket readiness is not probed; hub classes stay untouched.
+ * intentionally not performed here. This screen reports hosting readiness without probing the socket.
  *
- * Expected manager API in [tech.arnav.twofac.settings], not defined in this file:
- * [PairedClientType] CLI, CHROME_EXTENSION, FIREFOX_EXTENSION, OTHER;
- * [PairedClientRecord] clientId, clientType, displayName, pairedAtEpochMillis, lastSeenEpochMillis.
  */
 @Composable
 private fun DesktopHubClientsCard(

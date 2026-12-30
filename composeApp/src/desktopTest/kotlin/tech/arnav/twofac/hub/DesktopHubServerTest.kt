@@ -2,14 +2,21 @@ package tech.arnav.twofac.hub
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonPrimitive
 import tech.arnav.twofac.lib.hub.DesktopHubDescriptorCodec
+import tech.arnav.twofac.lib.hub.HubClientType
+import tech.arnav.twofac.lib.hub.HubFrameCodec
 import tech.arnav.twofac.lib.hub.HubMethod
 import tech.arnav.twofac.lib.hub.HubPingResult
+import tech.arnav.twofac.lib.hub.HubRequest
 import tech.arnav.twofac.lib.hub.HubProtocolCodec
 import tech.arnav.twofac.lib.hub.HubResponse
+import tech.arnav.twofac.settings.DesktopClientAccessInvalidation
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
 import kotlin.io.path.deleteRecursively
@@ -81,6 +88,52 @@ class DesktopHubServerTest {
     }
 
     @Test
+    fun `access invalidation closes an active client session`() = runBlocking {
+        val directory = Files.createTempDirectory("twofac-hub-invalidation-test")
+        val transport = TestHubTransport()
+        val connection = TestHubConnection()
+        val invalidations = MutableSharedFlow<DesktopClientAccessInvalidation>(extraBufferCapacity = 1)
+        val handler = DesktopHubRequestHandler { request ->
+            HubResponse(
+                id = request.id,
+                method = request.method,
+                result = JsonPrimitive(true),
+                clientId = request.clientId,
+            )
+        }
+        val server = DesktopHubServer(
+            transport = transport,
+            discoveryWriter = DesktopHubDiscoveryWriter(directory, transport.endpoint, "test-version"),
+            requestHandler = handler,
+            clientAccessInvalidations = invalidations,
+        )
+
+        try {
+            server.start()
+            transport.connections.send(connection)
+            connection.reads.send(
+                HubFrameCodec.encode(
+                    HubProtocolCodec.encodeRequest(
+                        HubRequest(
+                            id = "request-1",
+                            method = HubMethod.LIST_ACCOUNTS,
+                            clientId = "cli-1",
+                            clientType = HubClientType.CLI,
+                        ),
+                    ),
+                ),
+            )
+            withTimeout(5_000) { connection.writes.receive() }
+
+            invalidations.emit(DesktopClientAccessInvalidation(clientType = HubClientType.CLI))
+            withTimeout(5_000) { connection.closed.await() }
+        } finally {
+            server.close()
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `unix transport rejects a second active bind without deleting it`() = runBlocking {
         if (System.getProperty("os.name").lowercase().contains("windows")) return@runBlocking
         val directory = Files.createTempDirectory("twofac-hub-bind-test")
@@ -102,5 +155,37 @@ class DesktopHubServerTest {
             first.close()
             directory.deleteRecursively()
         }
+    }
+}
+
+private class TestHubTransport : HubTransport {
+    override val endpoint: String = "test-endpoint"
+    val connections = Channel<HubConnection>(1)
+
+    override fun prepare() = Unit
+
+    override suspend fun accept(): HubConnection = connections.receive()
+
+    override fun close() {
+        connections.close()
+    }
+}
+
+private class TestHubConnection : HubConnection {
+    override val peerDescription: String = "uid=test"
+    val reads = Channel<ByteArray>(1)
+    val writes = Channel<ByteArray>(1)
+    val closed = CompletableDeferred<Unit>()
+
+    override suspend fun readChunk(): ByteArray? = reads.receiveCatching().getOrNull()
+
+    override suspend fun write(bytes: ByteArray) {
+        writes.send(bytes)
+    }
+
+    override fun close() {
+        reads.close()
+        writes.close()
+        closed.complete(Unit)
     }
 }

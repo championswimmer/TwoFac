@@ -122,7 +122,7 @@
     <string name="settings_hub_revoke">Revoke</string>
     <string name="settings_hub_revoke_content_description">Revoke %1$s</string>
     <string name="settings_hub_pair_request_title">Allow this client to connect?</string>
-    <string name="settings_hub_pair_request_message">%1$s wants to connect to Desktop Hub. Confirm the six-character alphanumeric code shown by the client matches %2$s.</string>
+    <string name="settings_hub_pair_request_message">%1$s wants to connect to Desktop Hub. Only approve if you trust this request. Pairing code: %2$s.</string>
     <string name="settings_hub_pair_allow">Allow</string>
     <string name="settings_hub_pair_deny">Deny</string>
 </resources>

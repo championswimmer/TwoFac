@@ -12,11 +12,19 @@ The current protocol is `1.0`. Receivers accept compatible `1.x` versions and re
 
 ## Operations and events
 
-Read operations are `hub.ping`, `hub.getStatus`, `accounts.list`, and `accounts.getOtps`. Session operations are `vault.unlockBiometric`, `vault.unlockManual`, and `vault.lock`. Mutations are `accounts.add`, `accounts.addBatch`, `accounts.delete`, and `accounts.updateColor`.
+Read operations are `hub.ping`, `hub.getStatus`, `accounts.list`, and `accounts.getOtps`. Pairing uses `hub.pairClient`. Session operations are `vault.unlockBiometric`, `vault.unlockManual`, and `vault.lock`. Mutations are `accounts.add`, `accounts.addBatch`, `accounts.delete`, and `accounts.updateColor`.
 
 `hub.subscribe` enables `vault.locked`, `vault.unlocked`, `accounts.changed`, and `hub.shuttingDown` events. Desktop remains the authority for vault unlock policy, including periodic manual reauthentication.
 
 `accounts.list` and `accounts.getOtps` response models expose only display metadata and short-lived generated codes. `otpauth://` URIs are accepted on add/import requests, but raw seeds, encrypted account blobs, password/passkey material, and sensitive request credentials are never standard response fields.
+
+## Client trust and credentials
+
+`hub.pairClient` accepts a `clientType` (`CLI`, `CHROME_EXTENSION`, `FIREFOX_EXTENSION`, or `OTHER`) and a `displayName` in addition to the request envelope's `clientId`. Desktop must have the corresponding integration switch enabled, then waits for an explicit in-app allow/deny decision. The successful result returns a random `sessionToken` once. Paired clients persist that token using their platform's protected storage and send it on every request after `hub.ping` and `hub.pairClient`. A same-user, peer-verified CLI may identify itself with `clientType = CLI` and use its enabled Desktop CLI integration without pairing; its client ID is still tombstoned after revocation, and it may optionally pair for a token-backed session.
+
+Desktop stores only a salted hash of the token. Enabling an integration is required but does not bypass authorization; every paired request is checked against the client record, token hash, and current integration switch. Revocation or disabling an integration disconnects active sessions and invalidates the credential. Unknown, revoked, or missing credentials receive `PAIRING_REQUIRED`; disabled or invalid credentials receive `UNAUTHORIZED_CLIENT`. Pairing and manual-password unlock attempts are rate-limited independently per client.
+
+`hub.ping` remains unauthenticated for discovery. It does not expose account or vault state. All account, event-subscription, vault, and status operations require either a valid paired token or the enabled, peer-verified same-user CLI path.
 
 ## Discovery
 

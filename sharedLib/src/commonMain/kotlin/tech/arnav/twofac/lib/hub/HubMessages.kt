@@ -16,6 +16,7 @@ data class HubRequest(
     val method: HubMethod,
     val params: JsonElement? = null,
     val clientId: String? = null,
+    val clientType: HubClientType? = null,
     val sessionToken: String? = null,
 )
 
@@ -106,6 +107,20 @@ data class HubOtpResult(
     val account: HubDisplayAccount,
     val codes: HubOtpCodes,
     val nextCodeAt: Long,
+)
+
+@PublicApi
+@Serializable
+data class HubPairClientParams(
+    val clientType: HubClientType,
+    val displayName: String,
+)
+
+@PublicApi
+@Serializable
+data class HubPairClientResult(
+    val clientId: String,
+    val sessionToken: String,
 )
 
 @PublicApi
