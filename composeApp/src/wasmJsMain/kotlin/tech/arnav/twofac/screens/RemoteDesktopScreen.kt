@@ -702,6 +702,7 @@ private fun DesktopMigrationDialogs(
                 busy = busy,
                 title = stringResource(Res.string.desktop_link_migration_password_title),
                 description = stringResource(Res.string.desktop_link_migration_password_body),
+                actionLabel = stringResource(Res.string.desktop_link_action_import),
                 onSubmit = onImport,
                 onDismiss = { onPasswordModeChange(RemotePasswordMode.NONE) },
             )
@@ -731,6 +732,7 @@ private fun DesktopPasswordDialog(
     busy: Boolean,
     title: String,
     description: String,
+    actionLabel: String = stringResource(Res.string.action_unlock),
     onSubmit: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -784,7 +786,7 @@ private fun DesktopPasswordDialog(
                     onSubmit(submitted)
                 },
                 enabled = password.isNotBlank() && !busy,
-            ) { Text(stringResource(Res.string.action_unlock)) }
+            ) { Text(actionLabel) }
         },
         dismissButton = {
             TextButton(
