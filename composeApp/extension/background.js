@@ -146,6 +146,7 @@
 
     const onNativeDisconnect = (port) => {
         const errorMessage = getRuntimeError() ?? port.error?.message ?? port.error?.toString?.() ?? null;
+        port.__twofacDisconnected = true;
         if (nativePort === port) nativePort = null;
         if (port.__twofacSilentDisconnect) return;
         const status = missingHostMessage(errorMessage) ? "HOST_NOT_FOUND" : "DISCONNECTED";
@@ -157,7 +158,7 @@
         if (nativePort) return nativePort;
         const port = extensionRuntime.connectNative(HOST_NAME);
         nativePort = port;
-        port.onMessage.addListener((message) => void onNativeMessage(message));
+        port.onMessage.addListener((message) => void onNativeMessage(port, message));
         port.onDisconnect.addListener(() => onNativeDisconnect(port));
         return port;
     };
@@ -170,7 +171,13 @@
         return sanitized;
     };
 
-    const onNativeMessage = async (message) => {
+    const canFinalizePair = (entry, port) =>
+        pending.get(entry.wireId) === entry &&
+        entry.port === port &&
+        nativePort === port &&
+        !port.__twofacDisconnected;
+
+    const onNativeMessage = async (port, message) => {
         if (!message || typeof message !== "object" || Array.isArray(message)) return;
         if (message.type === "event") {
             broadcast(JSON.stringify(message));
@@ -179,7 +186,7 @@
         if (message.type !== "response" || typeof message.id !== "string") return;
 
         const entry = pending.get(message.id);
-        if (!entry) return;
+        if (!entry || entry.port !== port) return;
         let response = { ...message, id: entry.originalId };
         if (entry.method === "hub.pairClient") {
             clearTimeout(entry.timer);
@@ -189,6 +196,11 @@
                 const token = typeof result.sessionToken === "string" ? result.sessionToken : "";
                 const pairedClientId = result.clientId;
                 const currentIdentity = await loadIdentity().catch(() => identity);
+                if (!canFinalizePair(entry, port)) {
+                    resolvePending(entry, "DISCONNECTED");
+                    releaseUnusedNativePort();
+                    return;
+                }
                 if (token && currentIdentity && pairedClientId === currentIdentity.clientId) {
                     try {
                         await storageSet({ [SESSION_TOKEN_KEY]: token });
@@ -196,6 +208,11 @@
                         broadcast("PREFERENCES_CHANGED", entry.viewPort);
                     } catch {
                         // Never expose or acknowledge a token that could not be persisted.
+                        resolvePending(entry, "DISCONNECTED");
+                        releaseUnusedNativePort();
+                        return;
+                    }
+                    if (!canFinalizePair(entry, port)) {
                         resolvePending(entry, "DISCONNECTED");
                         releaseUnusedNativePort();
                         return;
@@ -255,7 +272,9 @@
             }
 
             try {
-                ensureNativePort().postMessage(envelope);
+                const port = ensureNativePort();
+                entry.port = port;
+                port.postMessage(envelope);
             } catch (error) {
                 resolvePending(entry, missingHostMessage(error?.message) ? "HOST_NOT_FOUND" : "DISCONNECTED");
                 disconnectNativePort(true);
@@ -285,7 +304,7 @@
 
     const handlePreferenceSet = async (viewPort, requestId, key, value) => {
         if (!isAllowedPreference(key, value)) {
-            postToView(viewPort, { kind: "preference", requestId, success: false });
+            postToView(viewPort, { kind: "preference", requestId, value: false });
             return;
         }
         const storageKey = PREFERENCE_PREFIX + key;
@@ -295,9 +314,9 @@
                 await storageSet({ [storageKey]: value });
                 broadcast("PREFERENCES_CHANGED", viewPort);
             }
-            postToView(viewPort, { kind: "preference", requestId, success: true });
+            postToView(viewPort, { kind: "preference", requestId, value: true });
         } catch {
-            postToView(viewPort, { kind: "preference", requestId, success: false });
+            postToView(viewPort, { kind: "preference", requestId, value: false });
         }
     };
 

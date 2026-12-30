@@ -27,9 +27,8 @@ internal class NativeBridge {
     }.getOrNull()
 
     suspend fun setPreference(key: String, value: String) {
-        runCatching {
-            NativeBridgeInterop.setPreference(key, value).await<NativeBridgeMutationResult>()
-        }
+        val result = NativeBridgeInterop.setPreference(key, value).await<NativeBridgeMutationResult>()
+        check(result.success) { "Extension preference update failed" }
     }
 
     fun disconnect() {

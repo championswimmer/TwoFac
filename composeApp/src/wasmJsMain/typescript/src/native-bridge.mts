@@ -17,7 +17,7 @@ type ExtensionGlobals = typeof globalThis & {
 
 type PendingCall = {
   kind: "request" | "preference";
-  resolve: (value: string | null) => void;
+  resolve: (value: string | boolean | null) => void;
   timer: ReturnType<typeof setTimeout>;
 };
 
@@ -76,7 +76,7 @@ const onBackgroundMessage = (message: unknown): void => {
   } else if (call.kind === "preference" && envelope.kind === "preference") {
     clearTimeout(call.timer);
     pending.delete(id);
-    if (typeof envelope.value === "string") call.resolve(envelope.value);
+    if (typeof envelope.value === "string" || typeof envelope.value === "boolean") call.resolve(envelope.value);
     else call.resolve(null);
   }
 };
@@ -129,7 +129,11 @@ export const request = async (json: string): Promise<{ value: string }> => {
       if (!pending.delete(id)) return;
       resolve(DISCONNECTED);
     }, timeout);
-    pending.set(id, { kind: "request", resolve: (value) => resolve(value ?? DISCONNECTED), timer });
+    pending.set(id, {
+      kind: "request",
+      resolve: (value) => resolve(typeof value === "string" ? value : DISCONNECTED),
+      timer,
+    });
   });
 
   try {
@@ -146,12 +150,12 @@ export const request = async (json: string): Promise<{ value: string }> => {
   return { value: await response };
 };
 
-const preferenceCall = async (kind: "preference.get" | "preference.set", key: string, value?: string): Promise<string | null> => {
+const preferenceCall = async (kind: "preference.get" | "preference.set", key: string, value?: string): Promise<string | boolean | null> => {
   if (!isSupported()) return null;
   const port = connectView();
   if (!port) return null;
   const id = requestId();
-  const response = new Promise<string | null>((resolve) => {
+  const response = new Promise<string | boolean | null>((resolve) => {
     const timer = setTimeout(() => {
       if (!pending.delete(id)) return;
       resolve(null);
@@ -174,14 +178,14 @@ const preferenceCall = async (kind: "preference.get" | "preference.set", key: st
   return response;
 };
 
-export const preference = async (key: string): Promise<{ value: string | null }> => ({
-  value: await preferenceCall("preference.get", key),
-});
-
-export const setPreference = async (key: string, value: string): Promise<{ success: boolean }> => {
-  await preferenceCall("preference.set", key, value);
-  return { success: true };
+export const preference = async (key: string): Promise<{ value: string | null }> => {
+  const result = await preferenceCall("preference.get", key);
+  return { value: typeof result === "string" ? result : null };
 };
+
+export const setPreference = async (key: string, value: string): Promise<{ success: boolean }> => ({
+  success: (await preferenceCall("preference.set", key, value)) === true,
+});
 
 export const disconnect = (): void => {
   const port = viewPort;

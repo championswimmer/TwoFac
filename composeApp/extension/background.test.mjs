@@ -35,7 +35,14 @@ const flush = async () => {
   await new Promise((resolve) => setImmediate(resolve));
 };
 
-const fixture = ({ firefox = false, fakeTimers = false, randomUUID = () => "stable-client-id", deferIdentity = false } = {}) => {
+const fixture = ({
+  firefox = false,
+  fakeTimers = false,
+  randomUUID = () => "stable-client-id",
+  deferIdentity = false,
+  deferTokenWrite = false,
+  failPreferenceWrite = false,
+} = {}) => {
   const nativePorts = [];
   const storage = {};
   const connectEvent = new Event();
@@ -53,6 +60,7 @@ const fixture = ({ firefox = false, fakeTimers = false, randomUUID = () => "stab
     },
   };
   const identityReads = [];
+  const tokenWrites = [];
   const local = {
     get(keys, callback) {
       const names = Array.isArray(keys) ? keys : [keys];
@@ -66,6 +74,21 @@ const fixture = ({ firefox = false, fakeTimers = false, randomUUID = () => "stab
       return Promise.resolve(result);
     },
     set(items, callback) {
+      if (deferTokenWrite && "twofac.native.sessionToken" in items) {
+        return new Promise((resolve) => {
+          tokenWrites.push(() => {
+            Object.assign(storage, items);
+            callback?.();
+            resolve();
+          });
+        });
+      }
+      if (failPreferenceWrite && Object.keys(items).some((key) => key.startsWith("twofac.native.preference."))) {
+        runtime.lastError = { message: "storage quota exceeded" };
+        callback?.();
+        runtime.lastError = undefined;
+        return Promise.resolve();
+      }
       Object.assign(storage, items);
       callback?.();
       return Promise.resolve();
@@ -101,8 +124,11 @@ const fixture = ({ firefox = false, fakeTimers = false, randomUUID = () => "stab
   const releaseIdentity = () => {
     for (const release of identityReads.splice(0)) release();
   };
+  const releaseTokenWrites = () => {
+    for (const release of tokenWrites.splice(0)) release();
+  };
 
-  return { runtime, storage, nativePorts, connectView, callbacks, releaseIdentity };
+  return { runtime, storage, nativePorts, connectView, callbacks, releaseIdentity, releaseTokenWrites };
 };
 
 const request = (port, id, method, extra = {}) => port.emit({
@@ -187,6 +213,50 @@ test("an abandoned view cannot open a native port after identity loading complet
   releaseIdentity();
   await flush();
   assert.equal(nativePorts.length, 0);
+});
+
+test("pair disconnect during finalization identity await does not acknowledge or persist", async () => {
+  const { connectView, storage, nativePorts } = fixture();
+  const view = connectView();
+  request(view, "pair-identity-disconnect", "hub.pairClient", { params: { clientType: "CHROME_EXTENSION" } });
+  await flush();
+  const native = nativePorts[0];
+
+  native.emit({
+    protocolVersion: "1.0",
+    id: native.sent[0].id,
+    type: "response",
+    method: "hub.pairClient",
+    result: { clientId: "stable-client-id", sessionToken: "never-persisted" },
+  });
+  native.disconnect();
+  await flush();
+
+  assert.equal(storage["twofac.native.sessionToken"], undefined);
+  assert.equal(responseFor(view, view.sent, "transport-pair-identity-disconnect"), "DISCONNECTED");
+});
+
+test("pair token saved before a disconnect remains persisted without a success acknowledgement", async () => {
+  const { connectView, storage, nativePorts, releaseTokenWrites } = fixture({ deferTokenWrite: true });
+  const view = connectView();
+  request(view, "pair-write-disconnect", "hub.pairClient", { params: { clientType: "CHROME_EXTENSION" } });
+  await flush();
+  const native = nativePorts[0];
+
+  native.emit({
+    protocolVersion: "1.0",
+    id: native.sent[0].id,
+    type: "response",
+    method: "hub.pairClient",
+    result: { clientId: "stable-client-id", sessionToken: "saved-despite-disconnect" },
+  });
+  await flush();
+  native.disconnect();
+  releaseTokenWrites();
+  await flush();
+
+  assert.equal(storage["twofac.native.sessionToken"], "saved-despite-disconnect");
+  assert.equal(responseFor(view, view.sent, "transport-pair-write-disconnect"), "DISCONNECTED");
 });
 
 test("request injection is stable, browser-specific, and pair responses are sanitized", async () => {
@@ -311,7 +381,17 @@ test("preferences stay extension-only, validate keys, and notify only other view
   popup.emit({ kind: "preference.set", requestId: "secret", key: "otp", value: "123456" });
   await flush();
   assert.equal("twofac.native.preference.otp" in storage, false);
-  assert.equal(popup.sent.find((message) => message.requestId === "secret")?.success, false);
+  assert.equal(popup.sent.find((message) => message.requestId === "secret")?.value, false);
+});
+
+test("preference storage failure returns a failed boolean mutation result", async () => {
+  const { connectView, storage } = fixture({ failPreferenceWrite: true });
+  const view = connectView();
+  view.emit({ kind: "preference.set", requestId: "set-fails", key: "mode", value: "standalone" });
+  await flush();
+
+  assert.equal(view.sent.find((message) => message.requestId === "set-fails")?.value, false);
+  assert.equal(storage["twofac.native.preference.mode"], undefined);
 });
 
 test("raw Hub events are forwarded and request timeouts close the native port", async () => {
