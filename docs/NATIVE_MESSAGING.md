@@ -2,7 +2,7 @@
 
 TwoFac's small Kotlin/Native executable (`twofac-native-host`) connects the browser extension to the Desktop Hub. It uses browser native-messaging framing: a four-byte little-endian length followed by one UTF-8 JSON message. Browsers launch it with `stdio`; it does not open a network listener or read the vault directly.
 
-The host and desktop exchange the shared `HubRequest`/`HubResponse` contract. Browser requests must identify `CHROME_EXTENSION` unless a Firefox pairing request explicitly identifies `FIREFOX_EXTENSION`. `hub.launchDesktop` is a host-only method. Offline `hub.ping`, `hub.getStatus`, and launch responses report a `result.state` (`DESKTOP_NOT_INSTALLED`, `DESKTOP_INSTALLED_NOT_RUNNING`, or `DESKTOP_RUNNING`) and `result.canLaunchDesktop`.
+The host and desktop exchange the shared `HubRequest`/`HubResponse` contract. Chrome-family requests identify `CHROME_EXTENSION`. Firefox requests must explicitly identify `FIREFOX_EXTENSION` on every request, including after pairing; an omitted client type is normalized to `CHROME_EXTENSION`. `hub.launchDesktop` is a host-only method. Offline `hub.ping`, `hub.getStatus`, and launch responses report a `result.state` (`DESKTOP_NOT_INSTALLED`, `DESKTOP_INSTALLED_NOT_RUNNING`, or `DESKTOP_RUNNING`) and `result.canLaunchDesktop`.
 
 ## Build and package
 
@@ -32,11 +32,11 @@ This task leaves a runnable distributable with the helper already present. `pack
 
 ## Browser registration
 
-Release registration must use host name `tech.arnav.twofac` and an absolute executable path. A Chrome manifest has this shape:
+TwoFac registers its native-messaging manifests automatically. Normal desktop startup synchronizes registration from the saved browser-integration setting, and changing the browser-integration toggle applies or removes it immediately. Registration is limited to detected, installed browsers and uses an absolute path to the packaged helper. Release registration uses host name `tech.arnav.twofac.host`. A generated Chromium manifest has this shape:
 
 ```json
 {
-  "name": "tech.arnav.twofac",
+  "name": "tech.arnav.twofac.host",
   "description": "TwoFac desktop integration",
   "path": "/absolute/path/to/twofac-native-host",
   "type": "stdio",
@@ -48,28 +48,28 @@ Release registration must use host name `tech.arnav.twofac` and an absolute exec
 
 Firefox uses the same host name, `path`, and `type`, but `allowed_extensions` contains only `twofac@arnav.tech`. The Chrome store ID is `albmfcdjbemaakmaemedjdnlmbbggkbg`; no Edge store ID is known, so do not invent or register a wildcard Edge origin.
 
-Registration locations for unpackaged/manual installs are:
+Automatic registration locations are:
 
 | OS | Chrome-family | Firefox |
 | --- | --- | --- |
-| Linux | `~/.config/google-chrome/NativeMessagingHosts/tech.arnav.twofac.json` (Chromium: `~/.config/chromium/NativeMessagingHosts/`) | `~/.mozilla/native-messaging-hosts/tech.arnav.twofac.json` |
-| macOS | `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/tech.arnav.twofac.json` | `~/Library/Application Support/Mozilla/NativeMessagingHosts/tech.arnav.twofac.json` |
-| Windows | `HKCU\Software\Google\Chrome\NativeMessagingHosts\tech.arnav.twofac` points to the manifest path | `HKCU\Software\Mozilla\NativeMessagingHosts\tech.arnav.twofac` points to the manifest path |
+| Linux | `~/.config/google-chrome/NativeMessagingHosts/tech.arnav.twofac.host.json` (also the equivalent installed Chromium-family profile locations) | `~/.mozilla/native-messaging-hosts/tech.arnav.twofac.host.json` |
+| macOS | `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/tech.arnav.twofac.host.json` (also detected Chromium-family profiles) | `~/Library/Application Support/Mozilla/NativeMessagingHosts/tech.arnav.twofac.host.json` |
+| Windows | `%LOCALAPPDATA%\TwoFac\NativeMessagingHosts\tech.arnav.twofac.host.chromium.json`; `HKCU\Software\Google\Chrome\NativeMessagingHosts\tech.arnav.twofac.host` (and equivalent detected Chromium-family keys) point to it | `%LOCALAPPDATA%\TwoFac\NativeMessagingHosts\tech.arnav.twofac.host.firefox.json`; `HKCU\Software\Mozilla\NativeMessagingHosts\tech.arnav.twofac.host` points to it |
 
-On Windows, the default value of each registry key is the full manifest path. Package installers should register the installed path rather than copying a hard-coded build path. Restart the browser after registration, and remove the manifest/registry key when uninstalling an unpackaged host.
+The table is descriptive, not a manual installation procedure. TwoFac writes these private manifests/keys; when browser integration is disabled, startup or the toggle removes the known entries. Restart a browser after its registration changes. Package installers do not need a separate native-messaging registration step.
 
 Do not broaden `allowed_origins`/`allowed_extensions`, use `127.0.0.1`, disable descriptor checks, or weaken the Unix peer/process and executable ownership checks. The fixed extension IDs are part of the trust boundary.
 
 ## Development extension
 
-Register a development-only host manifest whose single origin is the unpacked extension's actual ID. Then opt into the native host for `:composeApp:run`:
+Do not create a debug native-messaging manifest by hand. Start TwoFac with the actual unpacked Chrome extension ID so the runtime registrar writes a development-only manifest for detected browsers, then enable browser integration:
 
 ```sh
 ./gradlew :composeApp:run \
   -Ptwofac.nativeHost.debugExtensionId=<unpacked-extension-id>
 ```
 
-Only the `run` task receives `twofac.nativeHost.debugPath` and `twofac.nativeHost.debugExtensionId` JVM properties. The debug host is linked and normalized first. No production task receives a host path or development extension override.
+Only the `run` task receives `twofac.nativeHost.debugPath` and `twofac.nativeHost.debugExtensionId` JVM properties. The debug host is linked and normalized first, and runtime registration uses both properties. Production ignores the debug extension override and uses the release IDs. No production task receives a host path override.
 
 ## Smoke tests and PR CI
 
