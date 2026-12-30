@@ -10,6 +10,7 @@
     "typescript": "^7.1.2"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json"
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test test/*.test.mjs ../../../extension/background.test.mjs"
   }
 }

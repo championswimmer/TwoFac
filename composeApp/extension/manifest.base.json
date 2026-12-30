@@ -22,7 +22,8 @@
   },
   "permissions": [
     "storage",
-    "sidePanel"
+    "sidePanel",
+    "nativeMessaging"
   ],
   "background": {
     "service_worker": "background.js"
