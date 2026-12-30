@@ -20,8 +20,8 @@ from pathlib import Path
 from typing import Any, BinaryIO
 
 MAX_STARTUP_SECONDS = 5.0
-MAX_WARM_MEDIAN_SECONDS = 0.050
-WARM_REQUEST_COUNT = 5
+MAX_STARTUP_MEDIAN_SECONDS = 0.050
+STARTUP_ATTEMPTS = 5
 FRAME_TIMEOUT_SECONDS = 5.0
 EOF_TIMEOUT_SECONDS = 5.0
 
@@ -201,42 +201,42 @@ def abort_host(process: subprocess.Popen[bytes]) -> None:
 def test_offline(binary: Path, root: Path) -> None:
     installed = copy_host(binary, root / "offline-install")
     env = isolated_environment(root / "offline-home")
-    process = start_host(installed, env)
-    frames = start_reader(process.stdout)  # type: ignore[arg-type]
-    started = process._twofac_started  # type: ignore[attr-defined]
-    try:
-        ping = response_to(process, frames, hub_request("offline-ping-cold", "hub.ping"))
-        cold_elapsed = time.monotonic() - started
-        print(f"offline cold startup+request: {cold_elapsed * 1000:.1f} ms")
-        assert cold_elapsed < MAX_STARTUP_SECONDS, f"native host startup took {cold_elapsed:.3f}s"
-        assert_availability(ping, "DESKTOP_NOT_INSTALLED", False)
+    startup_elapsed: list[float] = []
 
-        warm_elapsed: list[float] = []
-        for index in range(WARM_REQUEST_COUNT):
-            request_started = time.monotonic()
-            warm = response_to(process, frames, hub_request(f"offline-ping-warm-{index}", "hub.ping"))
-            warm_elapsed.append(time.monotonic() - request_started)
-            assert_availability(warm, "DESKTOP_NOT_INSTALLED", False)
-        warm_milliseconds = [elapsed * 1000 for elapsed in warm_elapsed]
-        warm_median = median(warm_elapsed)
-        print(
-            "offline warmed request timings (ms): "
-            + ", ".join(f"{elapsed:.1f}" for elapsed in warm_milliseconds)
-            + f"; median {warm_median * 1000:.1f} ms"
-        )
-        assert warm_median < MAX_WARM_MEDIAN_SECONDS, (
-            f"native host warmed median request took {warm_median * 1000:.1f} ms"
-        )
+    for attempt in range(STARTUP_ATTEMPTS):
+        process = start_host(installed, env)
+        frames = start_reader(process.stdout)  # type: ignore[arg-type]
+        started = process._twofac_started  # type: ignore[attr-defined]
+        try:
+            ping = response_to(process, frames, hub_request(f"offline-ping-{attempt}", "hub.ping"))
+            elapsed = time.monotonic() - started
+            startup_elapsed.append(elapsed)
+            assert elapsed < MAX_STARTUP_SECONDS, f"native host startup took {elapsed:.3f}s"
+            assert_availability(ping, "DESKTOP_NOT_INSTALLED", False)
 
-        status = response_to(process, frames, hub_request("offline-status", "hub.getStatus"))
-        assert_availability(status, "DESKTOP_NOT_INSTALLED", False)
+            # Keep same-process follow-up traffic on the first port so framing and
+            # request correlation are exercised after the initial response.
+            if attempt == 0:
+                status = response_to(process, frames, hub_request("offline-status", "hub.getStatus"))
+                assert_availability(status, "DESKTOP_NOT_INSTALLED", False)
+                launch = response_to(process, frames, launch_request("offline-launch"))
+                assert_availability(launch, "DESKTOP_NOT_INSTALLED", False)
+            finish_host(process)
+        except BaseException:
+            abort_host(process)
+            raise
 
-        launch = response_to(process, frames, launch_request("offline-launch"))
-        assert_availability(launch, "DESKTOP_NOT_INSTALLED", False)
-        finish_host(process)
-    except BaseException:
-        abort_host(process)
-        raise
+    startup_milliseconds = [elapsed * 1000 for elapsed in startup_elapsed]
+    startup_median = median(startup_elapsed)
+    print(f"offline cold process startup to response: {startup_milliseconds[0]:.1f} ms")
+    print(
+        "offline independent process startup timings (ms): "
+        + ", ".join(f"{elapsed:.1f}" for elapsed in startup_milliseconds)
+        + f"; median {startup_median * 1000:.1f} ms"
+    )
+    assert startup_median < MAX_STARTUP_MEDIAN_SECONDS, (
+        f"native host median process startup took {startup_median * 1000:.1f} ms"
+    )
 
 
 def descriptor(dummy: Path, endpoint: Path) -> dict[str, Any]:
