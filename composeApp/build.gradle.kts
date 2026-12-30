@@ -82,6 +82,35 @@ abstract class ValidateLocalizationResourcesTask : DefaultTask() {
     }
 }
 
+abstract class NormalizeNativeHostPermissionsTask : DefaultTask() {
+    @get:InputFile
+    abstract val nativeHostExecutable: RegularFileProperty
+
+    @get:Optional
+    @get:InputFile
+    abstract val launcherExecutable: RegularFileProperty
+
+    @get:Optional
+    @get:InputDirectory
+    abstract val launcherDirectory: DirectoryProperty
+
+    @TaskAction
+    fun normalize() {
+        normalizeExecutable(nativeHostExecutable.asFile.get())
+        if (launcherExecutable.isPresent) normalizeExecutable(launcherExecutable.asFile.get())
+        if (launcherDirectory.isPresent) normalizeExecutable(launcherDirectory.asFile.get())
+    }
+
+    private fun normalizeExecutable(file: File) {
+        check(file.setWritable(false, false) && file.setWritable(true, true)) {
+            "Cannot make ${file.absolutePath} writable by its owner only"
+        }
+        check(file.setReadable(true, false) && file.setExecutable(true, false)) {
+            "Cannot make ${file.absolutePath} readable and executable by all users"
+        }
+    }
+}
+
 abstract class GenerateBrowserExtensionManifestsTask : DefaultTask() {
     @get:InputFile
     abstract val baseManifestFile: RegularFileProperty
@@ -417,6 +446,29 @@ fun registerNativeHostBundleTask(
 val bundleNativeHost = registerNativeHostBundleTask("bundleNativeHost", "main")
 val bundleReleaseNativeHost = registerNativeHostBundleTask("bundleReleaseNativeHost", "main-release")
 
+fun registerNativeHostPermissionTask(
+    taskName: String,
+    buildType: String,
+    bundleTask: org.gradle.api.tasks.TaskProvider<Copy>,
+) = tasks.register<NormalizeNativeHostPermissionsTask>(taskName) {
+    enabled = !currentOperatingSystem.isWindows && nativeHostTarget != null
+    nativeHostExecutable.set(nativeHostDistributableDirectory(buildType).map { it.file(nativeHostInstalledName) })
+    launcherExecutable.set(nativeHostDistributableDirectory(buildType).map { it.file("TwoFac") })
+    launcherDirectory.set(nativeHostDistributableDirectory(buildType))
+    mustRunAfter(bundleTask)
+}
+
+val normalizeNativeHostPermissions =
+    registerNativeHostPermissionTask("normalizeNativeHostPermissions", "main", bundleNativeHost)
+val normalizeReleaseNativeHostPermissions =
+    registerNativeHostPermissionTask("normalizeReleaseNativeHostPermissions", "main-release", bundleReleaseNativeHost)
+bundleNativeHost.configure {
+    finalizedBy(normalizeNativeHostPermissions)
+}
+bundleReleaseNativeHost.configure {
+    finalizedBy(normalizeReleaseNativeHostPermissions)
+}
+
 tasks.matching { it.name == "createDistributable" }.configureEach {
     finalizedBy(bundleNativeHost)
 }
@@ -561,6 +613,13 @@ tasks.matching {
     dependsOn(bundleReleaseNativeHost)
 }
 
+val normalizeDebugNativeHostPermissions by tasks.registering(NormalizeNativeHostPermissionsTask::class) {
+    enabled = !currentOperatingSystem.isWindows && nativeHostTarget != null
+    nativeHostExecutable.set(nativeHostDebugBinary)
+    dependsOn(":nativeHost:linkDebugExecutable$nativeHostTaskTarget")
+    mustRunAfter(":nativeHost:linkDebugExecutable$nativeHostTaskTarget")
+}
+
 tasks.matching { it.name == "run" }
     .configureEach {
         dependsOn(prepareMacNativeLibraries)
@@ -568,7 +627,7 @@ tasks.matching { it.name == "run" }
             .map(String::trim)
             .orNull
         if (!debugExtensionId.isNullOrEmpty()) {
-            dependsOn(":nativeHost:linkDebugExecutable$nativeHostTaskTarget")
+            dependsOn(normalizeDebugNativeHostPermissions)
             val nativeHostDebugJvmArgs = listOf(
                 "-Dtwofac.nativeHost.debugPath=${nativeHostDebugBinary.get().asFile.absolutePath}",
                 "-Dtwofac.nativeHost.debugExtensionId=$debugExtensionId",
