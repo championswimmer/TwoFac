@@ -40,15 +40,15 @@ class TuiRenderLoop(
                     continue
                 }
 
+                val previousState = state
                 val nowEpochSeconds = Clock.System.now().epochSeconds
-                if (nowEpochSeconds != state.nowEpochSeconds) {
-                    val tickState = state.copy(
+                state = onTick(
+                    state.copy(
                         nowEpochSeconds = nowEpochSeconds,
-                        tick = state.tick + 1,
+                        tick = state.tick + if (nowEpochSeconds != state.nowEpochSeconds) 1 else 0,
                     )
-                    state = onTick(tickState)
-                    animation.update(state)
-                }
+                )
+                if (state != previousState) animation.update(state)
             }
         }
 

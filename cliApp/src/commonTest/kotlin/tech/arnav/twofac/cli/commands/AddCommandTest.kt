@@ -45,6 +45,7 @@ class AddCommandTest {
 
         assertEquals(0, result.statusCode)
         assertContains(result.output, "Account added successfully")
+        twoFacLib.unlock("test")
         assertEquals(1, twoFacLib.getAllAccounts().size)
     }
 }

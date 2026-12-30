@@ -2,7 +2,7 @@ package tech.arnav.twofac.cli
 
 import com.github.ajalt.clikt.core.subcommands
 import com.github.ajalt.clikt.testing.test
-import tech.arnav.twofac.cli.commands.InfoCommand
+import com.github.ajalt.clikt.core.CliktCommand
 import tech.arnav.twofac.cli.runtime.CliMode
 import tech.arnav.twofac.cli.runtime.CliModeResolver
 import kotlin.test.Test
@@ -47,9 +47,11 @@ class MainCommandModeTest {
         val root = MainCommand(
             modeResolver = CliModeResolver { _, _ -> CliMode.INTERACTIVE },
             runInteractiveMode = { interactiveModeLaunched = true },
-        ).subcommands(InfoCommand())
+        ).subcommands(object : CliktCommand(name = "probe") {
+            override fun run() = Unit
+        })
 
-        val result = root.test("info")
+        val result = root.test("probe")
 
         assertEquals(0, result.statusCode)
         assertFalse(interactiveModeLaunched)

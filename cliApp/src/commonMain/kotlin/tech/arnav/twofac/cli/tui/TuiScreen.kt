@@ -55,7 +55,7 @@ data class AccountScreenState(
 val accountColorChoices: List<AccountColorTag?> = listOf(null) + AccountColorTag.entries
 
 data class SettingsScreenState(
-    val backend: CliStorageBackend = CliStorageBackend.STANDALONE,
+    val backend: CliStorageBackend = CliStorageBackend.AUTO,
     val issuerIconsEnabled: Boolean = true,
 )
 
@@ -67,14 +67,20 @@ data class TuiAppState(
     val addAccount: AddAccountScreenState = AddAccountScreenState(),
     val selectedAccountId: String? = null,
     val shouldExit: Boolean = false,
+    val isVaultUnlocked: Boolean = true,
+    val activeBackend: String = "standalone",
+    val endpoint: String? = null,
     val tick: Long = 0,
     val nowEpochSeconds: Long = 0,
+    val lastRefreshEpochSeconds: Long = 0,
     val message: String? = null,
 )
 
 sealed interface TuiAction {
     data object NoOp : TuiAction
     data object Quit : TuiAction
+    data object LockVault : TuiAction
+    data object UnlockVault : TuiAction
     data object Back : TuiAction
     data class Navigate(val destination: TuiScreenId) : TuiAction
 

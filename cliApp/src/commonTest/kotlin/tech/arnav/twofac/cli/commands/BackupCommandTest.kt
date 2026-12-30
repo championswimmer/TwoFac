@@ -96,6 +96,7 @@ class BackupCommandTest {
             "Enter your current app passkey (to save restored accounts to storage)"
         )
         assertContains(result.output, "✓ Imported 2 account(s) from $backupId")
+        twoFacLib.unlock(CURRENT_PASSKEY)
         assertEquals(2, twoFacLib.getAllAccounts().size)
     }
 

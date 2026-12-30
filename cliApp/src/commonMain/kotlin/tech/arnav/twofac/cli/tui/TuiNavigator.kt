@@ -7,6 +7,7 @@ class TuiNavigator {
         return when (action) {
             TuiAction.NoOp -> state
             TuiAction.Quit -> state.copy(shouldExit = true)
+            TuiAction.LockVault, TuiAction.UnlockVault -> state
             TuiAction.Back -> pop(state)
             is TuiAction.Navigate -> push(state, action.destination)
 
@@ -63,12 +64,13 @@ class TuiNavigator {
 
             TuiAction.CycleStorageBackend -> {
                 val nextBackend = when (state.settings.backend) {
-                    CliStorageBackend.STANDALONE -> CliStorageBackend.COMMON
-                    CliStorageBackend.COMMON -> CliStorageBackend.STANDALONE
+                    CliStorageBackend.AUTO -> CliStorageBackend.DESKTOP
+                    CliStorageBackend.DESKTOP -> CliStorageBackend.STANDALONE
+                    CliStorageBackend.STANDALONE -> CliStorageBackend.AUTO
                 }
                 state.copy(
                     settings = state.settings.copy(backend = nextBackend),
-                    message = "Storage backend set to ${nextBackend.name.lowercase()}",
+                    message = "Default backend set to ${nextBackend.cliValue} (restart to apply)",
                 )
             }
 

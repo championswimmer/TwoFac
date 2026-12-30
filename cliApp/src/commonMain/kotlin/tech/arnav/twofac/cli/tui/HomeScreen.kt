@@ -119,9 +119,13 @@ class HomeScreen : TuiScreen {
         }
 
         val filterPrefix = if (state.home.isFilterInputActive) styles.key("(filtering)") else ""
+        val lockState = if (state.isVaultUnlocked) "unlocked" else "locked"
+        val modeLine = "mode: ${styles.key(state.activeBackend)} [$lockState]${state.endpoint?.let { " • $it" } ?: ""}"
         val filterLine = "filter: '${styles.key(state.home.filterQuery)}' $filterPrefix"
-        val shortcutsLine = styles.footer("↑/↓ move • Enter open • / or f filter • n new • s settings • q quit")
+        val shortcutsLine = styles.footer("↑/↓ move • Enter open • / filter • n new • l lock • u unlock • s settings • q quit")
         val footerText = buildString {
+            append(modeLine)
+            append("\n")
             append(filterLine)
             state.message?.let {
                 append("\n")
@@ -152,6 +156,8 @@ class HomeScreen : TuiScreen {
             "ArrowDown", "j", "J" -> TuiAction.SelectNextAccount
             "Enter", "a", "A" -> TuiAction.OpenSelectedAccount
             "/", "f", "F" -> TuiAction.ActivateFilterInput
+            "l", "L" -> TuiAction.LockVault
+            "u", "U" -> TuiAction.UnlockVault
             "s", "S" -> TuiAction.Navigate(TuiScreenId.SETTINGS)
             else -> TuiAction.NoOp
         }

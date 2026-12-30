@@ -6,8 +6,9 @@ import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readByteArray
 
 enum class CliStorageBackend(val cliValue: String) {
-    STANDALONE("standalone"),
-    COMMON("common");
+    AUTO("auto"),
+    DESKTOP("desktop"),
+    STANDALONE("standalone");
 
     companion object {
         fun fromCliValue(value: String?): CliStorageBackend? {
@@ -17,7 +18,7 @@ enum class CliStorageBackend(val cliValue: String) {
 }
 
 data class CliConfig(
-    val storageBackend: CliStorageBackend = CliStorageBackend.STANDALONE,
+    val storageBackend: CliStorageBackend = CliStorageBackend.AUTO,
     val issuerIconsEnabled: Boolean = true,
 )
 
@@ -34,7 +35,7 @@ object CliConfigStore {
             val backend = backendRegex.find(raw)?.groupValues?.getOrNull(1)
             val issuerIconsEnabled = issuerIconsEnabledRegex.find(raw)?.groupValues?.getOrNull(1)?.toBooleanStrictOrNull()
             CliConfig(
-                storageBackend = CliStorageBackend.fromCliValue(backend) ?: CliStorageBackend.STANDALONE,
+                storageBackend = CliStorageBackend.fromCliValue(backend) ?: CliStorageBackend.AUTO,
                 issuerIconsEnabled = issuerIconsEnabled ?: true,
             )
         }.getOrDefault(CliConfig())

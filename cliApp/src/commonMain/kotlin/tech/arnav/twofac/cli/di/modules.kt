@@ -1,6 +1,7 @@
 package tech.arnav.twofac.cli.di
 
 import org.koin.dsl.module
+import tech.arnav.twofac.cli.runtime.CliVaultSession
 import tech.arnav.twofac.cli.storage.AppDirUtils
 import tech.arnav.twofac.cli.storage.FileStorage
 import tech.arnav.twofac.lib.TwoFacLib
@@ -23,5 +24,9 @@ val appModule = module {
         TwoFacLib.initialise(
             storage = get(),
         )
+    }
+
+    single {
+        CliVaultSession(standalone = { get<TwoFacLib>() })
     }
 }

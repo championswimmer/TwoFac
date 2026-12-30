@@ -5,27 +5,28 @@ import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.PrintHelpMessage
 import com.github.ajalt.clikt.core.UsageError
 import com.github.ajalt.clikt.core.subcommands
-import com.github.ajalt.clikt.parameters.types.choice
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
+import com.github.ajalt.clikt.parameters.types.choice
 import kotlinx.coroutines.runBlocking
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import tech.arnav.twofac.cli.storage.AppDirUtils
-import tech.arnav.twofac.cli.storage.CliConfig
+import tech.arnav.twofac.cli.runtime.cliVaultSession
 import tech.arnav.twofac.cli.storage.CliConfigStore
 import tech.arnav.twofac.cli.storage.CliStorageBackend
+import tech.arnav.twofac.cli.storage.FileStorage
 import tech.arnav.twofac.lib.TwoFacLib
+import tech.arnav.twofac.lib.storage.Storage
 
 class StorageCommand : CliktCommand(name = "storage") {
-    override fun help(context: Context): String = "Manage account storage"
+    override fun help(context: Context): String = "Manage CLI backend and account storage"
 
     override val invokeWithoutSubcommand: Boolean = true
 
     private val selectedBackend by option(
         "--use-backend",
-        help = "Select storage backend for CLI mode",
-    ).choice("standalone", "common")
+        help = "Persisted default backend for future invocations",
+    ).choice("auto", "desktop", "standalone")
 
     init {
         subcommands(
@@ -54,73 +55,75 @@ class StorageCommand : CliktCommand(name = "storage") {
 }
 
 class StorageDeleteCommand : CliktCommand(name = "delete"), KoinComponent {
-    override fun help(context: Context): String = "Delete all stored accounts"
-
+    override fun help(context: Context): String = "Delete all locally stored accounts"
     private val twoFacLib: TwoFacLib by inject()
-    private val yes by option(
-        "-y",
-        "--yes",
-        help = "Skip interactive confirmation and delete immediately"
-    ).flag(default = false)
+    private val yes by option("-y", "--yes", help = "Skip destructive confirmation").flag()
 
     override fun run() = runBlocking {
-        if (!confirmDestructiveOperation(yes)) return@runBlocking
+        val session = cliVaultSession()
+        try {
+            val resolved = session.resolve()
+            requireStandaloneForFileOperation(resolved)
+            warnIfForcingStandalone(resolved)
+            if (!confirmDestructiveOperation(yes)) return@runBlocking
 
-        val deleted = twoFacLib.deleteAllAccountsFromStorage()
-        if (deleted) {
-            echo("✓ Deleted all accounts from storage.")
-            echo("A fresh storage file will be created on next run/use.")
-        } else {
-            echo("✗ Failed to delete accounts from storage.", err = true)
+            if (twoFacLib.deleteAllAccountsFromStorage()) {
+                echo("✓ Deleted all accounts from storage.")
+                echo("A fresh storage file will be created by the next local write.")
+            } else {
+                throw UsageError("Failed to delete accounts from storage")
+            }
+        } finally {
+            session.close()
         }
     }
 }
 
 class StorageCleanCommand : CliktCommand(name = "clean"), KoinComponent {
-    override fun help(context: Context): String = "Delete all accounts and leave an empty storage file"
-
+    override fun help(context: Context): String = "Delete all accounts and leave a valid empty storage file"
+    private val storage: Storage by inject()
     private val twoFacLib: TwoFacLib by inject()
-    private val yes by option(
-        "-y",
-        "--yes",
-        help = "Skip interactive confirmation and clean immediately"
-    ).flag(default = false)
+    private val yes by option("-y", "--yes", help = "Skip destructive confirmation").flag()
 
     override fun run() = runBlocking {
-        if (!confirmDestructiveOperation(yes)) return@runBlocking
+        val session = cliVaultSession()
+        try {
+            val resolved = session.resolve()
+            requireStandaloneForFileOperation(resolved)
+            warnIfForcingStandalone(resolved)
+            if (!confirmDestructiveOperation(yes)) return@runBlocking
 
-        val deleted = twoFacLib.deleteAllAccountsFromStorage()
-        if (!deleted) {
-            echo("✗ Failed to clean storage.", err = true)
-            return@runBlocking
+            val activeStorage = storage
+            val cleaned = if (activeStorage is FileStorage) activeStorage.reinitialize() else twoFacLib.deleteAllAccountsFromStorage()
+            if (!cleaned) throw UsageError("Failed to clean storage")
+            echo("✓ Storage cleaned and reinitialized safely.")
+        } finally {
+            session.close()
         }
-
-        AppDirUtils.initializeEmptyStorageFile()
-        echo("✓ Storage cleaned. Empty storage file re-created.")
     }
 }
 
 class StorageReinitializeCommand : CliktCommand(name = "reinitialize"), KoinComponent {
-    override fun help(context: Context): String = "Recreate storage from scratch"
-
+    override fun help(context: Context): String = "Recreate local storage from scratch"
+    private val storage: Storage by inject()
     private val twoFacLib: TwoFacLib by inject()
-    private val yes by option(
-        "-y",
-        "--yes",
-        help = "Skip interactive confirmation and reinitialize immediately"
-    ).flag(default = false)
+    private val yes by option("-y", "--yes", help = "Skip destructive confirmation").flag()
 
     override fun run() = runBlocking {
-        if (!confirmDestructiveOperation(yes)) return@runBlocking
+        val session = cliVaultSession()
+        try {
+            val resolved = session.resolve()
+            requireStandaloneForFileOperation(resolved)
+            warnIfForcingStandalone(resolved)
+            if (!confirmDestructiveOperation(yes)) return@runBlocking
 
-        val deleted = twoFacLib.deleteAllAccountsFromStorage()
-        if (!deleted) {
-            echo("✗ Failed to reset storage.", err = true)
-            return@runBlocking
+            val activeStorage = storage
+            val reinitialized = if (activeStorage is FileStorage) activeStorage.reinitialize() else twoFacLib.deleteAllAccountsFromStorage()
+            if (!reinitialized) throw UsageError("Failed to reset storage")
+            echo("✓ Storage reinitialized successfully.")
+        } finally {
+            session.close()
         }
-
-        AppDirUtils.initializeEmptyStorageFile()
-        echo("✓ Storage reinitialized successfully.")
     }
 }
 
@@ -134,6 +137,5 @@ private fun CliktCommand.confirmDestructiveOperation(skipConfirmation: Boolean):
         echo("Operation cancelled.")
         return false
     }
-
     return true
 }
