@@ -222,6 +222,17 @@ class DesktopBridgeClientTest {
         assertEquals(MigrationPhase.OFFER, client.state.value.migration)
         assertEquals("imported", bridge.preferences["migration"])
         assertFalse(client.state.value.failed)
+
+        client.importAccounts("local-password")
+        runCurrent()
+        assertEquals(MigrationPhase.VERIFIED, client.state.value.migration)
+        assertEquals("imported", bridge.preferences["migration"])
+        assertTrue(client.state.value.accounts.isNotEmpty())
+
+        client.wipe()
+        runCurrent()
+        assertEquals(MigrationPhase.NONE, client.state.value.migration)
+        assertEquals("archived", bridge.preferences["migration"])
     }
 
     @Test
@@ -250,6 +261,7 @@ class DesktopBridgeClientTest {
 
         assertEquals(DesktopPhase.CONNECTED, client.state.value.phase)
         assertEquals("auto", bridge.preferences["mode"])
+        assertTrue(client.state.value.failed)
         assertTrue(bridge.started)
     }
 
@@ -269,6 +281,7 @@ class DesktopBridgeClientTest {
 
         assertEquals(DesktopPhase.STANDALONE, client.state.value.phase)
         assertEquals("standalone", bridge.preferences["mode"])
+        assertTrue(client.state.value.failed)
         assertFalse(bridge.started)
     }
 
@@ -287,6 +300,7 @@ class DesktopBridgeClientTest {
 
         assertEquals(MigrationPhase.OFFER, client.state.value.migration)
         assertEquals("pending", bridge.preferences["migration"])
+        assertTrue(client.state.value.failed)
     }
 
     @Test

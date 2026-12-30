@@ -745,7 +745,11 @@ internal class DesktopBridgeClient internal constructor(
     }
 
     private fun applyFailure(failure: DesktopBridgeFailure) {
-        if (failure.preference || failure.failureGeneration?.let { it != generation } == true) return
+        if (failure.failureGeneration?.let { it != generation } == true) return
+        if (failure.preference) {
+            updateState(failed = true)
+            return
+        }
         when {
             failure.unsupported -> enterUnsupported()
             failure.missing -> transitionDisconnected(DesktopPhase.MISSING)
