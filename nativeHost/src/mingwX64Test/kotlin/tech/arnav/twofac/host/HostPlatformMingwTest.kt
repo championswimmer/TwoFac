@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 class HostPlatformMingwTest {
     @Test
-    fun resolvesDesktopDescriptorUnderRoamingAppData() {
+    fun resolvesDesktopDescriptorUnderLocalAppData() {
         val path = assertNotNull(platformDescriptorPath())
         assertTrue(path.isNotBlank())
         assertTrue(

@@ -144,14 +144,21 @@ def isolated_environment(root: Path) -> dict[str, str]:
     env.update(
         {
             "HOME": str(home),
-            "USERPROFILE": str(home),
             "XDG_DATA_HOME": str(data),
             "XDG_CONFIG_HOME": str(config),
             "XDG_RUNTIME_DIR": str(runtime),
-            "APPDATA": str(appdata),
-            "LOCALAPPDATA": str(root / "localappdata"),
         }
     )
+    if os.name != "nt":
+        # Windows known-folder APIs require the real user profile. A fresh CI
+        # profile plus assert_no_real_windows_state provides the isolation.
+        env.update(
+            {
+                "USERPROFILE": str(home),
+                "APPDATA": str(appdata),
+                "LOCALAPPDATA": str(root / "localappdata"),
+            }
+        )
     return env
 
 

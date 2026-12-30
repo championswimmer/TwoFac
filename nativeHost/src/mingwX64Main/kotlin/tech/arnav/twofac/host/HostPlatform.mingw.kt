@@ -20,7 +20,7 @@ import kotlinx.cinterop.value
 import platform.posix.memcpy
 import platform.posix.memset
 import platform.windows.CREATE_NO_WINDOW
-import platform.windows.CSIDL_APPDATA
+import platform.windows.CSIDL_LOCAL_APPDATA
 import platform.windows.CloseHandle
 import platform.windows.CreateEventW
 import platform.windows.DWORDVar
@@ -86,10 +86,11 @@ private const val DESKTOP_EXECUTABLE_NAME = "TwoFac.exe"
 
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun platformDescriptorPath(): String? = memScoped {
+    // AppDirs defaults to roaming=false, matching Desktop's local AppData path.
     val appData = allocArray<UShortVar>(MAX_PATH)
-    val result = SHGetFolderPathW(null, CSIDL_APPDATA, null, 0u, appData)
+    val result = SHGetFolderPathW(null, CSIDL_LOCAL_APPDATA, null, 0u, appData)
     if (result != 0) {
-        throw AppDirsException("Unable to resolve Windows roaming AppData directory (HRESULT $result)")
+        throw AppDirsException("Unable to resolve Windows local AppData directory (HRESULT $result)")
     }
     val path = appData.toKString()
     if (path.isBlank()) throw AppDirsException("Windows roaming AppData directory is blank")
