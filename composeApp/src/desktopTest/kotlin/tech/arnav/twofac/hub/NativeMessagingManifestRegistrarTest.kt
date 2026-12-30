@@ -10,6 +10,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 class NativeMessagingManifestRegistrarTest {
     @Test
@@ -122,13 +125,11 @@ class NativeMessagingManifestRegistrarTest {
         val newHelper = packagedHelper(home.resolve("new/TwoFac/bin"))
         registrar(linuxPaths(home), oldHelper).synchronize(true)
         val target = linuxPaths(home).targets().first { it.browser == BrowserFamily.CHROME }.manifestPath
-        assertTrue(target.readText().contains(oldHelper.toString()))
+        assertEquals(oldHelper.toString(), manifestValue(target, "path"))
 
         registrar(linuxPaths(home), newHelper).synchronize(true)
 
-        val updated = target.readText()
-        assertTrue(updated.contains(newHelper.toString()))
-        assertFalse(updated.contains(oldHelper.toString()))
+        assertEquals(newHelper.toString(), manifestValue(target, "path"))
     }
 
     @Test
@@ -160,7 +161,7 @@ class NativeMessagingManifestRegistrarTest {
             processCommand = home.resolve("jdk/bin/java"),
             logger = {},
         ).synchronize(true)
-        assertTrue(target.readText().contains(packagedHelper.toString()))
+        assertEquals(packagedHelper.toString(), manifestValue(target, "path"))
         assertTrue(target.readText().contains(CHROME_RELEASE_EXTENSION_ID))
         assertFalse(target.readText().contains(debugId))
     }
@@ -210,9 +211,12 @@ class NativeMessagingManifestRegistrarTest {
             home.resolve("jdk/bin/java"),
         ).synchronize(true)
         assertTrue(result.isSuccessful)
-        assertTrue(
-            linuxPaths(home).targets().first { it.browser == BrowserFamily.CHROME }
-                .manifestPath.readText().contains(kexe.toString()),
+        assertEquals(
+            kexe.toString(),
+            manifestValue(
+                linuxPaths(home).targets().first { it.browser == BrowserFamily.CHROME }.manifestPath,
+                "path",
+            ),
         )
     }
 
@@ -364,6 +368,9 @@ class NativeMessagingManifestRegistrarTest {
         return path
     }
 }
+
+private fun manifestValue(path: Path, key: String): String =
+    Json.parseToJsonElement(path.readText()).jsonObject.getValue(key).jsonPrimitive.content
 
 private fun isWindows(): Boolean = System.getProperty("os.name").lowercase().contains("windows")
 
