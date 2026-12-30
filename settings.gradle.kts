@@ -38,5 +38,6 @@ plugins {
 include(":composeApp")
 include(":sharedLib")
 include(":cliApp")
+include(":nativeHost")
 include(":androidApp")
 include(":watchApp")
