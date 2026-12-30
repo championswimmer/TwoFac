@@ -83,6 +83,22 @@ jobs:
       - name: Build Linux Desktop (Deb)
         run: ./gradlew :composeApp:packageDeb
 
+      - name: Verify Linux Desktop native host
+        run: |
+          set -euo pipefail
+          packages=(composeApp/build/compose/binaries/main/deb/*.deb)
+          if [ "${#packages[@]}" -ne 1 ]; then
+            echo "Expected exactly one Linux desktop package, found ${#packages[@]}"
+            exit 1
+          fi
+          extracted="$(mktemp -d)"
+          trap 'rm -rf "$extracted"' EXIT
+          dpkg-deb -x "${packages[0]}" "$extracted"
+          host="$(find "$extracted" -type f -name twofac-native-host -print -quit)"
+          test -n "$host"
+          test -x "$host"
+          test "$(basename "$(dirname "$host")")" = "bin"
+
       - name: Build Web PWA + Browser Extensions
         run: ./gradlew :composeApp:packageBrowserExtensions
 
@@ -193,6 +209,39 @@ jobs:
       - name: Build Windows Desktop (MSI)
         run: .\gradlew.bat :composeApp:packageMsi
 
+      - name: Verify Windows Desktop native host
+        shell: pwsh
+        run: |
+          $packages = @(Get-ChildItem composeApp/build/compose/binaries/main/msi -Filter *.msi -File)
+          if ($packages.Count -ne 1) {
+              throw "Expected exactly one Windows desktop package, found $($packages.Count)"
+          }
+          $extracted = Join-Path $env:RUNNER_TEMP "twofac-msi"
+          New-Item -ItemType Directory -Force -Path $extracted | Out-Null
+          & msiexec.exe /a $packages[0].FullName /qn "TARGETDIR=$extracted"
+          if ($LASTEXITCODE -ne 0) {
+              throw "Administrative extraction of $($packages[0].Name) failed with exit code $LASTEXITCODE"
+          }
+          $hosts = @(Get-ChildItem $extracted -Recurse -Filter twofac-native-host.exe -File)
+          $launchers = @(Get-ChildItem $extracted -Recurse -Filter TwoFac.exe -File)
+          if ($hosts.Count -ne 1 -or $launchers.Count -ne 1) {
+              throw "Expected one native host and launcher in the MSI, found $($hosts.Count) hosts and $($launchers.Count) launchers"
+          }
+          $hostSignature = Get-AuthenticodeSignature $hosts[0].FullName
+          $launcherSignature = Get-AuthenticodeSignature $launchers[0].FullName
+          $hostThumbprint = if ($hostSignature.SignerCertificate) {
+              $hostSignature.SignerCertificate.Thumbprint
+          }
+          $launcherThumbprint = if ($launcherSignature.SignerCertificate) {
+              $launcherSignature.SignerCertificate.Thumbprint
+          }
+          if ($hostSignature.Status -ne 'NotSigned' -or $launcherSignature.Status -ne 'NotSigned') {
+              if ($hostSignature.Status -ne $launcherSignature.Status -or
+                  $hostThumbprint -ne $launcherThumbprint) {
+                  throw "Native host and desktop launcher do not use the same Authenticode signature"
+              }
+          }
+
       - name: Upload Windows Desktop (MSI)
         uses: actions/upload-artifact@v7
         with:
@@ -254,6 +303,30 @@ jobs:
 
       - name: Build macOS Desktop (DMG)
         run: ./gradlew :composeApp:packageDmg
+
+      - name: Verify macOS Desktop native host
+        run: |
+          set -euo pipefail
+          packages=(composeApp/build/compose/binaries/main/dmg/*.dmg)
+          if [ "${#packages[@]}" -ne 1 ]; then
+            echo "Expected exactly one macOS desktop package, found ${#packages[@]}"
+            exit 1
+          fi
+          mountpoint="$RUNNER_TEMP/twofac-dmg"
+          mkdir -p "$mountpoint"
+          hdiutil attach "${packages[0]}" -nobrowse -readonly -mountpoint "$mountpoint"
+          trap 'hdiutil detach "$mountpoint" -quiet || true' EXIT
+          app="$mountpoint/TwoFac.app"
+          host="$app/Contents/MacOS/twofac-native-host"
+          launcher="$app/Contents/MacOS/TwoFac"
+          test -x "$host"
+          test -x "$launcher"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign --verify --strict --verbose=2 "$host"
+          app_authority="$(codesign -dvv "$app" 2>&1 | sed -n -e '/^Authority=/p' -e '/^Signature=adhoc$/p')"
+          host_authority="$(codesign -dvv "$host" 2>&1 | sed -n -e '/^Authority=/p' -e '/^Signature=adhoc$/p')"
+          test -n "$app_authority"
+          test "$host_authority" = "$app_authority"
 
       - name: Upload macOS Desktop (DMG)
         uses: actions/upload-artifact@v7
