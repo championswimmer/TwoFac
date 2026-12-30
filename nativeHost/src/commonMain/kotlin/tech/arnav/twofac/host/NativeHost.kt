@@ -230,8 +230,8 @@ internal suspend fun runNativeHost(io: NativeHostIo = PlatformHostIo) {
                     session.handle(payload)
                 } catch (failure: CancellationException) {
                     throw failure
-                } catch (_: Throwable) {
-                    // Reject one malformed request without exposing its contents.
+                } catch (failure: Throwable) {
+                    hostError("request processing failed: ${failure::class.simpleName ?: "unknown error"}")
                 }
             }
         }
@@ -271,7 +271,6 @@ internal fun hostError(message: String) {
 }
 
 fun main() {
-    hostError("native host entered main")
     try {
         runBlocking { runNativeHost() }
     } catch (failure: Throwable) {
