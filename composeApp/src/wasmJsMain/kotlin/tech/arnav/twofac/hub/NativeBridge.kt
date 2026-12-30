@@ -19,7 +19,7 @@ internal class NativeBridge {
     }
 
     suspend fun request(json: String): String = runCatching {
-        NativeBridgeInterop.request(json).await<NativeBridgeStringResult>().value
+        NativeBridgeInterop.request(json).await<NativeBridgeStringResult>().value ?: "DISCONNECTED"
     }.getOrElse { "DISCONNECTED" }
 
     suspend fun preference(key: String): String? = runCatching {
