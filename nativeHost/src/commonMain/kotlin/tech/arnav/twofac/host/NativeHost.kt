@@ -45,6 +45,8 @@ internal object PlatformHostIo : NativeHostIo {
     override fun launchDesktop(path: String) = HostPlatform.launchDesktop(path)
 }
 
+internal expect fun platformDescriptorPath(): String?
+
 internal object NativeHostPaths {
     private val appDirs = AppDirs {
         appName = "TwoFac"
@@ -53,7 +55,8 @@ internal object NativeHostPaths {
     }
 
     fun dataDirectory(): String = appDirs.getUserDataDir()
-    fun descriptorPath(): String = "${dataDirectory().trimEnd('/', '\\')}/desktop-hub.json"
+    fun descriptorPath(): String = platformDescriptorPath()
+        ?: "${dataDirectory().trimEnd('/', '\\')}/desktop-hub.json"
 }
 
 @OptIn(ExperimentalAtomicApi::class)

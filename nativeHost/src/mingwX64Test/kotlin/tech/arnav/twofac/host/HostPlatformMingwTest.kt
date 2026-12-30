@@ -3,10 +3,21 @@ package tech.arnav.twofac.host
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class HostPlatformMingwTest {
+    @Test
+    fun resolvesDesktopDescriptorUnderRoamingAppData() {
+        val path = assertNotNull(platformDescriptorPath())
+        assertTrue(path.isNotBlank())
+        assertTrue(
+            path.endsWith("\\tech.arnav\\TwoFac\\desktop-hub.json", ignoreCase = true),
+            path,
+        )
+    }
+
     @Test
     fun formatsSidFromWindowsBinaryRepresentation() {
         val sid = byteArrayOf(

@@ -38,6 +38,8 @@ import tech.arnav.twofac.host.unix.twofac_launch_desktop
 import tech.arnav.twofac.host.unix.twofac_peer_matches_current_user
 import tech.arnav.twofac.lib.hub.DesktopHubDescriptor
 
+internal actual fun platformDescriptorPath(): String? = null
+
 @OptIn(ExperimentalForeignApi::class)
 internal actual object HostPlatform {
     actual fun readStdin(): ByteArray? = readFd(STDIN_FILENO, CHUNK_BYTES)

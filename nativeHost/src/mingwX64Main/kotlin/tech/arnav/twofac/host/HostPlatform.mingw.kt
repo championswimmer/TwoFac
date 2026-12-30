@@ -1,5 +1,6 @@
 package tech.arnav.twofac.host
 
+import ca.gosyer.appdirs.AppDirsException
 import kotlin.concurrent.AtomicInt
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.CPointer
@@ -19,6 +20,7 @@ import kotlinx.cinterop.value
 import platform.posix.memcpy
 import platform.posix.memset
 import platform.windows.CREATE_NO_WINDOW
+import platform.windows.CSIDL_APPDATA
 import platform.windows.CloseHandle
 import platform.windows.CreateEventW
 import platform.windows.DWORDVar
@@ -52,6 +54,7 @@ import platform.windows.HANDLEVar
 import platform.windows.INFINITE
 import platform.windows.INVALID_FILE_ATTRIBUTES
 import platform.windows.INVALID_HANDLE_VALUE
+import platform.windows.MAX_PATH
 import platform.windows.OVERLAPPED
 import platform.windows.OPEN_EXISTING
 import platform.windows.OpenProcess
@@ -61,6 +64,7 @@ import platform.windows.PROCESS_INFORMATION
 import platform.windows.ReadFile
 import platform.windows.SECURITY_IDENTIFICATION
 import platform.windows.SECURITY_SQOS_PRESENT
+import platform.windows.SHGetFolderPathW
 import platform.windows.STARTUPINFOW
 import platform.windows.STD_INPUT_HANDLE
 import platform.windows.STD_OUTPUT_HANDLE
@@ -79,6 +83,18 @@ private const val SID_REVISION = 1
 private const val TOKEN_USER_INFORMATION_CLASS = 1
 private const val HOST_EXECUTABLE_NAME = "twofac-native-host.exe"
 private const val DESKTOP_EXECUTABLE_NAME = "TwoFac.exe"
+
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun platformDescriptorPath(): String? = memScoped {
+    val appData = allocArray<UShortVar>(MAX_PATH)
+    val result = SHGetFolderPathW(null, CSIDL_APPDATA, null, 0u, appData)
+    if (result != 0) {
+        throw AppDirsException("Unable to resolve Windows roaming AppData directory (HRESULT $result)")
+    }
+    val path = appData.toKString()
+    if (path.isBlank()) throw AppDirsException("Windows roaming AppData directory is blank")
+    "${path.trimEnd('\\')}\\tech.arnav\\TwoFac\\desktop-hub.json"
+}
 
 private inline fun <T> locked(lock: AtomicInt, block: () -> T): T {
     while (!lock.compareAndSet(0, 1)) Sleep(1u)
