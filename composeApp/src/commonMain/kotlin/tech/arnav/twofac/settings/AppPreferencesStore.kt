@@ -25,11 +25,9 @@ import tech.arnav.twofac.lib.security.PasswordReauthenticationInterval
 import tech.arnav.twofac.lib.security.PasswordReauthenticationPolicy
 import tech.arnav.twofac.session.PasswordReauthenticationPolicyProvider
 import kotlin.concurrent.Volatile
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -94,9 +92,6 @@ class AppPreferencesPasswordReauthenticationPolicyProvider(
     private var policy = PasswordReauthenticationPolicy()
     @Volatile
     private var ready = false
-    @Volatile
-    private var pendingPolicyPersistence: CompletableDeferred<Unit>? = null
-    private val policyWrites = Channel<PolicyWrite>(Channel.UNLIMITED)
     private val stateMutex = Mutex()
 
     override val isReady: Boolean get() = ready
@@ -114,29 +109,15 @@ class AppPreferencesPasswordReauthenticationPolicyProvider(
                 }
             }
         }
-        scope.launch {
-            for (write in policyWrites) {
-                try {
-                    repository.setPasswordReauthenticationPolicy(write.policy)
-                    write.completed.complete(Unit)
-                } catch (failure: Throwable) {
-                    write.completed.completeExceptionally(failure)
-                }
-            }
-        }
     }
 
     override fun load(): PasswordReauthenticationPolicy = policy
 
     override fun save(policy: PasswordReauthenticationPolicy) {
         this.policy = policy
-        val completed = CompletableDeferred<Unit>()
-        pendingPolicyPersistence = completed
-        check(policyWrites.trySend(PolicyWrite(policy, completed)).isSuccess)
     }
 
     override suspend fun initialize() {
-        pendingPolicyPersistence?.await()
         stateMutex.withLock {
             policy = repository.load().passwordReauthenticationPolicy
             ready = true
@@ -144,17 +125,11 @@ class AppPreferencesPasswordReauthenticationPolicyProvider(
     }
 
     override suspend fun flush() {
-        pendingPolicyPersistence?.await()
         stateMutex.withLock {
             if (!ready) return
             repository.setPasswordReauthenticationPolicy(policy)
         }
     }
-
-    private data class PolicyWrite(
-        val policy: PasswordReauthenticationPolicy,
-        val completed: CompletableDeferred<Unit>,
-    )
 }
 
 /**
