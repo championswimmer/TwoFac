@@ -2,6 +2,9 @@ package tech.arnav.twofac.settings
 
 import io.github.xxfast.kstore.Codec
 import io.github.xxfast.kstore.storeOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -242,6 +245,63 @@ class AppPreferencesStoreTest {
     }
 
     @Test
+    fun `provider ignores initial repository snapshot and observes later updates`() = runTest {
+        val persistedPolicy = PasswordReauthenticationPolicy(
+            interval = PasswordReauthenticationInterval.SEVEN_DAYS,
+            lastSuccessfulManualVerificationAtEpochSeconds = 1234,
+        )
+        val repository = AppPreferencesOrderingRepository(
+            persistedPolicy = persistedPolicy,
+            initialSnapshotPolicy = PasswordReauthenticationPolicy(),
+        )
+        val provider = AppPreferencesPasswordReauthenticationPolicyProvider(repository)
+
+        repository.initialSnapshotDelivered.await()
+        assertFalse(provider.isReady)
+
+        provider.initialize()
+        assertEquals(persistedPolicy, provider.load())
+
+        repeat(20) { revision ->
+            val savedPolicy = persistedPolicy.copy(maxObservedAtEpochSeconds = revision.toLong())
+            provider.save(savedPolicy)
+            provider.flush()
+            assertEquals(savedPolicy, provider.load())
+            assertEquals(savedPolicy, repository.load().passwordReauthenticationPolicy)
+        }
+
+        val externalPolicy = persistedPolicy.copy(maxObservedAtEpochSeconds = 9001)
+        repository.emitExternalUpdate(externalPolicy)
+        assertEquals(externalPolicy, provider.load())
+    }
+
+    @Test
+    fun `delayed initial repository snapshot cannot overwrite saved policy`() = runTest {
+        val releaseInitialSnapshot = CompletableDeferred<Unit>()
+        val persistedPolicy = PasswordReauthenticationPolicy(
+            interval = PasswordReauthenticationInterval.FIFTEEN_DAYS,
+            lastSuccessfulManualVerificationAtEpochSeconds = 4321,
+        )
+        val repository = AppPreferencesOrderingRepository(
+            persistedPolicy = persistedPolicy,
+            initialSnapshotPolicy = PasswordReauthenticationPolicy(),
+            releaseInitialSnapshot = releaseInitialSnapshot,
+        )
+        val provider = AppPreferencesPasswordReauthenticationPolicyProvider(repository)
+
+        provider.initialize()
+        val savedPolicy = persistedPolicy.copy(maxObservedAtEpochSeconds = 9999)
+        provider.save(savedPolicy)
+        provider.flush()
+
+        releaseInitialSnapshot.complete(Unit)
+        repository.initialSnapshotDelivered.await()
+
+        assertEquals(savedPolicy, provider.load())
+        assertEquals(savedPolicy, repository.load().passwordReauthenticationPolicy)
+    }
+
+    @Test
     fun `coordinator initialization uses persisted policy before allowing access`() = runTest {
         val codec = AppPreferencesMemoryCodec()
         val repository = StoreBackedAppPreferencesRepository(
@@ -269,6 +329,48 @@ class AppPreferencesStoreTest {
         assertTrue(coordinator.initialize().requiresManualVerification)
         assertFalse(lib.isUnlocked())
     }
+}
+
+private class AppPreferencesOrderingRepository(
+    persistedPolicy: PasswordReauthenticationPolicy,
+    private val initialSnapshotPolicy: PasswordReauthenticationPolicy,
+    private val releaseInitialSnapshot: CompletableDeferred<Unit>? = null,
+) : AppPreferencesRepository {
+    private var preferences = AppPreferences(passwordReauthenticationPolicy = persistedPolicy)
+    private val externalUpdates = Channel<AppPreferencesUpdate>(Channel.UNLIMITED)
+    val initialSnapshotDelivered = CompletableDeferred<Unit>()
+
+    override val preferencesFlow = flow {
+        releaseInitialSnapshot?.await()
+        emit(preferences.copy(passwordReauthenticationPolicy = initialSnapshotPolicy))
+        initialSnapshotDelivered.complete(Unit)
+        for (update in externalUpdates) {
+            preferences = preferences.copy(passwordReauthenticationPolicy = update.policy)
+            emit(preferences)
+            update.delivered.complete(Unit)
+        }
+    }
+
+    override suspend fun load(): AppPreferences = preferences
+
+    override suspend fun setShowUpcomingCode(enabled: Boolean) {
+        preferences = preferences.copy(showUpcomingCode = enabled)
+    }
+
+    override suspend fun setPasswordReauthenticationPolicy(policy: PasswordReauthenticationPolicy) {
+        preferences = preferences.copy(passwordReauthenticationPolicy = policy)
+    }
+
+    suspend fun emitExternalUpdate(policy: PasswordReauthenticationPolicy) {
+        val update = AppPreferencesUpdate(policy)
+        externalUpdates.send(update)
+        update.delivered.await()
+    }
+
+    private data class AppPreferencesUpdate(
+        val policy: PasswordReauthenticationPolicy,
+        val delivered: CompletableDeferred<Unit> = CompletableDeferred(),
+    )
 }
 
 private class AppPreferencesMemoryCodec : Codec<AppPreferences> {

@@ -25,11 +25,14 @@ import tech.arnav.twofac.lib.security.PasswordReauthenticationInterval
 import tech.arnav.twofac.lib.security.PasswordReauthenticationPolicy
 import tech.arnav.twofac.session.PasswordReauthenticationPolicyProvider
 import kotlin.concurrent.Volatile
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 const val APP_PREFERENCES_STORAGE_KEY = "twofac_app_preferences"
 const val APP_PREFERENCES_STORAGE_FILE = "app_preferences.json"
@@ -91,20 +94,34 @@ class AppPreferencesPasswordReauthenticationPolicyProvider(
     private var policy = PasswordReauthenticationPolicy()
     @Volatile
     private var ready = false
-    private val policyUpdates = MutableStateFlow(policy)
+    @Volatile
+    private var pendingPolicyPersistence: CompletableDeferred<Unit>? = null
+    private val policyWrites = Channel<PolicyWrite>(Channel.UNLIMITED)
+    private val stateMutex = Mutex()
 
     override val isReady: Boolean get() = ready
 
     init {
         scope.launch {
+            var isInitialSnapshot = true
             repository.preferencesFlow.collect { preferences ->
-                policy = preferences.passwordReauthenticationPolicy
-                ready = true
+                if (isInitialSnapshot) {
+                    isInitialSnapshot = false
+                    return@collect
+                }
+                stateMutex.withLock {
+                    if (ready) policy = preferences.passwordReauthenticationPolicy
+                }
             }
         }
         scope.launch {
-            policyUpdates.collect { updatedPolicy ->
-                if (ready) repository.setPasswordReauthenticationPolicy(updatedPolicy)
+            for (write in policyWrites) {
+                try {
+                    repository.setPasswordReauthenticationPolicy(write.policy)
+                    write.completed.complete(Unit)
+                } catch (failure: Throwable) {
+                    write.completed.completeExceptionally(failure)
+                }
             }
         }
     }
@@ -113,19 +130,31 @@ class AppPreferencesPasswordReauthenticationPolicyProvider(
 
     override fun save(policy: PasswordReauthenticationPolicy) {
         this.policy = policy
-        policyUpdates.value = policy
+        val completed = CompletableDeferred<Unit>()
+        pendingPolicyPersistence = completed
+        check(policyWrites.trySend(PolicyWrite(policy, completed)).isSuccess)
     }
 
     override suspend fun initialize() {
-        policy = repository.load().passwordReauthenticationPolicy
-        policyUpdates.value = policy
-        ready = true
+        pendingPolicyPersistence?.await()
+        stateMutex.withLock {
+            policy = repository.load().passwordReauthenticationPolicy
+            ready = true
+        }
     }
 
     override suspend fun flush() {
-        if (!ready) return
-        repository.setPasswordReauthenticationPolicy(policy)
+        pendingPolicyPersistence?.await()
+        stateMutex.withLock {
+            if (!ready) return
+            repository.setPasswordReauthenticationPolicy(policy)
+        }
     }
+
+    private data class PolicyWrite(
+        val policy: PasswordReauthenticationPolicy,
+        val completed: CompletableDeferred<Unit>,
+    )
 }
 
 /**
