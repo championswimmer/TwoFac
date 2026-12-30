@@ -23,6 +23,7 @@ import tech.arnav.twofac.hub.DesktopPhase
 import twofac.composeapp.generated.resources.Res
 import twofac.composeapp.generated.resources.desktop_link_action_auto
 import twofac.composeapp.generated.resources.desktop_link_action_standalone
+import twofac.composeapp.generated.resources.desktop_link_error_operation_failed
 import twofac.composeapp.generated.resources.desktop_link_settings_body
 import twofac.composeapp.generated.resources.desktop_link_settings_download
 import twofac.composeapp.generated.resources.desktop_link_settings_missing
@@ -37,6 +38,7 @@ actual fun PlatformSettingsContent(onQuit: (() -> Unit)?) {
     if (state.phase == DesktopPhase.UNSUPPORTED) {
         DesktopStandaloneSettingsCard(
             body = stringResource(Res.string.desktop_link_settings_unsupported),
+            failed = state.failed,
         )
         return
     }
@@ -47,6 +49,7 @@ actual fun PlatformSettingsContent(onQuit: (() -> Unit)?) {
         } else {
             stringResource(Res.string.desktop_link_settings_body)
         },
+        failed = state.failed,
     ) {
         if (state.phase == DesktopPhase.MISSING) {
             OutlinedButton(
@@ -84,6 +87,7 @@ actual fun PlatformSettingsContent(onQuit: (() -> Unit)?) {
 @Composable
 private fun DesktopStandaloneSettingsCard(
     body: String,
+    failed: Boolean,
     actions: @Composable () -> Unit = {},
 ) {
     Card(
@@ -105,6 +109,13 @@ private fun DesktopStandaloneSettingsCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (failed) {
+                Text(
+                    stringResource(Res.string.desktop_link_error_operation_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             actions()
         }
     }
