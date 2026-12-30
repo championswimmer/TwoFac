@@ -19,6 +19,7 @@ import tech.arnav.twofac.lib.storage.MemoryStorage
 import tech.arnav.twofac.session.VaultUnlockCoordinator
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -276,6 +277,30 @@ class AppPreferencesStoreTest {
     }
 
     @Test
+    fun `flush failure can be retried without reinitialization`() = runTest {
+        val repository = AppPreferencesOrderingRepository(
+            persistedPolicy = PasswordReauthenticationPolicy(),
+            initialSnapshotPolicy = PasswordReauthenticationPolicy(),
+            failNextPolicyWrite = true,
+        )
+        val provider = AppPreferencesPasswordReauthenticationPolicyProvider(repository)
+        provider.initialize()
+        val savedPolicy = PasswordReauthenticationPolicy(
+            interval = PasswordReauthenticationInterval.TWO_DAYS,
+            lastSuccessfulManualVerificationAtEpochSeconds = 2468,
+        )
+        provider.save(savedPolicy)
+
+        assertFailsWith<IllegalStateException> { provider.flush() }
+        assertEquals(savedPolicy, provider.load())
+
+        provider.flush()
+        assertEquals(savedPolicy, repository.load().passwordReauthenticationPolicy)
+        provider.initialize()
+        assertEquals(savedPolicy, provider.load())
+    }
+
+    @Test
     fun `delayed initial repository snapshot cannot overwrite saved policy`() = runTest {
         val releaseInitialSnapshot = CompletableDeferred<Unit>()
         val persistedPolicy = PasswordReauthenticationPolicy(
@@ -335,6 +360,7 @@ private class AppPreferencesOrderingRepository(
     persistedPolicy: PasswordReauthenticationPolicy,
     private val initialSnapshotPolicy: PasswordReauthenticationPolicy,
     private val releaseInitialSnapshot: CompletableDeferred<Unit>? = null,
+    private var failNextPolicyWrite: Boolean = false,
 ) : AppPreferencesRepository {
     private var preferences = AppPreferences(passwordReauthenticationPolicy = persistedPolicy)
     private val externalUpdates = Channel<AppPreferencesUpdate>(Channel.UNLIMITED)
@@ -358,6 +384,10 @@ private class AppPreferencesOrderingRepository(
     }
 
     override suspend fun setPasswordReauthenticationPolicy(policy: PasswordReauthenticationPolicy) {
+        if (failNextPolicyWrite) {
+            failNextPolicyWrite = false
+            error("simulated persistence failure")
+        }
         preferences = preferences.copy(passwordReauthenticationPolicy = policy)
     }
 
