@@ -3,7 +3,7 @@ package tech.arnav.twofac.cli.hub
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonElement
 import tech.arnav.twofac.host.HubCliConnection
@@ -38,7 +38,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalAtomicApi::class)
 class DesktopHubCliClientTest {
     @Test
-    fun automaticSubscriptionUsesStableCliAuthorizationAndUnlockReusesSession() = runTest {
+    fun automaticSubscriptionUsesStableCliAuthorizationAndUnlockReusesSession() = runBlocking {
         val connection = FakeHubConnection(vaultState = HubVaultState.UNLOCKED)
         val client = DesktopHubCliClient(connection, rpcTimeoutMillis = 1_000)
         client.start()
@@ -62,7 +62,7 @@ class DesktopHubCliClientTest {
     }
 
     @Test
-    fun manualUnlockOnlyPromptsWhenNeededAndMutationsMapResults() = runTest {
+    fun manualUnlockOnlyPromptsWhenNeededAndMutationsMapResults() = runBlocking {
         val connection = FakeHubConnection(
             vaultState = HubVaultState.MANUAL_REAUTH_REQUIRED,
             secureUnlockAvailable = true,
@@ -86,7 +86,7 @@ class DesktopHubCliClientTest {
     }
 
     @Test
-    fun mapsHubAccountAndOtpDataWithoutExposingHubModels() = runTest {
+    fun mapsHubAccountAndOtpDataWithoutExposingHubModels() = runBlocking {
         val connection = FakeHubConnection()
         val client = DesktopHubCliClient(connection, rpcTimeoutMillis = 1_000)
         client.start()
@@ -103,7 +103,7 @@ class DesktopHubCliClientTest {
     }
 
     @Test
-    fun disconnectEmitsLockAndShutdownAndClosesEvents() = runTest {
+    fun disconnectEmitsLockAndShutdownAndClosesEvents() = runBlocking {
         val connection = FakeHubConnection()
         val client = DesktopHubCliClient(connection, rpcTimeoutMillis = 1_000)
         client.start()
@@ -117,10 +117,11 @@ class DesktopHubCliClientTest {
         assertEquals(HubMethod.VAULT_LOCKED, withTimeout(1_000) { client.events.receive() })
         assertEquals(HubMethod.HUB_SHUTTING_DOWN, withTimeout(1_000) { client.events.receive() })
         assertFailsWith<IllegalStateException> { client.rpcForTest() }
+        Unit
     }
 
     @Test
-    fun resolverLaunchesOnlyTrustedDesktopAndReturnsRunningEndpoint() = runTest {
+    fun resolverLaunchesOnlyTrustedDesktopAndReturnsRunningEndpoint() = runBlocking {
         val descriptor = testDescriptor()
         val connection = FakeHubConnection()
         val platform = FakePlatform(descriptor = descriptor, connection = connection, availableAfterLaunch = true)
@@ -141,7 +142,7 @@ class DesktopHubCliClientTest {
     }
 
     @Test
-    fun forcedStandaloneProbesReachabilityWithoutRpcOrSubscription() = runTest {
+    fun forcedStandaloneProbesReachabilityWithoutRpcOrSubscription() = runBlocking {
         val descriptor = testDescriptor()
         val connection = FakeHubConnection()
         val platform = FakePlatform(descriptor, connection)
@@ -163,7 +164,32 @@ class DesktopHubCliClientTest {
     }
 
     @Test
-    fun resolverFailsClosedInDesktopModeAndFallsBackInAutoMode() = runTest {
+    fun connectedButInvalidDesktopNeverFallsBackToStandalone() = runBlocking {
+        val platform = FakePlatform(
+            descriptor = testDescriptor(),
+            connection = FakeHubConnection(invalidPingResponse = true),
+        )
+        var standaloneCreated = false
+
+        assertFailsWith<CliVaultException> {
+            HubVaultResolver.resolve(
+                tech.arnav.twofac.cli.storage.CliStorageBackend.AUTO,
+                false,
+                {
+                    standaloneCreated = true
+                    TwoFacLib.initialise(MemoryStorage())
+                },
+                platform,
+                0,
+                0,
+            )
+        }
+
+        assertFalse(standaloneCreated)
+    }
+
+    @Test
+    fun resolverFailsClosedInDesktopModeAndFallsBackInAutoMode() = runBlocking {
         val platform = FakePlatform()
         var standaloneCreated = false
 
@@ -201,6 +227,7 @@ private suspend fun CliVaultClient.rpcForTest() = lock()
 private class FakeHubConnection(
     private val vaultState: HubVaultState = HubVaultState.LOCKED,
     private val secureUnlockAvailable: Boolean = false,
+    private val invalidPingResponse: Boolean = false,
 ) : HubCliConnection {
     @Volatile private var queued: ByteArray? = null
     private val closed = AtomicBoolean(false)
@@ -255,7 +282,11 @@ private class FakeHubConnection(
     )
 
     private fun result(method: HubMethod): JsonElement = when (method) {
-        HubMethod.PING -> payload(HubPingResult(desktopVersion = "test"), HubPingResult.serializer())
+        HubMethod.PING -> if (invalidPingResponse) {
+            payload(HubMutationResult(changed = false), HubMutationResult.serializer())
+        } else {
+            payload(HubPingResult(desktopVersion = "test"), HubPingResult.serializer())
+        }
         HubMethod.GET_STATUS,
         HubMethod.UNLOCK_BIOMETRIC,
         HubMethod.UNLOCK_MANUAL,
