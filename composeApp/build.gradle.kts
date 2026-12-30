@@ -7,6 +7,8 @@ import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 abstract class ValidateLocalizationResourcesTask : DefaultTask() {
     @get:InputDirectory
@@ -79,6 +81,26 @@ abstract class ValidateLocalizationResourcesTask : DefaultTask() {
     private fun parsePlaceholders(value: String): List<String> {
         val placeholderRegex = Regex("""%\\d+\\$[sd]""")
         return placeholderRegex.findAll(value).map { it.value }.toList().sorted()
+    }
+}
+
+abstract class InstallNativeHostTask : DefaultTask() {
+    @get:InputFile
+    abstract val nativeHostExecutable: RegularFileProperty
+
+    @get:OutputFile
+    abstract val installedNativeHost: RegularFileProperty
+
+    @TaskAction
+    fun install() {
+        val destination = installedNativeHost.asFile.get()
+        destination.parentFile.mkdirs()
+        Files.copy(
+            nativeHostExecutable.asFile.get().toPath(),
+            destination.toPath(),
+            StandardCopyOption.REPLACE_EXISTING,
+            StandardCopyOption.COPY_ATTRIBUTES,
+        )
     }
 }
 
@@ -429,18 +451,14 @@ tasks.register("packageBrowserExtensions") {
 fun registerNativeHostBundleTask(
     taskName: String,
     buildType: String,
-) = tasks.register<Copy>(taskName) {
+) = tasks.register<InstallNativeHostTask>(taskName) {
     enabled = nativeHostTarget != null
     if (nativeHostTarget != null) {
         dependsOn(":nativeHost:linkReleaseExecutable$nativeHostTaskTarget")
     }
     description = "Copies the native messaging host beside the TwoFac application launcher."
-    from(nativeHostReleaseBinary)
-    into(nativeHostDistributableDirectory(buildType))
-    rename("twofac-native-host${Regex.escape(nativeHostSourceExtension)}", nativeHostInstalledName)
-    filePermissions {
-        unix("rwxr-xr-x")
-    }
+    nativeHostExecutable.set(nativeHostReleaseBinary)
+    installedNativeHost.set(nativeHostDistributableDirectory(buildType).map { it.file(nativeHostInstalledName) })
 }
 
 val bundleNativeHost = registerNativeHostBundleTask("bundleNativeHost", "main")
@@ -449,7 +467,7 @@ val bundleReleaseNativeHost = registerNativeHostBundleTask("bundleReleaseNativeH
 fun registerNativeHostPermissionTask(
     taskName: String,
     buildType: String,
-    bundleTask: org.gradle.api.tasks.TaskProvider<Copy>,
+    bundleTask: org.gradle.api.tasks.TaskProvider<InstallNativeHostTask>,
 ) = tasks.register<NormalizeNativeHostPermissionsTask>(taskName) {
     enabled = !currentOperatingSystem.isWindows && nativeHostTarget != null
     nativeHostExecutable.set(nativeHostDistributableDirectory(buildType).map { it.file(nativeHostInstalledName) })
