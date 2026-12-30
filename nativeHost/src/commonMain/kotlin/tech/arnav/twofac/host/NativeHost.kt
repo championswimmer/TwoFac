@@ -5,6 +5,7 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import ca.gosyer.appdirs.AppDirs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -244,8 +245,10 @@ internal suspend fun runNativeHost(io: NativeHostIo = PlatformHostIo) {
                         requests.send(payload)
                     }
                 }
+            } catch (failure: CancellationException) {
+                throw failure
             } catch (_: Throwable) {
-                // Never expose browser or vault payloads through process output.
+                hostError("native host stdin processing failed")
             } finally {
                 stdinFinished.complete(Unit)
             }
@@ -261,6 +264,19 @@ internal suspend fun runNativeHost(io: NativeHostIo = PlatformHostIo) {
     }
 }
 
-fun main() = runBlocking { runNativeHost() }
+@OptIn(ExperimentalForeignApi::class)
+internal fun hostError(message: String) {
+    platform.posix.fprintf(platform.posix.stderr, "twofac-native-host: %s\n", message)
+    platform.posix.fflush(platform.posix.stderr)
+}
+
+fun main() {
+    try {
+        runBlocking { runNativeHost() }
+    } catch (failure: Throwable) {
+        hostError("native host terminated: ${failure::class.simpleName ?: "unknown error"}")
+        throw failure
+    }
+}
 
 private const val REQUEST_QUEUE_CAPACITY = 4

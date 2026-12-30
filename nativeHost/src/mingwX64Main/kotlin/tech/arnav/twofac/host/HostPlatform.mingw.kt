@@ -91,11 +91,19 @@ private inline fun <T> locked(lock: AtomicInt, block: () -> T): T {
 
 @OptIn(ExperimentalForeignApi::class)
 internal actual object HostPlatform {
-    actual fun readStdin(): ByteArray? =
-        readSynchronous(GetStdHandle(STD_INPUT_HANDLE))
+    actual fun readStdin(): ByteArray? {
+        val handle = GetStdHandle(STD_INPUT_HANDLE)
+        if (invalidHandle(handle)) {
+            hostError("stdin is unavailable")
+            return null
+        }
+        return readSynchronous(handle, reportErrors = true)
+    }
 
     actual fun writeStdout(bytes: ByteArray): Boolean =
-        writeSynchronous(GetStdHandle(STD_OUTPUT_HANDLE), bytes)
+        writeSynchronous(GetStdHandle(STD_OUTPUT_HANDLE), bytes).also { written ->
+            if (!written) hostError("stdout write failed")
+        }
 
     actual fun readDescriptor(path: String): ByteArray? = memScoped {
         val handle = CreateFileW(
@@ -407,7 +415,7 @@ private class WindowsPipeConnection(private val pipe: HANDLE) : HostConnection {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun readSynchronous(handle: HANDLE?): ByteArray? {
+private fun readSynchronous(handle: HANDLE?, reportErrors: Boolean = false): ByteArray? {
     if (invalidHandle(handle)) return null
     val buffer = ByteArray(IO_CHUNK_SIZE)
     return memScoped {
@@ -416,9 +424,18 @@ private fun readSynchronous(handle: HANDLE?): ByteArray? {
             ReadFile(handle, pinned.addressOf(0), buffer.size.toUInt(), count.ptr, null)
         }
         when {
-            success != 0 -> if (count.value == 0u) null else buffer.copyOf(count.value.toInt())
-            GetLastError() == ERROR_BROKEN_PIPE.toUInt() -> null
-            else -> null
+            success != 0 -> if (count.value == 0u) {
+                if (reportErrors) hostError("stdin reached EOF")
+                null
+            } else buffer.copyOf(count.value.toInt())
+            GetLastError() == ERROR_BROKEN_PIPE.toUInt() -> {
+                if (reportErrors) hostError("stdin pipe closed")
+                null
+            }
+            else -> {
+                if (reportErrors) hostError("stdin read failed with Windows error ${GetLastError()}")
+                null
+            }
         }
     }
 }
