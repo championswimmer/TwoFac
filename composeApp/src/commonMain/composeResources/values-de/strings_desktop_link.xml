@@ -1,0 +1,55 @@
+<resources>
+    <!-- Browser extension / Desktop connection -->
+    <string name="desktop_link_nav_home">Codes</string>
+    <string name="desktop_link_nav_accounts">Konten</string>
+    <string name="desktop_link_nav_settings">Desktop</string>
+    <string name="desktop_link_synced">Mit TwoFac Desktop synchronisiert</string>
+    <string name="desktop_link_home_empty">In deinem Desktop-Tresor sind noch keine Konten verfügbar.</string>
+
+    <string name="desktop_link_connecting_title">Verbindung mit TwoFac Desktop</string>
+    <string name="desktop_link_connecting_body">Die Desktop-App wird geprüft und die sichere Verbindung wiederhergestellt.</string>
+    <string name="desktop_link_stopped_title">TwoFac Desktop läuft nicht</string>
+    <string name="desktop_link_stopped_body">Öffne TwoFac Desktop, um deinen synchronisierten Tresor zu nutzen, oder fahre mit dem eigenständigen Tresor dieses Browsers fort.</string>
+    <string name="desktop_link_pairing_title">Diesen Browser in TwoFac Desktop zulassen</string>
+    <string name="desktop_link_pairing_body">Öffne TwoFac Desktop und genehmige die Verbindungsanfrage. Lass dieses Popup geöffnet, solange die Genehmigung läuft.</string>
+    <string name="desktop_link_locked_title">Desktop-Tresor ist gesperrt</string>
+    <string name="desktop_link_locked_body">Entsperre in TwoFac Desktop, um deine Authentifizierungscodes anzuzeigen.</string>
+    <string name="desktop_link_error_title">Desktop-Verbindung nicht verfügbar</string>
+    <string name="desktop_link_error_body">Die Desktop-Verbindung konnte nicht hergestellt werden. Versuche es erneut oder fahre im eigenständigen Modus fort.</string>
+    <string name="desktop_link_action_open_desktop">TwoFac Desktop öffnen</string>
+    <string name="desktop_link_action_unlock_desktop">Über TwoFac Desktop entsperren</string>
+    <string name="desktop_link_action_unlock_password">Kennwort eingeben</string>
+    <string name="desktop_link_action_retry">Erneut versuchen</string>
+    <string name="desktop_link_action_standalone">Eigenständigen Modus verwenden</string>
+    <string name="desktop_link_action_pair">Mit Desktop koppeln</string>
+    <string name="desktop_link_action_lock">Desktop-Tresor sperren</string>
+    <string name="desktop_link_action_auto">Automatisch (Desktop zuerst)</string>
+    <string name="desktop_link_action_import">Browserkonten importieren</string>
+    <string name="desktop_link_action_keep_desktop">Desktop-Tresor behalten</string>
+    <string name="desktop_link_action_stay_standalone">Im eigenständigen Modus bleiben</string>
+    <string name="desktop_link_password_title">Desktop-Tresor entsperren</string>
+    <string name="desktop_link_password_body">Das Kennwort wird direkt an TwoFac Desktop gesendet und nie von der Browsererweiterung gespeichert.</string>
+    <string name="desktop_link_password_label">Kennwort des Desktop-Tresors</string>
+
+    <string name="desktop_link_settings_title">Desktop-Verbindung</string>
+    <string name="desktop_link_settings_body">Der mit dem Desktop verknüpfte Modus ist ein Thin Client. Kontogeheimnisse und Tresorkennwörter bleiben außerhalb des Browserspeichers.</string>
+    <string name="desktop_link_settings_missing">TwoFac Desktop wurde nicht erkannt. Installiere die App, um Konten und Codes sicher zu synchronisieren.</string>
+    <string name="desktop_link_settings_unsupported">Die native Desktop-Synchronisierung ist in der Browsererweiterung verfügbar, nicht in dieser Web-PWA.</string>
+    <string name="desktop_link_settings_download">TwoFac Desktop herunterladen</string>
+    <string name="desktop_link_settings_repair">Browser erneut koppeln</string>
+    <string name="desktop_link_settings_request_import">Nach Migration der Browserkonten suchen</string>
+
+    <string name="desktop_link_add_title">Desktop-Konto hinzufügen</string>
+    <string name="desktop_link_add_uri_label">Einrichtungs-URI</string>
+    <string name="desktop_link_add_uri_placeholder">otpauth://totp/…</string>
+    <string name="desktop_link_account_title">Desktop-Konto verwalten</string>
+    <string name="desktop_link_account_delete">Aus Desktop löschen</string>
+
+    <string name="desktop_link_migration_title">Browserkonten importieren?</string>
+    <string name="desktop_link_migration_body">Dein eigenständiger Browser-Tresor enthält Konten. Importiere sie in TwoFac Desktop, bevor du den Desktop-Tresor verwendest, oder behalte den Desktop-Tresor und archiviere die Browserkopien.</string>
+    <string name="desktop_link_migration_password_title">Kennwort des Browser-Tresors bestätigen</string>
+    <string name="desktop_link_migration_password_body">Gib das Kennwort des Browser-Tresors ein, um dessen Konten zu importieren. Die Erweiterung speichert es nicht.</string>
+    <string name="desktop_link_migration_verified_title">Import bestätigt</string>
+    <string name="desktop_link_migration_verified_body">Die Browserkonten wurden in TwoFac Desktop bestätigt. Behalte den Desktop-Tresor, um den Vorgang abzuschließen und die Browserkopien zu archivieren.</string>
+    <string name="desktop_link_error_operation_failed">Der Desktop-Vorgang ist fehlgeschlagen. Versuche es erneut.</string>
+</resources>

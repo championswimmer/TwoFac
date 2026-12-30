@@ -1,0 +1,55 @@
+<resources>
+    <!-- Browser extension / Desktop connection -->
+    <string name="desktop_link_nav_home">Codes</string>
+    <string name="desktop_link_nav_accounts">Comptes</string>
+    <string name="desktop_link_nav_settings">Desktop</string>
+    <string name="desktop_link_synced">Synchronisé avec TwoFac Desktop</string>
+    <string name="desktop_link_home_empty">Aucun compte n’est encore disponible dans votre coffre Desktop.</string>
+
+    <string name="desktop_link_connecting_title">Connexion à TwoFac Desktop</string>
+    <string name="desktop_link_connecting_body">Vérification de l’application Desktop et rétablissement de la connexion sécurisée.</string>
+    <string name="desktop_link_stopped_title">TwoFac Desktop n’est pas en cours d’exécution</string>
+    <string name="desktop_link_stopped_body">Ouvrez TwoFac Desktop pour utiliser votre coffre synchronisé, ou continuez avec le coffre autonome de ce navigateur.</string>
+    <string name="desktop_link_pairing_title">Approuvez ce navigateur dans TwoFac Desktop</string>
+    <string name="desktop_link_pairing_body">Ouvrez TwoFac Desktop et approuvez la demande de connexion. Laissez cette fenêtre contextuelle ouverte pendant l’approbation.</string>
+    <string name="desktop_link_locked_title">Le coffre Desktop est verrouillé</string>
+    <string name="desktop_link_locked_body">Déverrouillez dans TwoFac Desktop pour afficher vos codes d’authentification.</string>
+    <string name="desktop_link_error_title">Connexion Desktop indisponible</string>
+    <string name="desktop_link_error_body">La connexion Desktop n’a pas pu être établie. Réessayez, ou continuez en mode autonome.</string>
+    <string name="desktop_link_action_open_desktop">Ouvrir TwoFac Desktop</string>
+    <string name="desktop_link_action_unlock_desktop">Déverrouiller via TwoFac Desktop</string>
+    <string name="desktop_link_action_unlock_password">Saisir le mot de passe</string>
+    <string name="desktop_link_action_retry">Réessayer</string>
+    <string name="desktop_link_action_standalone">Utiliser le mode autonome</string>
+    <string name="desktop_link_action_pair">Associer à Desktop</string>
+    <string name="desktop_link_action_lock">Verrouiller le coffre Desktop</string>
+    <string name="desktop_link_action_auto">Auto (Desktop d’abord)</string>
+    <string name="desktop_link_action_import">Importer les comptes du navigateur</string>
+    <string name="desktop_link_action_keep_desktop">Conserver le coffre Desktop</string>
+    <string name="desktop_link_action_stay_standalone">Rester en mode autonome</string>
+    <string name="desktop_link_password_title">Déverrouiller le coffre Desktop</string>
+    <string name="desktop_link_password_body">Le mot de passe est envoyé directement à TwoFac Desktop et n’est jamais enregistré par l’extension du navigateur.</string>
+    <string name="desktop_link_password_label">Mot de passe du coffre Desktop</string>
+
+    <string name="desktop_link_settings_title">Connexion Desktop</string>
+    <string name="desktop_link_settings_body">Le mode lié à Desktop est un client léger. Les secrets des comptes et les mots de passe du coffre sont conservés en dehors du stockage du navigateur.</string>
+    <string name="desktop_link_settings_missing">TwoFac Desktop n’a pas été détecté. Installez-le pour synchroniser les comptes et les codes en toute sécurité.</string>
+    <string name="desktop_link_settings_unsupported">La synchronisation Desktop native est disponible dans l’extension du navigateur, pas dans cette PWA web.</string>
+    <string name="desktop_link_settings_download">Obtenir TwoFac Desktop</string>
+    <string name="desktop_link_settings_repair">Réassocier le navigateur</string>
+    <string name="desktop_link_settings_request_import">Vérifier la migration des comptes du navigateur</string>
+
+    <string name="desktop_link_add_title">Ajouter un compte Desktop</string>
+    <string name="desktop_link_add_uri_label">URI de configuration</string>
+    <string name="desktop_link_add_uri_placeholder">otpauth://totp/…</string>
+    <string name="desktop_link_account_title">Gérer le compte Desktop</string>
+    <string name="desktop_link_account_delete">Supprimer de Desktop</string>
+
+    <string name="desktop_link_migration_title">Importer les comptes du navigateur ?</string>
+    <string name="desktop_link_migration_body">Votre coffre autonome du navigateur contient des comptes. Importez-les dans TwoFac Desktop avant d’utiliser le coffre Desktop, ou conservez le coffre Desktop et archivez les copies du navigateur.</string>
+    <string name="desktop_link_migration_password_title">Vérifier le mot de passe du coffre du navigateur</string>
+    <string name="desktop_link_migration_password_body">Saisissez le mot de passe du coffre du navigateur pour importer ses comptes. L’extension ne l’enregistre pas.</string>
+    <string name="desktop_link_migration_verified_title">Importation vérifiée</string>
+    <string name="desktop_link_migration_verified_body">Les comptes du navigateur ont été vérifiés dans TwoFac Desktop. Conservez le coffre Desktop pour terminer et archiver les copies du navigateur.</string>
+    <string name="desktop_link_error_operation_failed">L’opération Desktop a échoué. Réessayez.</string>
+</resources>
