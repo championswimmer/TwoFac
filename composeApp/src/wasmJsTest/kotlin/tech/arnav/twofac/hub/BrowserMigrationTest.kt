@@ -63,6 +63,7 @@ class BrowserMigrationTest {
         )
 
         assertTrue(imported)
+        assertTrue(fixture.migration.hasVerifiedImport())
         assertEquals(1, sent.size)
         assertTrue(OtpAuthURI.parse(sent.single()).isEquivalent(OtpAuthURI.parse(URI_A)))
         assertTrue(fixture.migration.wipe())
@@ -70,6 +71,7 @@ class BrowserMigrationTest {
         assertFalse(fixture.sharedVault.isUnlocked())
         assertTrue(fixture.coordinator.state.value.isLocked)
         assertTrue(fixture.session.disabled)
+        assertFalse(fixture.migration.hasVerifiedImport())
         assertFalse(fixture.migration.wipe())
     }
 

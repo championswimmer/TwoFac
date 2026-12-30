@@ -101,6 +101,8 @@ Do not create a debug native-messaging manifest by hand. Start TwoFac with the a
 
 Only the `run` task receives `twofac.nativeHost.debugPath` and `twofac.nativeHost.debugExtensionId` JVM properties. The debug host is linked and normalized first, and runtime registration uses both properties. Production ignores the debug extension override and uses the release IDs. No production task receives a host path override.
 
+The migration helper holds its verified snapshot only in memory. Closing the popup or migration view intentionally forgets that verification; repeat the password-verified, idempotent import before erasing after reopening.
+
 ## Troubleshooting
 
 | What you see | What to check |
