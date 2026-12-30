@@ -54,4 +54,7 @@ class StandaloneCliClient(private val lib: TwoFacLib) : CliVaultClient {
     }
 }
 
-class CliVaultException(message: String) : IllegalStateException(message)
+class CliVaultException internal constructor(
+    message: String,
+    internal val hubCode: tech.arnav.twofac.lib.hub.HubErrorCode? = null,
+) : IllegalStateException(message)

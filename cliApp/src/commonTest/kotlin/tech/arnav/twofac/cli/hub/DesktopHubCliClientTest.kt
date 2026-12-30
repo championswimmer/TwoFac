@@ -8,6 +8,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonElement
 import tech.arnav.twofac.host.HubCliConnection
 import tech.arnav.twofac.lib.hub.DesktopHubDescriptor
+import tech.arnav.twofac.lib.hub.DesktopHubDescriptorCodec
 import tech.arnav.twofac.lib.hub.HubAccountsListResult
 import tech.arnav.twofac.lib.hub.HubDisplayAccount
 import tech.arnav.twofac.lib.hub.HubEvent
@@ -303,7 +304,11 @@ private class FakePlatform(
     override fun connect(descriptor: DesktopHubDescriptor): HubCliConnection? =
         if (!availableAfterLaunch || launched) connection else null
     override fun desktopPath(): String? = if (descriptor != null) descriptor.executablePath else null
-    override fun launchDesktop(path: String): Boolean = descriptor != null && path == descriptor.executablePath.also { launched = true }
+    override fun launchDesktop(path: String): Boolean {
+        if (descriptor == null || path != descriptor.executablePath) return false
+        launched = true
+        return true
+    }
 }
 
 private fun testDescriptor() = DesktopHubDescriptor(

@@ -104,8 +104,13 @@ class DesktopHubCliClient internal constructor(
                 if (unlocked) return
             } catch (failure: CancellationException) {
                 throw failure
-            } catch (_: CliVaultException) {
-                // A user-cancelled or unavailable biometric prompt can fall back to manual input.
+            } catch (failure: CliVaultException) {
+                if (failure.hubCode != HubErrorCode.HUB_LOCKED &&
+                    failure.hubCode != HubErrorCode.MANUAL_REAUTH_REQUIRED
+                ) {
+                    throw failure
+                }
+                // Only a biometric cancellation/policy rejection can fall back to manual input.
             }
         }
 
@@ -259,15 +264,18 @@ class DesktopHubCliClient internal constructor(
         HubProtocolCodec.encodePayload(value, serializer)
 
     private fun sanitized(error: HubError): CliVaultException = when (error.code) {
-        HubErrorCode.HUB_LOCKED -> CliVaultException("Desktop vault is locked")
-        HubErrorCode.MANUAL_REAUTH_REQUIRED -> CliVaultException("Manual password verification is required")
+        HubErrorCode.HUB_LOCKED -> CliVaultException("Desktop vault is locked", error.code)
+        HubErrorCode.MANUAL_REAUTH_REQUIRED ->
+            CliVaultException("Manual password verification is required", error.code)
         HubErrorCode.UNAUTHORIZED_CLIENT,
-        HubErrorCode.PAIRING_REQUIRED -> CliVaultException("Desktop Hub authorization failed")
-        HubErrorCode.PROTOCOL_MISMATCH -> CliVaultException("Desktop Hub protocol is incompatible")
-        HubErrorCode.INVALID_PARAMS -> CliVaultException("Desktop Hub rejected the request")
-        HubErrorCode.NOT_FOUND -> CliVaultException("Desktop Hub item was not found")
-        HubErrorCode.STORAGE_ERROR -> CliVaultException("Desktop vault storage operation failed")
-        HubErrorCode.INTERNAL_ERROR -> CliVaultException("Desktop Hub operation failed")
+        HubErrorCode.PAIRING_REQUIRED -> CliVaultException("Desktop Hub authorization failed", error.code)
+        HubErrorCode.PROTOCOL_MISMATCH ->
+            CliVaultException("Desktop Hub protocol is incompatible", error.code)
+        HubErrorCode.INVALID_PARAMS -> CliVaultException("Desktop Hub rejected the request", error.code)
+        HubErrorCode.NOT_FOUND -> CliVaultException("Desktop Hub item was not found", error.code)
+        HubErrorCode.STORAGE_ERROR ->
+            CliVaultException("Desktop vault storage operation failed", error.code)
+        HubErrorCode.INTERNAL_ERROR -> CliVaultException("Desktop Hub operation failed", error.code)
     }
 
     private suspend fun disconnect() {
