@@ -10,13 +10,18 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.serialization.Serializable
+import tech.arnav.twofac.hub.BrowserIntegrationManifestRegistrar
 import tech.arnav.twofac.lib.hub.HubClientType
 import tech.arnav.twofac.lib.security.PasswordReauthenticationPolicy
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.nio.file.Files
 import java.nio.file.Paths
 
@@ -103,7 +108,10 @@ private fun ensureDesktopSettingsFileExists(filePath: Path) {
 
 class DesktopSettingsManager internal constructor(
     private val store: KStore<DesktopSettings>? = DesktopSettingsStore.store,
+    private val browserManifestRegistrar: BrowserIntegrationManifestRegistrar? = null,
 ) {
+
+    private val browserManifestMutex = Mutex()
 
     private val _accessInvalidations = MutableSharedFlow<DesktopClientAccessInvalidation>(
         extraBufferCapacity = 64,
@@ -194,6 +202,26 @@ class DesktopSettingsManager internal constructor(
             ).forEach {
                 _accessInvalidations.tryEmit(DesktopClientAccessInvalidation(clientType = it))
             }
+        }
+        synchronizeBrowserManifest()
+    }
+
+    internal suspend fun synchronizeBrowserIntegrationRegistration() {
+        synchronizeBrowserManifest()
+    }
+
+    private suspend fun synchronizeBrowserManifest() {
+        val registrar = browserManifestRegistrar ?: return
+        try {
+            browserManifestMutex.withLock {
+                val enabled = currentSettings().browserIntegrationEnabled
+                withContext(Dispatchers.IO) {
+                    registrar.synchronize(enabled)
+                }
+            }
+        } catch (failure: Throwable) {
+            if (failure is CancellationException) throw failure
+            println("Failed to synchronize native messaging manifests: ${failure.message}")
         }
     }
 
