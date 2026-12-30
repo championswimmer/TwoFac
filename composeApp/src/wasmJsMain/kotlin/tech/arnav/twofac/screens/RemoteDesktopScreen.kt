@@ -148,12 +148,14 @@ internal fun RemoteDesktopScreen(
             title = stringResource(Res.string.desktop_link_connecting_title),
             body = stringResource(Res.string.desktop_link_connecting_body),
             busy = true,
+            failed = state.failed,
         )
 
         DesktopPhase.STOPPED -> RemoteStatusScreen(
             title = stringResource(Res.string.desktop_link_stopped_title),
             body = stringResource(Res.string.desktop_link_stopped_body),
             busy = state.busy,
+            failed = state.failed,
             primaryLabel = stringResource(Res.string.desktop_link_action_open_desktop),
             onPrimary = client::launchDesktop,
             secondaryLabel = stringResource(Res.string.desktop_link_action_standalone),
@@ -166,6 +168,7 @@ internal fun RemoteDesktopScreen(
             title = stringResource(Res.string.desktop_link_pairing_title),
             body = stringResource(Res.string.desktop_link_pairing_body),
             busy = state.busy,
+            failed = state.failed,
             primaryLabel = stringResource(Res.string.desktop_link_action_pair),
             onPrimary = client::pair,
             secondaryLabel = stringResource(Res.string.desktop_link_action_open_desktop),
@@ -182,6 +185,7 @@ internal fun RemoteDesktopScreen(
                 title = stringResource(Res.string.desktop_link_locked_title),
                 body = stringResource(Res.string.desktop_link_locked_body),
                 busy = state.busy,
+                failed = state.failed,
                 primaryLabel = if (biometricAvailable) {
                     stringResource(Res.string.desktop_link_action_unlock_desktop)
                 } else {
@@ -207,6 +211,7 @@ internal fun RemoteDesktopScreen(
             title = stringResource(Res.string.desktop_link_error_title),
             body = stringResource(Res.string.desktop_link_error_body),
             busy = state.busy,
+            failed = state.failed,
             primaryLabel = stringResource(Res.string.desktop_link_action_retry),
             onPrimary = client::retry,
             secondaryLabel = stringResource(Res.string.desktop_link_action_standalone),
@@ -266,6 +271,7 @@ internal fun RemoteDesktopScreen(
                 )
                 RemoteDestination.SETTINGS -> RemoteDesktopSettings(
                     busy = state.busy,
+                    failed = state.failed,
                     onAuto = client::auto,
                     onStandalone = client::standalone,
                     onPair = client::pair,
@@ -321,6 +327,7 @@ private fun RemoteStatusScreen(
     title: String,
     body: String,
     busy: Boolean,
+    failed: Boolean,
     primaryLabel: String? = null,
     onPrimary: (() -> Unit)? = null,
     secondaryLabel: String? = null,
@@ -351,6 +358,14 @@ private fun RemoteStatusScreen(
             textAlign = TextAlign.Center,
         )
         if (busy) CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+        if (failed) {
+            Text(
+                stringResource(Res.string.desktop_link_error_operation_failed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+            )
+        }
         if (primaryLabel != null && onPrimary != null) {
             Button(onClick = onPrimary, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                 Text(primaryLabel)
@@ -525,6 +540,7 @@ private fun RemoteAccounts(
 @Composable
 private fun RemoteDesktopSettings(
     busy: Boolean,
+    failed: Boolean,
     onAuto: () -> Unit,
     onStandalone: () -> Unit,
     onPair: () -> Unit,
@@ -553,6 +569,13 @@ private fun RemoteDesktopSettings(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (failed) {
+                    Text(
+                        stringResource(Res.string.desktop_link_error_operation_failed),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 Button(onClick = onAuto, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(Res.string.desktop_link_action_auto))
                 }
