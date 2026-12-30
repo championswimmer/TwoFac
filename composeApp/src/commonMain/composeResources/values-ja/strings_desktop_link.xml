@@ -1,0 +1,55 @@
+<resources>
+    <!-- Browser extension / Desktop connection -->
+    <string name="desktop_link_nav_home">コード</string>
+    <string name="desktop_link_nav_accounts">アカウント</string>
+    <string name="desktop_link_nav_settings">デスクトップ</string>
+    <string name="desktop_link_synced">TwoFac Desktop と同期済み</string>
+    <string name="desktop_link_home_empty">デスクトップ保管庫にはまだアカウントがありません。</string>
+
+    <string name="desktop_link_connecting_title">TwoFac Desktop に接続しています</string>
+    <string name="desktop_link_connecting_body">デスクトップアプリを確認し、安全な接続を復元しています。</string>
+    <string name="desktop_link_stopped_title">TwoFac Desktop が実行されていません</string>
+    <string name="desktop_link_stopped_body">同期した保管庫を使うには TwoFac Desktop を開くか、このブラウザのスタンドアロン保管庫で続行してください。</string>
+    <string name="desktop_link_pairing_title">TwoFac Desktop でこのブラウザを承認</string>
+    <string name="desktop_link_pairing_body">TwoFac Desktop を開き、接続リクエストを承認してください。承認が完了するまで、このポップアップを開いたままにしてください。</string>
+    <string name="desktop_link_locked_title">デスクトップ保管庫はロックされています</string>
+    <string name="desktop_link_locked_body">認証コードを表示するには、TwoFac Desktop でロックを解除してください。</string>
+    <string name="desktop_link_error_title">デスクトップ接続を利用できません</string>
+    <string name="desktop_link_error_body">デスクトップ接続を完了できませんでした。再試行するか、スタンドアロンモードで続行してください。</string>
+    <string name="desktop_link_action_open_desktop">TwoFac Desktop を開く</string>
+    <string name="desktop_link_action_unlock_desktop">TwoFac Desktop でロック解除</string>
+    <string name="desktop_link_action_unlock_password">パスワードを入力</string>
+    <string name="desktop_link_action_retry">再試行</string>
+    <string name="desktop_link_action_standalone">スタンドアロンモードを使用</string>
+    <string name="desktop_link_action_pair">デスクトップとペアリング</string>
+    <string name="desktop_link_action_lock">デスクトップ保管庫をロック</string>
+    <string name="desktop_link_action_auto">自動（デスクトップ優先）</string>
+    <string name="desktop_link_action_import">ブラウザアカウントをインポート</string>
+    <string name="desktop_link_action_keep_desktop">デスクトップ保管庫を維持</string>
+    <string name="desktop_link_action_stay_standalone">スタンドアロンモードのままにする</string>
+    <string name="desktop_link_password_title">デスクトップ保管庫のロックを解除</string>
+    <string name="desktop_link_password_body">パスワードは TwoFac Desktop に直接送信され、ブラウザ拡張機能には保存されません。</string>
+    <string name="desktop_link_password_label">デスクトップ保管庫のパスワード</string>
+
+    <string name="desktop_link_settings_title">デスクトップ接続</string>
+    <string name="desktop_link_settings_body">デスクトップ連携モードはシンクライアントです。アカウントの秘密情報と保管庫パスワードは、ブラウザストレージの外に保管されます。</string>
+    <string name="desktop_link_settings_missing">TwoFac Desktop が検出されませんでした。アカウントとコードを安全に同期するには、インストールしてください。</string>
+    <string name="desktop_link_settings_unsupported">ネイティブのデスクトップ同期はブラウザ拡張機能で利用でき、この Web PWA では利用できません。</string>
+    <string name="desktop_link_settings_download">TwoFac Desktop を入手</string>
+    <string name="desktop_link_settings_repair">ブラウザを再ペアリング</string>
+    <string name="desktop_link_settings_request_import">ブラウザアカウントの移行を確認</string>
+
+    <string name="desktop_link_add_title">デスクトップアカウントを追加</string>
+    <string name="desktop_link_add_uri_label">設定 URI</string>
+    <string name="desktop_link_add_uri_placeholder">otpauth://totp/…</string>
+    <string name="desktop_link_account_title">デスクトップアカウントを管理</string>
+    <string name="desktop_link_account_delete">デスクトップから削除</string>
+
+    <string name="desktop_link_migration_title">ブラウザアカウントをインポートしますか？</string>
+    <string name="desktop_link_migration_body">スタンドアロンのブラウザ保管庫にアカウントがあります。デスクトップ保管庫を使う前に TwoFac Desktop へインポートするか、デスクトップ保管庫を維持してブラウザ側のコピーをアーカイブしてください。</string>
+    <string name="desktop_link_migration_password_title">ブラウザ保管庫のパスワードを確認</string>
+    <string name="desktop_link_migration_password_body">アカウントをインポートするには、ブラウザ保管庫のパスワードを入力してください。拡張機能には保存されません。</string>
+    <string name="desktop_link_migration_verified_title">インポートを確認しました</string>
+    <string name="desktop_link_migration_verified_body">ブラウザアカウントは TwoFac Desktop で確認されました。完了してブラウザ側のコピーをアーカイブするには、デスクトップ保管庫を維持してください。</string>
+    <string name="desktop_link_error_operation_failed">デスクトップの操作に失敗しました。再試行してください。</string>
+</resources>

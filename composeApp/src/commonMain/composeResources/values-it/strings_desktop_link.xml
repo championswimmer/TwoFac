@@ -1,0 +1,55 @@
+<resources>
+    <!-- Browser extension / Desktop connection -->
+    <string name="desktop_link_nav_home">Codici</string>
+    <string name="desktop_link_nav_accounts">Account</string>
+    <string name="desktop_link_nav_settings">Desktop</string>
+    <string name="desktop_link_synced">Sincronizzato con TwoFac Desktop</string>
+    <string name="desktop_link_home_empty">Non ci sono ancora account disponibili nel vault Desktop.</string>
+
+    <string name="desktop_link_connecting_title">Connessione a TwoFac Desktop</string>
+    <string name="desktop_link_connecting_body">Controllo dell’app Desktop e ripristino della connessione sicura.</string>
+    <string name="desktop_link_stopped_title">TwoFac Desktop non è in esecuzione</string>
+    <string name="desktop_link_stopped_body">Apri TwoFac Desktop per usare il vault sincronizzato, oppure continua con il vault autonomo di questo browser.</string>
+    <string name="desktop_link_pairing_title">Approva questo browser in TwoFac Desktop</string>
+    <string name="desktop_link_pairing_body">Apri TwoFac Desktop e approva la richiesta di connessione. Tieni aperto questo popup mentre l’approvazione è in corso.</string>
+    <string name="desktop_link_locked_title">Il vault Desktop è bloccato</string>
+    <string name="desktop_link_locked_body">Sblocca in TwoFac Desktop per mostrare i codici di autenticazione.</string>
+    <string name="desktop_link_error_title">Connessione Desktop non disponibile</string>
+    <string name="desktop_link_error_body">Non è stato possibile completare la connessione Desktop. Riprova o continua in modalità autonoma.</string>
+    <string name="desktop_link_action_open_desktop">Apri TwoFac Desktop</string>
+    <string name="desktop_link_action_unlock_desktop">Sblocca tramite TwoFac Desktop</string>
+    <string name="desktop_link_action_unlock_password">Inserisci password</string>
+    <string name="desktop_link_action_retry">Riprova</string>
+    <string name="desktop_link_action_standalone">Usa modalità autonoma</string>
+    <string name="desktop_link_action_pair">Associa a Desktop</string>
+    <string name="desktop_link_action_lock">Blocca vault Desktop</string>
+    <string name="desktop_link_action_auto">Auto (prima Desktop)</string>
+    <string name="desktop_link_action_import">Importa account del browser</string>
+    <string name="desktop_link_action_keep_desktop">Mantieni vault Desktop</string>
+    <string name="desktop_link_action_stay_standalone">Resta in modalità autonoma</string>
+    <string name="desktop_link_password_title">Sblocca vault Desktop</string>
+    <string name="desktop_link_password_body">La password viene inviata direttamente a TwoFac Desktop e non viene mai salvata dall’estensione del browser.</string>
+    <string name="desktop_link_password_label">Password del vault Desktop</string>
+
+    <string name="desktop_link_settings_title">Connessione Desktop</string>
+    <string name="desktop_link_settings_body">La modalità collegata a Desktop è un thin client. I segreti degli account e le password del vault restano fuori dall’archiviazione del browser.</string>
+    <string name="desktop_link_settings_missing">TwoFac Desktop non è stato rilevato. Installalo per sincronizzare account e codici in modo sicuro.</string>
+    <string name="desktop_link_settings_unsupported">La sincronizzazione Desktop nativa è disponibile nell’estensione del browser, non in questa PWA web.</string>
+    <string name="desktop_link_settings_download">Ottieni TwoFac Desktop</string>
+    <string name="desktop_link_settings_repair">Associa di nuovo il browser</string>
+    <string name="desktop_link_settings_request_import">Controlla la migrazione degli account del browser</string>
+
+    <string name="desktop_link_add_title">Aggiungi account Desktop</string>
+    <string name="desktop_link_add_uri_label">URI di configurazione</string>
+    <string name="desktop_link_add_uri_placeholder">otpauth://totp/…</string>
+    <string name="desktop_link_account_title">Gestisci account Desktop</string>
+    <string name="desktop_link_account_delete">Elimina da Desktop</string>
+
+    <string name="desktop_link_migration_title">Importare gli account del browser?</string>
+    <string name="desktop_link_migration_body">Il vault autonomo del browser contiene account. Importali in TwoFac Desktop prima di usare il vault Desktop, oppure mantieni il vault Desktop e archivia le copie del browser.</string>
+    <string name="desktop_link_migration_password_title">Verifica password del vault del browser</string>
+    <string name="desktop_link_migration_password_body">Inserisci la password del vault del browser per importare i suoi account. L’estensione non la salva.</string>
+    <string name="desktop_link_migration_verified_title">Importazione verificata</string>
+    <string name="desktop_link_migration_verified_body">Gli account del browser sono stati verificati in TwoFac Desktop. Mantieni il vault Desktop per completare e archiviare le copie del browser.</string>
+    <string name="desktop_link_error_operation_failed">L’operazione Desktop non è riuscita. Riprova.</string>
+</resources>

@@ -1,0 +1,55 @@
+<resources>
+    <!-- Browser extension / Desktop connection -->
+    <string name="desktop_link_nav_home">验证码</string>
+    <string name="desktop_link_nav_accounts">账户</string>
+    <string name="desktop_link_nav_settings">桌面</string>
+    <string name="desktop_link_synced">已与 TwoFac Desktop 同步</string>
+    <string name="desktop_link_home_empty">桌面保管库中还没有可用账户。</string>
+
+    <string name="desktop_link_connecting_title">正在连接 TwoFac Desktop</string>
+    <string name="desktop_link_connecting_body">正在检查桌面应用并恢复安全连接。</string>
+    <string name="desktop_link_stopped_title">TwoFac Desktop 未在运行</string>
+    <string name="desktop_link_stopped_body">打开 TwoFac Desktop 以使用已同步的保管库，或继续使用此浏览器的独立保管库。</string>
+    <string name="desktop_link_pairing_title">在 TwoFac Desktop 中批准此浏览器</string>
+    <string name="desktop_link_pairing_body">打开 TwoFac Desktop 并批准连接请求。批准进行期间请保持此弹出窗口打开。</string>
+    <string name="desktop_link_locked_title">桌面保管库已锁定</string>
+    <string name="desktop_link_locked_body">请在 TwoFac Desktop 中解锁，以显示身份验证码。</string>
+    <string name="desktop_link_error_title">桌面连接不可用</string>
+    <string name="desktop_link_error_body">无法完成桌面连接。请重试，或在独立模式下继续。</string>
+    <string name="desktop_link_action_open_desktop">打开 TwoFac Desktop</string>
+    <string name="desktop_link_action_unlock_desktop">通过 TwoFac Desktop 解锁</string>
+    <string name="desktop_link_action_unlock_password">输入密码</string>
+    <string name="desktop_link_action_retry">重试</string>
+    <string name="desktop_link_action_standalone">使用独立模式</string>
+    <string name="desktop_link_action_pair">与桌面端配对</string>
+    <string name="desktop_link_action_lock">锁定桌面保管库</string>
+    <string name="desktop_link_action_auto">自动（优先桌面）</string>
+    <string name="desktop_link_action_import">导入浏览器账户</string>
+    <string name="desktop_link_action_keep_desktop">保留桌面保管库</string>
+    <string name="desktop_link_action_stay_standalone">留在独立模式</string>
+    <string name="desktop_link_password_title">解锁桌面保管库</string>
+    <string name="desktop_link_password_body">密码会直接发送到 TwoFac Desktop，浏览器扩展绝不会保存它。</string>
+    <string name="desktop_link_password_label">桌面保管库密码</string>
+
+    <string name="desktop_link_settings_title">桌面连接</string>
+    <string name="desktop_link_settings_body">桌面关联模式是瘦客户端。账户机密和保管库密码保存在浏览器存储之外。</string>
+    <string name="desktop_link_settings_missing">未检测到 TwoFac Desktop。请安装它，以便安全同步账户和验证码。</string>
+    <string name="desktop_link_settings_unsupported">原生桌面同步可在浏览器扩展中使用，不能在此 Web PWA 中使用。</string>
+    <string name="desktop_link_settings_download">获取 TwoFac Desktop</string>
+    <string name="desktop_link_settings_repair">重新配对浏览器</string>
+    <string name="desktop_link_settings_request_import">检查浏览器账户迁移</string>
+
+    <string name="desktop_link_add_title">添加桌面账户</string>
+    <string name="desktop_link_add_uri_label">设置 URI</string>
+    <string name="desktop_link_add_uri_placeholder">otpauth://totp/…</string>
+    <string name="desktop_link_account_title">管理桌面账户</string>
+    <string name="desktop_link_account_delete">从桌面端删除</string>
+
+    <string name="desktop_link_migration_title">导入浏览器账户？</string>
+    <string name="desktop_link_migration_body">独立的浏览器保管库中有账户。使用桌面保管库之前，请将它们导入 TwoFac Desktop，或保留桌面保管库并归档浏览器副本。</string>
+    <string name="desktop_link_migration_password_title">验证浏览器保管库密码</string>
+    <string name="desktop_link_migration_password_body">输入浏览器保管库密码以导入其中的账户。扩展不会保存该密码。</string>
+    <string name="desktop_link_migration_verified_title">导入已验证</string>
+    <string name="desktop_link_migration_verified_body">浏览器账户已在 TwoFac Desktop 中验证。保留桌面保管库即可完成，并归档浏览器副本。</string>
+    <string name="desktop_link_error_operation_failed">桌面操作失败。请重试。</string>
+</resources>

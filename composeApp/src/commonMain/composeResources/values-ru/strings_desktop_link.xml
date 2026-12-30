@@ -1,0 +1,55 @@
+<resources>
+    <!-- Browser extension / Desktop connection -->
+    <string name="desktop_link_nav_home">Коды</string>
+    <string name="desktop_link_nav_accounts">Аккаунты</string>
+    <string name="desktop_link_nav_settings">Desktop</string>
+    <string name="desktop_link_synced">Синхронизировано с TwoFac Desktop</string>
+    <string name="desktop_link_home_empty">В хранилище Desktop пока нет доступных аккаунтов.</string>
+
+    <string name="desktop_link_connecting_title">Подключение к TwoFac Desktop</string>
+    <string name="desktop_link_connecting_body">Проверка приложения Desktop и восстановление защищённого подключения.</string>
+    <string name="desktop_link_stopped_title">TwoFac Desktop не запущен</string>
+    <string name="desktop_link_stopped_body">Откройте TwoFac Desktop, чтобы использовать синхронизированное хранилище, или продолжите с автономным хранилищем этого браузера.</string>
+    <string name="desktop_link_pairing_title">Разрешите этот браузер в TwoFac Desktop</string>
+    <string name="desktop_link_pairing_body">Откройте TwoFac Desktop и подтвердите запрос на подключение. Не закрывайте это всплывающее окно, пока идёт подтверждение.</string>
+    <string name="desktop_link_locked_title">Хранилище Desktop заблокировано</string>
+    <string name="desktop_link_locked_body">Разблокируйте в TwoFac Desktop, чтобы показать коды аутентификации.</string>
+    <string name="desktop_link_error_title">Подключение к Desktop недоступно</string>
+    <string name="desktop_link_error_body">Не удалось завершить подключение к Desktop. Повторите попытку или продолжите в автономном режиме.</string>
+    <string name="desktop_link_action_open_desktop">Открыть TwoFac Desktop</string>
+    <string name="desktop_link_action_unlock_desktop">Разблокировать через TwoFac Desktop</string>
+    <string name="desktop_link_action_unlock_password">Ввести пароль</string>
+    <string name="desktop_link_action_retry">Повторить попытку</string>
+    <string name="desktop_link_action_standalone">Использовать автономный режим</string>
+    <string name="desktop_link_action_pair">Связать с Desktop</string>
+    <string name="desktop_link_action_lock">Заблокировать хранилище Desktop</string>
+    <string name="desktop_link_action_auto">Авто (сначала Desktop)</string>
+    <string name="desktop_link_action_import">Импортировать аккаунты браузера</string>
+    <string name="desktop_link_action_keep_desktop">Оставить хранилище Desktop</string>
+    <string name="desktop_link_action_stay_standalone">Остаться в автономном режиме</string>
+    <string name="desktop_link_password_title">Разблокировать хранилище Desktop</string>
+    <string name="desktop_link_password_body">Пароль отправляется напрямую в TwoFac Desktop и никогда не сохраняется расширением браузера.</string>
+    <string name="desktop_link_password_label">Пароль хранилища Desktop</string>
+
+    <string name="desktop_link_settings_title">Подключение к Desktop</string>
+    <string name="desktop_link_settings_body">Режим связи с Desktop — это тонкий клиент. Секреты аккаунтов и пароли хранилища хранятся вне хранилища браузера.</string>
+    <string name="desktop_link_settings_missing">TwoFac Desktop не обнаружен. Установите приложение, чтобы безопасно синхронизировать аккаунты и коды.</string>
+    <string name="desktop_link_settings_unsupported">Нативная синхронизация с Desktop доступна в расширении браузера, а не в этом веб-PWA.</string>
+    <string name="desktop_link_settings_download">Получить TwoFac Desktop</string>
+    <string name="desktop_link_settings_repair">Связать браузер заново</string>
+    <string name="desktop_link_settings_request_import">Проверить перенос аккаунтов браузера</string>
+
+    <string name="desktop_link_add_title">Добавить аккаунт Desktop</string>
+    <string name="desktop_link_add_uri_label">URI настройки</string>
+    <string name="desktop_link_add_uri_placeholder">otpauth://totp/…</string>
+    <string name="desktop_link_account_title">Управление аккаунтом Desktop</string>
+    <string name="desktop_link_account_delete">Удалить из Desktop</string>
+
+    <string name="desktop_link_migration_title">Импортировать аккаунты браузера?</string>
+    <string name="desktop_link_migration_body">В автономном хранилище браузера есть аккаунты. Импортируйте их в TwoFac Desktop перед использованием хранилища Desktop или оставьте хранилище Desktop и архивируйте копии браузера.</string>
+    <string name="desktop_link_migration_password_title">Подтвердите пароль хранилища браузера</string>
+    <string name="desktop_link_migration_password_body">Введите пароль хранилища браузера, чтобы импортировать его аккаунты. Расширение его не сохраняет.</string>
+    <string name="desktop_link_migration_verified_title">Импорт подтверждён</string>
+    <string name="desktop_link_migration_verified_body">Аккаунты браузера подтверждены в TwoFac Desktop. Оставьте хранилище Desktop, чтобы завершить и архивировать копии браузера.</string>
+    <string name="desktop_link_error_operation_failed">Операция Desktop не выполнена. Повторите попытку.</string>
+</resources>
