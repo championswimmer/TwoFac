@@ -89,4 +89,33 @@
     <string name="desktop_tray_quick_view">Быстрый просмотр</string>
     <string name="desktop_tray_quit">Выйти из TwoFac</string>
     <string name="desktop_tray_popup_title">Трей TwoFac</string>
+
+    <!-- Desktop Hub и подключённые клиенты -->
+    <string name="settings_hub_section_title">Desktop Hub и подключённые клиенты</string>
+    <string name="settings_hub_status">Desktop Hub работает в этом запущенном приложении. Этот экран не проверяет, готов ли локальный сокет или именованный канал.</string>
+    <string name="settings_hub_tray_guidance_disabled">Значок в трее выключен. Включите его выше, чтобы Desktop Hub оставался доступным в фоне для CLI и расширений браузера, когда главное окно закрыто.</string>
+    <string name="settings_hub_tray_guidance_enabled">Значок в трее включен, поэтому Desktop Hub может оставаться доступным для CLI и расширений браузера после закрытия главного окна.</string>
+    <string name="settings_hub_cli_title">Включить синхронизацию CLI</string>
+    <string name="settings_hub_cli_description">Разрешить CLI TwoFac этой учётной записи подключаться к Desktop Hub.</string>
+    <string name="settings_hub_cli_status_enabled">Клиенты CLI могут подключаться, пока это приложение запущено. Текущий статус соединения здесь не проверяется.</string>
+    <string name="settings_hub_cli_status_disabled">Клиенты CLI заблокированы, пока это не включено.</string>
+    <string name="settings_hub_browser_title">Включить синхронизацию расширения браузера</string>
+    <string name="settings_hub_browser_description">Разрешить сопряжённым расширениям браузера подключаться к Desktop Hub. Включение не регистрирует манифесты узла нативного обмена сообщениями.</string>
+    <string name="settings_hub_browser_manifest_status">Регистрация манифеста: не выполнена. Эта версия не устанавливает и не удаляет манифесты узла нативного обмена сообщениями Chrome или Firefox и не определяет установленные браузеры.</string>
+    <string name="settings_hub_clients_title">Подключённые / сопряжённые клиенты</string>
+    <string name="settings_hub_clients_empty">Сопряжённых клиентов пока нет. Расширение браузера нужно одобрить при первом подключении. CLI может подключиться, когда синхронизация CLI включена.</string>
+    <string name="settings_hub_client_type_cli">CLI</string>
+    <string name="settings_hub_client_type_chrome">Расширение Chrome</string>
+    <string name="settings_hub_client_type_firefox">Расширение Firefox</string>
+    <string name="settings_hub_client_type_other">Другое</string>
+    <string name="settings_hub_client_last_seen">Последний раз: %1$s</string>
+    <string name="settings_hub_client_last_seen_never">Последний раз: никогда</string>
+    <string name="settings_hub_client_paired">Сопряжено: %1$s</string>
+    <string name="settings_hub_client_paired_never">Сопряжено: неизвестно</string>
+    <string name="settings_hub_revoke">Отозвать</string>
+    <string name="settings_hub_revoke_content_description">Отозвать %1$s</string>
+    <string name="settings_hub_pair_request_title">Разрешить этому клиенту подключение?</string>
+    <string name="settings_hub_pair_request_message">%1$s хочет подключиться к Desktop Hub. Подтвердите, что шестисимвольный буквенно-цифровой код, показанный клиентом, совпадает с %2$s.</string>
+    <string name="settings_hub_pair_allow">Разрешить</string>
+    <string name="settings_hub_pair_deny">Отклонить</string>
 </resources>

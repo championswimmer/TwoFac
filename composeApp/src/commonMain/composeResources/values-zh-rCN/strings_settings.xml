@@ -89,4 +89,33 @@
     <string name="desktop_tray_quick_view">快速查看</string>
     <string name="desktop_tray_quit">退出 TwoFac</string>
     <string name="desktop_tray_popup_title">TwoFac 托盘</string>
+
+    <!-- Desktop Hub 与已连接客户端 -->
+    <string name="settings_hub_section_title">Desktop Hub 与已连接客户端</string>
+    <string name="settings_hub_status">Desktop Hub 由此正在运行的应用承载。此界面不会检查本地套接字或命名管道是否已就绪。</string>
+    <string name="settings_hub_tray_guidance_disabled">托盘图标已关闭。请在上方打开，以便主窗口关闭后 Desktop Hub 仍可在后台为 CLI 和浏览器扩展保持可用。</string>
+    <string name="settings_hub_tray_guidance_enabled">托盘图标已打开，因此主窗口关闭后 Desktop Hub 仍可为 CLI 和浏览器扩展保持可用。</string>
+    <string name="settings_hub_cli_title">启用 CLI 同步</string>
+    <string name="settings_hub_cli_description">允许此用户账户上的 TwoFac CLI 连接到 Desktop Hub。</string>
+    <string name="settings_hub_cli_status_enabled">此应用运行时，CLI 客户端可以连接。此处不探测实时连接状态。</string>
+    <string name="settings_hub_cli_status_disabled">在打开此开关之前，CLI 客户端被阻止连接。</string>
+    <string name="settings_hub_browser_title">启用浏览器扩展同步</string>
+    <string name="settings_hub_browser_description">允许已配对的浏览器扩展连接到 Desktop Hub。打开此开关不会注册原生消息主机清单。</string>
+    <string name="settings_hub_browser_manifest_status">清单注册：未注册。此版本不会安装或移除 Chrome 或 Firefox 的原生消息主机清单，也不会检测已安装的浏览器。</string>
+    <string name="settings_hub_clients_title">已连接 / 已配对客户端</string>
+    <string name="settings_hub_clients_empty">尚无已配对客户端。浏览器扩展在首次连接时需要批准。开启 CLI 同步后，CLI 可以连接。</string>
+    <string name="settings_hub_client_type_cli">CLI</string>
+    <string name="settings_hub_client_type_chrome">Chrome 扩展</string>
+    <string name="settings_hub_client_type_firefox">Firefox 扩展</string>
+    <string name="settings_hub_client_type_other">其他</string>
+    <string name="settings_hub_client_last_seen">上次出现：%1$s</string>
+    <string name="settings_hub_client_last_seen_never">上次出现：从未</string>
+    <string name="settings_hub_client_paired">配对于：%1$s</string>
+    <string name="settings_hub_client_paired_never">配对于：未知</string>
+    <string name="settings_hub_revoke">撤销</string>
+    <string name="settings_hub_revoke_content_description">撤销 %1$s</string>
+    <string name="settings_hub_pair_request_title">允许此客户端连接？</string>
+    <string name="settings_hub_pair_request_message">%1$s 要连接到 Desktop Hub。请确认客户端显示的六位字母数字验证码与 %2$s 一致。</string>
+    <string name="settings_hub_pair_allow">允许</string>
+    <string name="settings_hub_pair_deny">拒绝</string>
 </resources>

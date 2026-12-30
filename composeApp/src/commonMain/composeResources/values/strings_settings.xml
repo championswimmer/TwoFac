@@ -96,4 +96,33 @@
     <string name="desktop_tray_quick_view">Quick View</string>
     <string name="desktop_tray_quit">Quit TwoFac</string>
     <string name="desktop_tray_popup_title">TwoFac Tray</string>
+
+    <!-- Desktop Hub and connected clients -->
+    <string name="settings_hub_section_title">Desktop Hub &amp; Connected Clients</string>
+    <string name="settings_hub_status">Desktop Hub is hosted by this running app. This screen does not check whether the local socket or named pipe is ready.</string>
+    <string name="settings_hub_tray_guidance_disabled">The tray icon is off. Turn it on above so Desktop Hub can stay available in the background for the CLI and browser extensions when the main window is closed.</string>
+    <string name="settings_hub_tray_guidance_enabled">The tray icon is on, so Desktop Hub can stay available for the CLI and browser extensions after the main window is closed.</string>
+    <string name="settings_hub_cli_title">Enable CLI sync</string>
+    <string name="settings_hub_cli_description">Allow the TwoFac CLI on this user account to connect to Desktop Hub.</string>
+    <string name="settings_hub_cli_status_enabled">CLI clients may connect while this app is running. Live connection status is not probed here.</string>
+    <string name="settings_hub_cli_status_disabled">CLI clients are blocked until this is turned on.</string>
+    <string name="settings_hub_browser_title">Enable Browser Extension sync</string>
+    <string name="settings_hub_browser_description">Allow paired browser extensions to connect to Desktop Hub. Turning this on does not register native messaging host manifests.</string>
+    <string name="settings_hub_browser_manifest_status">Manifest registration: not registered. This version does not install or remove Chrome or Firefox native messaging host manifests, and it does not detect installed browsers.</string>
+    <string name="settings_hub_clients_title">Connected / paired clients</string>
+    <string name="settings_hub_clients_empty">No paired clients yet. A browser extension must be approved on first connection. The CLI can connect when CLI sync is on.</string>
+    <string name="settings_hub_client_type_cli">CLI</string>
+    <string name="settings_hub_client_type_chrome">Chrome extension</string>
+    <string name="settings_hub_client_type_firefox">Firefox extension</string>
+    <string name="settings_hub_client_type_other">Other</string>
+    <string name="settings_hub_client_last_seen">Last seen: %1$s</string>
+    <string name="settings_hub_client_last_seen_never">Last seen: never</string>
+    <string name="settings_hub_client_paired">Paired: %1$s</string>
+    <string name="settings_hub_client_paired_never">Paired: unknown</string>
+    <string name="settings_hub_revoke">Revoke</string>
+    <string name="settings_hub_revoke_content_description">Revoke %1$s</string>
+    <string name="settings_hub_pair_request_title">Allow this client to connect?</string>
+    <string name="settings_hub_pair_request_message">%1$s wants to connect to Desktop Hub. Confirm the six-character alphanumeric code shown by the client matches %2$s.</string>
+    <string name="settings_hub_pair_allow">Allow</string>
+    <string name="settings_hub_pair_deny">Deny</string>
 </resources>

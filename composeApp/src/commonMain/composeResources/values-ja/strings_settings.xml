@@ -89,4 +89,33 @@
     <string name="desktop_tray_quick_view">クイックビュー</string>
     <string name="desktop_tray_quit">TwoFacを終了</string>
     <string name="desktop_tray_popup_title">TwoFac トレイ</string>
+
+    <!-- Desktop Hub と接続中のクライアント -->
+    <string name="settings_hub_section_title">Desktop Hub と接続中のクライアント</string>
+    <string name="settings_hub_status">Desktop Hub はこの実行中のアプリが提供します。この画面では、ローカルソケットまたは名前付きパイプの準備状況は確認しません。</string>
+    <string name="settings_hub_tray_guidance_disabled">トレイアイコンはオフです。上でオンにすると、メインウィンドウを閉じた後も Desktop Hub を CLI とブラウザ拡張機能向けにバックグラウンドで利用できます。</string>
+    <string name="settings_hub_tray_guidance_enabled">トレイアイコンはオンなので、メインウィンドウを閉じた後も Desktop Hub を CLI とブラウザ拡張機能向けに利用できます。</string>
+    <string name="settings_hub_cli_title">CLI 同期を有効にする</string>
+    <string name="settings_hub_cli_description">このユーザーアカウントの TwoFac CLI が Desktop Hub に接続することを許可します。</string>
+    <string name="settings_hub_cli_status_enabled">このアプリの実行中は CLI クライアントが接続できます。ライブの接続状態はここでは確認しません。</string>
+    <string name="settings_hub_cli_status_disabled">これをオンにするまで CLI クライアントは接続できません。</string>
+    <string name="settings_hub_browser_title">ブラウザ拡張機能の同期を有効にする</string>
+    <string name="settings_hub_browser_description">ペアリング済みのブラウザ拡張機能が Desktop Hub に接続することを許可します。オンにしてもネイティブメッセージングホストのマニフェストは登録されません。</string>
+    <string name="settings_hub_browser_manifest_status">マニフェスト登録: 未登録。このバージョンは Chrome または Firefox のネイティブメッセージングホストマニフェストをインストールまたは削除せず、インストール済みのブラウザも検出しません。</string>
+    <string name="settings_hub_clients_title">接続中 / ペアリング済みのクライアント</string>
+    <string name="settings_hub_clients_empty">ペアリング済みのクライアントはまだありません。ブラウザ拡張機能は初回接続時に承認が必要です。CLI 同期がオンのとき、CLI は接続できます。</string>
+    <string name="settings_hub_client_type_cli">CLI</string>
+    <string name="settings_hub_client_type_chrome">Chrome 拡張機能</string>
+    <string name="settings_hub_client_type_firefox">Firefox 拡張機能</string>
+    <string name="settings_hub_client_type_other">その他</string>
+    <string name="settings_hub_client_last_seen">最終表示: %1$s</string>
+    <string name="settings_hub_client_last_seen_never">最終表示: なし</string>
+    <string name="settings_hub_client_paired">ペアリング: %1$s</string>
+    <string name="settings_hub_client_paired_never">ペアリング: 不明</string>
+    <string name="settings_hub_revoke">失効</string>
+    <string name="settings_hub_revoke_content_description">%1$s を失効にする</string>
+    <string name="settings_hub_pair_request_title">このクライアントの接続を許可しますか？</string>
+    <string name="settings_hub_pair_request_message">%1$s が Desktop Hub への接続を要求しています。クライアントに表示された 6 文字の英数字コードが %2$s と一致することを確認してください。</string>
+    <string name="settings_hub_pair_allow">許可</string>
+    <string name="settings_hub_pair_deny">拒否</string>
 </resources>
