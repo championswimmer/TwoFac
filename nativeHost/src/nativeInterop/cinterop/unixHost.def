@@ -1,0 +1,108 @@
+package = tech.arnav.twofac.host.unix
+---
+#ifndef __APPLE__
+#define _GNU_SOURCE
+#endif
+#include <errno.h>
+#include <fcntl.h>
+#include <limits.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <sys/un.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>
+#endif
+
+static inline int twofac_connect_unix(const char *endpoint) {
+    int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (fd < 0) return -1;
+    struct sockaddr_un address;
+    memset(&address, 0, sizeof(address));
+    address.sun_family = AF_UNIX;
+    size_t endpoint_length = strnlen(endpoint, sizeof(address.sun_path));
+    if (endpoint_length >= sizeof(address.sun_path)) {
+        close(fd);
+        return -1;
+    }
+    memcpy(address.sun_path, endpoint, endpoint_length);
+    if (connect(fd, (struct sockaddr *)&address, sizeof(address)) != 0) {
+        close(fd);
+        return -1;
+    }
+    return fd;
+}
+
+static inline int twofac_peer_matches_current_user(int fd) {
+    uid_t peer_uid;
+#if defined(__APPLE__)
+    gid_t peer_gid;
+    return getpeereid(fd, &peer_uid, &peer_gid) == 0 && peer_uid == getuid();
+#else
+    struct ucred credentials;
+    socklen_t length = sizeof(credentials);
+    return getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &credentials, &length) == 0 &&
+        credentials.uid == getuid();
+#endif
+}
+
+static inline ssize_t twofac_current_executable(char *buffer, size_t capacity) {
+#if defined(__APPLE__)
+    uint32_t length = (uint32_t)capacity;
+    return _NSGetExecutablePath(buffer, &length) == 0 ? (ssize_t)strnlen(buffer, capacity) : -1;
+#else
+    return readlink("/proc/self/exe", buffer, capacity - 1);
+#endif
+}
+
+static inline int twofac_launch_desktop(const char *path) {
+    int status_pipe[2];
+    if (pipe(status_pipe) != 0) return 0;
+    pid_t first = fork();
+    if (first < 0) {
+        close(status_pipe[0]);
+        close(status_pipe[1]);
+        return 0;
+    }
+    if (first == 0) {
+        close(status_pipe[0]);
+        int flags = fcntl(status_pipe[1], F_GETFD);
+        fcntl(status_pipe[1], F_SETFD, flags | FD_CLOEXEC);
+        (void)setsid();
+        pid_t second = fork();
+        if (second > 0) _exit(0);
+        if (second < 0) {
+            unsigned char failed = 1;
+            (void)write(status_pipe[1], &failed, 1);
+            _exit(1);
+        }
+        int null_fd = open("/dev/null", O_RDWR);
+        if (null_fd >= 0) {
+            dup2(null_fd, STDIN_FILENO);
+            dup2(null_fd, STDOUT_FILENO);
+            dup2(null_fd, STDERR_FILENO);
+            if (null_fd > STDERR_FILENO) close(null_fd);
+        }
+        execl(path, path, (char *)NULL);
+        unsigned char failed = 1;
+        (void)write(status_pipe[1], &failed, 1);
+        _exit(127);
+    }
+
+    close(status_pipe[1]);
+    int status = 0;
+    while (waitpid(first, &status, 0) < 0 && errno == EINTR) {}
+    unsigned char marker = 0;
+    ssize_t marker_length;
+    do {
+        marker_length = read(status_pipe[0], &marker, 1);
+    } while (marker_length < 0 && errno == EINTR);
+    close(status_pipe[0]);
+    return WIFEXITED(status) && WEXITSTATUS(status) == 0 && marker_length == 0;
+}
