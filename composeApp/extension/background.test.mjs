@@ -35,7 +35,7 @@ const flush = async () => {
   await new Promise((resolve) => setImmediate(resolve));
 };
 
-const fixture = ({ firefox = false, fakeTimers = false, randomUUID = () => "stable-client-id" } = {}) => {
+const fixture = ({ firefox = false, fakeTimers = false, randomUUID = () => "stable-client-id", deferIdentity = false } = {}) => {
   const nativePorts = [];
   const storage = {};
   const connectEvent = new Event();
@@ -52,11 +52,16 @@ const fixture = ({ firefox = false, fakeTimers = false, randomUUID = () => "stab
       return port;
     },
   };
+  const identityReads = [];
   const local = {
     get(keys, callback) {
       const names = Array.isArray(keys) ? keys : [keys];
       const result = {};
       for (const key of names) if (key in storage) result[key] = storage[key];
+      if (deferIdentity && names.includes("twofac.native.clientId")) {
+        identityReads.push(() => callback?.(result));
+        return Promise.resolve(result);
+      }
       callback?.(result);
       return Promise.resolve(result);
     },
@@ -93,7 +98,11 @@ const fixture = ({ firefox = false, fakeTimers = false, randomUUID = () => "stab
     return port;
   };
 
-  return { runtime, storage, nativePorts, connectView, callbacks };
+  const releaseIdentity = () => {
+    for (const release of identityReads.splice(0)) release();
+  };
+
+  return { runtime, storage, nativePorts, connectView, callbacks, releaseIdentity };
 };
 
 const request = (port, id, method, extra = {}) => port.emit({
@@ -132,6 +141,54 @@ test("only trusted popup and sidepanel ports are accepted", () => {
   assert.equal(sidepanel.disconnected, false);
 });
 
+test("simultaneous views remap identical Hub IDs and restore them per response", async () => {
+  const { connectView, nativePorts } = fixture();
+  const popup = connectView();
+  const sidepanel = connectView("sidepanel.html");
+
+  request(popup, "wasm-1", "hub.ping");
+  request(sidepanel, "wasm-1", "hub.launchDesktop");
+  await flush();
+
+  const [pingWire, launchWire] = nativePorts[0].sent;
+  assert.notEqual(pingWire.id, "wasm-1");
+  assert.notEqual(launchWire.id, "wasm-1");
+  assert.notEqual(pingWire.id, launchWire.id);
+
+  nativePorts[0].emit({
+    protocolVersion: "1.0",
+    id: launchWire.id,
+    type: "response",
+    method: "hub.launchDesktop",
+    result: { state: "RUNNING", canLaunchDesktop: false },
+  });
+  nativePorts[0].emit({
+    protocolVersion: "1.0",
+    id: pingWire.id,
+    type: "response",
+    method: "hub.ping",
+    result: { desktopVersion: "1.0.0" },
+  });
+
+  const popupResponse = JSON.parse(responseFor(popup, popup.sent, "transport-wasm-1"));
+  const sidepanelResponse = JSON.parse(responseFor(sidepanel, sidepanel.sent, "transport-wasm-1"));
+  assert.equal(popupResponse.id, "wasm-1");
+  assert.equal(popupResponse.method, "hub.ping");
+  assert.equal(sidepanelResponse.id, "wasm-1");
+  assert.equal(sidepanelResponse.method, "hub.launchDesktop");
+});
+
+test("an abandoned view cannot open a native port after identity loading completes", async () => {
+  const { connectView, nativePorts, releaseIdentity } = fixture({ deferIdentity: true });
+  const view = connectView();
+  request(view, "abandoned", "hub.ping");
+  view.disconnect();
+
+  releaseIdentity();
+  await flush();
+  assert.equal(nativePorts.length, 0);
+});
+
 test("request injection is stable, browser-specific, and pair responses are sanitized", async () => {
   const { connectView, storage, nativePorts } = fixture();
   const view = connectView();
@@ -154,7 +211,7 @@ test("request injection is stable, browser-specific, and pair responses are sani
 
   nativePorts[0].emit({
     protocolVersion: "1.0",
-    id: "pair",
+    id: sent.id,
     type: "response",
     method: "hub.pairClient",
     result: { clientId: "stable-client-id", sessionToken: "approved-token" },
@@ -163,6 +220,7 @@ test("request injection is stable, browser-specific, and pair responses are sani
 
   assert.equal(storage["twofac.native.sessionToken"], "approved-token");
   const result = JSON.parse(responseFor(view, view.sent, "transport-pair"));
+  assert.equal(result.id, "pair");
   assert.deepEqual(result.result, {});
   assert.equal(JSON.stringify(result).includes("approved-token"), false);
 });
@@ -179,7 +237,7 @@ test("pairing survives popup focus loss, persists approval, and then disconnects
   assert.equal(native.disconnected, false);
   native.emit({
     protocolVersion: "1.0",
-    id: "pair-focus",
+    id: native.sent[0].id,
     type: "response",
     method: "hub.pairClient",
     result: { clientId: "persisted-client-id", sessionToken: "approval-after-focus" },
@@ -205,7 +263,7 @@ test("launch is sent before the view closes and remains pending for a response",
 
   view.disconnect();
   assert.equal(native.disconnected, false);
-  native.emit({ protocolVersion: "1.0", id: "launch", type: "response", method: "hub.launchDesktop", result: {} });
+  native.emit({ protocolVersion: "1.0", id: native.sent[0].id, type: "response", method: "hub.launchDesktop", result: { state: "RUNNING" } });
   await flush();
   assert.equal(native.disconnected, true);
 });

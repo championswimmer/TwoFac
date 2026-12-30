@@ -29,6 +29,7 @@
     let nativePort = null;
     let identityPromise = null;
     let identity = null;
+    let nextWireId = 0;
 
     const getRuntimeError = () => extensionRuntime.lastError?.message ?? null;
 
@@ -103,9 +104,9 @@
     };
 
     const resolvePending = (entry, response) => {
-        if (pending.get(entry.id) !== entry) return;
+        if (pending.get(entry.wireId) !== entry) return;
         clearTimeout(entry.timer);
-        pending.delete(entry.id);
+        pending.delete(entry.wireId);
         if (entry.viewPort) {
             postToView(entry.viewPort, { kind: "response", requestId: entry.requestId, response });
         }
@@ -179,7 +180,7 @@
 
         const entry = pending.get(message.id);
         if (!entry) return;
-        let response = message;
+        let response = { ...message, id: entry.originalId };
         if (entry.method === "hub.pairClient") {
             clearTimeout(entry.timer);
             entry.finalizing = true;
@@ -208,7 +209,7 @@
     };
 
     const onRequestTimeout = (entry) => {
-        if (pending.get(entry.id) !== entry) return;
+        if (pending.get(entry.wireId) !== entry) return;
         failAllPending("DISCONNECTED");
         disconnectNativePort(true);
         broadcast("DISCONNECTED");
@@ -227,32 +228,31 @@
             return;
         }
 
+        const wireId = `twofac-${Date.now()}-${++nextWireId}`;
+        const entry = {
+            wireId,
+            originalId: request.id,
+            requestId,
+            viewPort,
+            method: request.method,
+            retainAfterViewDisconnect: request.method === "hub.pairClient" || request.method === "hub.launchDesktop",
+            finalizing: false,
+            timer: null,
+        };
+        const timeout = request.method === "hub.pairClient" ? PAIR_REQUEST_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
+        entry.timer = setTimeout(() => onRequestTimeout(entry), timeout);
+        pending.set(wireId, entry);
+
         try {
             const state = await loadIdentity();
-            const envelope = { ...request, clientId: state.clientId, clientType };
+            if (pending.get(wireId) !== entry) return;
+
+            const envelope = { ...request, id: wireId, clientId: state.clientId, clientType };
             if (state.sessionToken) envelope.sessionToken = state.sessionToken;
             else delete envelope.sessionToken;
             if (request.method === "hub.pairClient") {
                 envelope.params = { clientType, displayName: clientDisplayName };
             }
-
-            const existing = pending.get(request.id);
-            if (existing) {
-                resolvePending(existing, "DISCONNECTED");
-            }
-
-            const entry = {
-                id: request.id,
-                requestId,
-                viewPort,
-                method: request.method,
-                retainAfterViewDisconnect: request.method === "hub.pairClient" || request.method === "hub.launchDesktop",
-                finalizing: false,
-                timer: null,
-            };
-            const timeout = request.method === "hub.pairClient" ? PAIR_REQUEST_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
-            entry.timer = setTimeout(() => onRequestTimeout(entry), timeout);
-            pending.set(request.id, entry);
 
             try {
                 ensureNativePort().postMessage(envelope);
@@ -261,7 +261,7 @@
                 disconnectNativePort(true);
             }
         } catch {
-            postToView(viewPort, { kind: "response", requestId, response: "DISCONNECTED" });
+            resolvePending(entry, "DISCONNECTED");
         }
     };
 
@@ -340,12 +340,12 @@
         });
         port.onDisconnect.addListener(() => {
             viewPorts.delete(port);
-            for (const [id, entry] of pending) {
+            for (const [wireId, entry] of pending) {
                 if (entry.viewPort === port) {
                     if (entry.retainAfterViewDisconnect) entry.viewPort = null;
                     else {
                         clearTimeout(entry.timer);
-                        pending.delete(id);
+                        pending.delete(wireId);
                     }
                 }
             }
