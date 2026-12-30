@@ -23,6 +23,8 @@ import tech.arnav.twofac.settings.AppPreferencesRepository
 import tech.arnav.twofac.settings.AppPreferencesPasswordReauthenticationPolicyProvider
 import tech.arnav.twofac.settings.createPlatformAppPreferencesRepository
 import tech.arnav.twofac.session.PasswordReauthenticationPolicyProvider
+import tech.arnav.twofac.session.VaultEventBus
+import tech.arnav.twofac.session.VaultOperationGate
 import tech.arnav.twofac.session.VaultUnlockCoordinator
 import tech.arnav.twofac.storage.FileStorage
 import tech.arnav.twofac.storage.createAccountsStore
@@ -37,6 +39,8 @@ val storageModule = module {
 }
 
 val appModule = module {
+    single { VaultOperationGate() }
+    single { VaultEventBus() }
     single<TwoFacLib> {
         TwoFacLib.initialise(storage = get())
     }
@@ -103,6 +107,8 @@ val viewModelModule = module {
             sessionManager = getOrNull(),
             cameraQRCodeReader = getOrNull<CameraQRCodeReader>(),
             clipboardQRCodeReader = getOrNull<ClipboardQRCodeReader>(),
+            vaultOperationGate = get(),
+            vaultEventBus = get(),
         )
     }
     single<OnboardingViewModel> {
