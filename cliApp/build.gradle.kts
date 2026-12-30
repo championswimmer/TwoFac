@@ -36,7 +36,9 @@ kotlin {
         commonMain {
             dependencies {
                 implementation(project(":sharedLib"))
+                implementation(project(":nativeHost"))
                 implementation(project.dependencies.platform(libs.koin.bom))
+                implementation(libs.kotlinx.serialization.json)
                 implementation(libs.koin.core)
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.clikt)

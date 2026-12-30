@@ -20,7 +20,8 @@ class SettingsScreen : TuiScreen {
         }
 
         body {
-            row(styles.label("storage backend"), styles.key(state.settings.backend.cliValue))
+            row(styles.label("default backend"), styles.key(state.settings.backend.cliValue))
+            row(styles.label("active mode"), styles.key("${state.activeBackend} • ${state.endpoint ?: "local"}"))
             row(
                 styles.label("issuer icons"),
                 styles.key(if (state.settings.issuerIconsEnabled) "enabled" else "disabled"),

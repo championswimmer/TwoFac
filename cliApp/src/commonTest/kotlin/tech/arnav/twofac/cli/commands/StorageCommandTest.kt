@@ -68,6 +68,7 @@ class StorageCommandTest {
 
         assertEquals(0, result.statusCode)
         assertContains(result.output, "Deleted all accounts from storage.")
+        twoFacLib.unlock("testpasskey")
         assertTrue(twoFacLib.getAllAccounts().isEmpty())
     }
 
@@ -78,6 +79,7 @@ class StorageCommandTest {
         assertEquals(0, result.statusCode)
         assertContains(result.output, "Type DELETE to confirm:")
         assertContains(result.output, "Operation cancelled.")
+        twoFacLib.unlock("testpasskey")
         assertEquals(2, twoFacLib.getAllAccounts().size)
     }
 
@@ -87,6 +89,7 @@ class StorageCommandTest {
 
         assertEquals(0, result.statusCode)
         assertContains(result.output, "Operation cancelled.")
+        twoFacLib.unlock("testpasskey")
         assertEquals(2, twoFacLib.getAllAccounts().size)
     }
 
@@ -96,6 +99,7 @@ class StorageCommandTest {
 
         assertEquals(0, result.statusCode)
         assertContains(result.output, "Storage cleaned")
+        twoFacLib.unlock("testpasskey")
         assertTrue(twoFacLib.getAllAccounts().isEmpty())
     }
 
@@ -105,16 +109,17 @@ class StorageCommandTest {
 
         assertEquals(0, result.statusCode)
         assertContains(result.output, "Storage reinitialized successfully")
+        twoFacLib.unlock("testpasskey")
         assertTrue(twoFacLib.getAllAccounts().isEmpty())
     }
 
     @Test
     fun testStorageUseBackendPersistsSelection() {
-        val result = StorageCommand().test("--use-backend=common")
+        val result = StorageCommand().test("--use-backend=desktop")
 
         assertEquals(0, result.statusCode)
-        assertContains(result.output, "Storage backend set to common")
-        assertEquals(CliStorageBackend.COMMON, CliConfigStore.read().storageBackend)
+        assertContains(result.output, "Storage backend set to desktop")
+        assertEquals(CliStorageBackend.DESKTOP, CliConfigStore.read().storageBackend)
     }
 
     @Test
@@ -126,11 +131,11 @@ class StorageCommandTest {
             )
         )
 
-        val result = StorageCommand().test("--use-backend=common")
+        val result = StorageCommand().test("--use-backend=desktop")
 
         assertEquals(0, result.statusCode)
         val config = CliConfigStore.read()
-        assertEquals(CliStorageBackend.COMMON, config.storageBackend)
+        assertEquals(CliStorageBackend.DESKTOP, config.storageBackend)
         assertFalse(config.issuerIconsEnabled)
     }
 }

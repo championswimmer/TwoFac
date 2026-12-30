@@ -82,6 +82,7 @@ private const val MAX_DESCRIPTOR_SIZE = 64 * 1024
 private const val SID_REVISION = 1
 private const val TOKEN_USER_INFORMATION_CLASS = 1
 private const val HOST_EXECUTABLE_NAME = "twofac-native-host.exe"
+private const val CLI_EXECUTABLE_NAME = "2fac.exe"
 private const val DESKTOP_EXECUTABLE_NAME = "TwoFac.exe"
 
 @OptIn(ExperimentalForeignApi::class)
@@ -194,8 +195,17 @@ internal actual object HostPlatform {
         return desktopSiblingPath(hostPath)?.let(::validateDesktopExecutable)
     }
 
-    actual fun launchDesktop(path: String): Boolean = memScoped {
-        val fixedPath = desktopPath() ?: return@memScoped false
+    actual fun cliDesktopPath(): String? {
+        val cliPath = processImagePath() ?: return null
+        return cliDesktopSiblingPath(cliPath)?.let(::validateDesktopExecutable)
+    }
+
+    actual fun launchDesktop(path: String): Boolean = launchTrustedSibling(path, desktopPath())
+
+    actual fun launchCliDesktop(path: String): Boolean = launchTrustedSibling(path, cliDesktopPath())
+
+    private fun launchTrustedSibling(path: String, trustedPath: String?): Boolean = memScoped {
+        val fixedPath = trustedPath ?: return@memScoped false
         if (!fixedPath.equals(path, ignoreCase = true)) return@memScoped false
         val separator = fixedPath.lastIndexOf('\\')
         if (separator < 0) return@memScoped false
@@ -495,6 +505,14 @@ internal fun desktopSiblingPath(hostPath: String): String? {
     val fileName = hostPath.substring(separator + 1)
     if (!fileName.equals(HOST_EXECUTABLE_NAME, ignoreCase = true)) return null
     return "${hostPath.substring(0, separator)}\\$DESKTOP_EXECUTABLE_NAME"
+}
+
+private fun cliDesktopSiblingPath(cliPath: String): String? {
+    val separator = cliPath.lastIndexOf('\\')
+    if (separator <= 0) return null
+    val fileName = cliPath.substring(separator + 1)
+    if (!fileName.equals(CLI_EXECUTABLE_NAME, ignoreCase = true)) return null
+    return "${cliPath.substring(0, separator)}\\$DESKTOP_EXECUTABLE_NAME"
 }
 
 internal fun isExpectedPipeEndpoint(endpoint: String, currentSid: String): Boolean =

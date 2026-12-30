@@ -1,6 +1,5 @@
 package tech.arnav.twofac.cli.storage
 
-import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import tech.arnav.twofac.cli.getPlatform
@@ -35,11 +34,4 @@ object AppDirUtils {
         return Path(dir, CLI_CONFIG_FILE_NAME)
     }
 
-    fun initializeEmptyStorageFile() {
-        val storagePath = getStorageFilePath(forceCreate = true)
-        SystemFileSystem.sink(storagePath).buffered().use { sink ->
-            sink.write("[]".encodeToByteArray())
-            sink.flush()
-        }
-    }
 }

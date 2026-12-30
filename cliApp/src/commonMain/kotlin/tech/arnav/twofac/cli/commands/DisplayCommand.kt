@@ -4,7 +4,6 @@ import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.terminal
 import com.github.ajalt.clikt.parameters.options.option
-import com.github.ajalt.clikt.parameters.options.prompt
 import com.github.ajalt.mordant.animation.animation
 import com.github.ajalt.mordant.rendering.BorderType
 import com.github.ajalt.mordant.table.Borders
@@ -14,12 +13,12 @@ import com.github.ajalt.mordant.widgets.ProgressBar
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
+import tech.arnav.twofac.cli.runtime.cliVaultSession
+import tech.arnav.twofac.cli.runtime.drainVaultEvents
 import tech.arnav.twofac.cli.storage.CliConfigStore
 import tech.arnav.twofac.cli.theme.CliIssuerIcons
 import tech.arnav.twofac.cli.theme.CliTheme
 import tech.arnav.twofac.cli.theme.CliThemeStyles
-import tech.arnav.twofac.lib.TwoFacLib
 import tech.arnav.twofac.lib.otp.OtpCodes
 import tech.arnav.twofac.lib.storage.StoredAccount
 import tech.arnav.twofac.lib.theme.timerStateByRemainingProgress
@@ -31,40 +30,59 @@ import kotlin.time.ExperimentalTime
 typealias DisplayAccountsStatic = List<Pair<StoredAccount.DisplayAccount, OtpCodes>>
 
 class DisplayCommand : CliktCommand(), KoinComponent {
-    override fun help(context: Context): String {
-        return "(default) Displays all OTPs of registered accounts."
-    }
+    override fun help(context: Context): String = "(default) Displays all OTPs of registered accounts."
 
-    private val twoFacLib: TwoFacLib by inject()
-
-    val passkey by option("-p", "--passkey", help = "Passkey to display").prompt("Enter passkey", hideInput = true)
+    val passkey by option("-p", "--passkey", help = "Passkey (prompted only when required)")
 
     override fun run() {
         val styles = CliTheme.styles(terminal)
-        if (passkey.isBlank()) {
-            echo(styles.danger("Passkey cannot be blank"))
-            return
-        }
-
         val isInteractive = terminal.terminalInfo.inputInteractive && terminal.terminalInfo.outputInteractive
         val iconsEnabled = CliConfigStore.read().issuerIconsEnabled
+        val session = cliVaultSession()
 
         runBlocking {
-            twoFacLib.unlock(passkey)
-            val displayAccounts = twoFacLib.getAllAccountOTPs()
+            try {
+                val resolved = session.resolve()
+                val client = resolved.client
+                client.unlockFromCli(this@DisplayCommand, passkey)
+                warnIfForcingStandalone(resolved)
+                val mode = if (client.desktop) "Desktop Hub" else "Standalone"
+                echo(styles.footer("Mode: $mode"))
+                val displayAccounts = client.getAllAccountOTPs()
 
-            if (isInteractive) {
-                val animation = terminal.animation<DisplayAccountsStatic> { displayAccounts ->
-                    createTable(displayAccounts, styles, iconsEnabled)
+                if (isInteractive) {
+                    val animation = terminal.animation<DisplayAccountsStatic> { accounts ->
+                        createTable(accounts, styles, iconsEnabled)
+                    }
+                    echo("\n")
+                    var accounts = displayAccounts
+                    animation.update(accounts)
+                    var endedByVault = false
+                    for (_ in 0 until 2.minutes.inWholeSeconds.toInt()) {
+                        val events = client.events.drainVaultEvents()
+                        if (events.clearSensitive) {
+                            animation.update(emptyList())
+                            echo(styles.danger("Vault locked or Desktop Hub disconnected; OTPs cleared."))
+                            endedByVault = true
+                            break
+                        }
+                        if (!endedByVault) {
+                            accounts = runCatching { client.getAllAccountOTPs() }.getOrElse {
+                                animation.update(emptyList())
+                                echo(styles.danger("Vault became unavailable; OTPs cleared."))
+                                endedByVault = true
+                                emptyList()
+                            }
+                            animation.update(accounts)
+                            delay(1.seconds.inWholeMilliseconds)
+                        }
+                    }
+                    if (!endedByVault) echo(styles.footer("Exiting display command after 2 minutes of inactivity."))
+                } else {
+                    echo(createTable(displayAccounts, styles, iconsEnabled))
                 }
-                echo("\n")
-                repeat(2.minutes.inWholeSeconds.toInt()) {
-                    animation.update(twoFacLib.getAllAccountOTPs())
-                    delay(1.seconds.inWholeMilliseconds)
-                }
-                echo(styles.footer("Exiting display command after 2 minutes of inactivity."))
-            } else {
-                echo(createTable(displayAccounts, styles, iconsEnabled))
+            } finally {
+                session.close()
             }
         }
     }
@@ -87,7 +105,7 @@ class DisplayCommand : CliktCommand(), KoinComponent {
             column(2) {
                 style = styles.otp
                 cellBorders = Borders.ALL
-                padding = Padding(0, 1, 0, 1) // Add padding to the cell
+                padding = Padding(0, 1, 0, 1)
             }
             displayAccounts.forEach { (account, otp) ->
                 val currentTimeSec = Clock.System.now().epochSeconds
@@ -97,13 +115,7 @@ class DisplayCommand : CliktCommand(), KoinComponent {
                 val timerStyle = styles.timer(timerStateByRemainingProgress(remainingProgress))
                 row {
                     cell(styles.accountColorSwatch(account.color))
-                    cell(
-                        CliIssuerIcons.formatAccountLabel(
-                            accountLabel = account.accountLabel,
-                            issuer = account.issuer,
-                            iconsEnabled = iconsEnabled,
-                        )
-                    )
+                    cell(CliIssuerIcons.formatAccountLabel(account.accountLabel, account.issuer, iconsEnabled))
                     cell(otp.currentOTP.split("").joinToString(" "))
                     cell(
                         ProgressBar(
@@ -126,5 +138,4 @@ class DisplayCommand : CliktCommand(), KoinComponent {
             row("Press Ctrl-C key to exit")
         }
     }
-
 }

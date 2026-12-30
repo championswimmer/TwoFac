@@ -21,14 +21,14 @@ class CliConfigStoreTest {
     fun testWriteAndReadBackendSelection() {
         val written = CliConfigStore.write(
             CliConfig(
-                storageBackend = CliStorageBackend.COMMON,
+                storageBackend = CliStorageBackend.DESKTOP,
                 issuerIconsEnabled = false,
             )
         )
 
         assertTrue(written)
         val config = CliConfigStore.read()
-        assertEquals(CliStorageBackend.COMMON, config.storageBackend)
+        assertEquals(CliStorageBackend.DESKTOP, config.storageBackend)
         assertFalse(config.issuerIconsEnabled)
     }
 

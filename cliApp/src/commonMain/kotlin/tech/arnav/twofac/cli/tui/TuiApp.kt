@@ -4,12 +4,14 @@ import com.github.ajalt.mordant.terminal.Terminal
 import com.github.ajalt.mordant.terminal.prompt
 import kotlinx.coroutines.runBlocking
 import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
+import tech.arnav.twofac.cli.hub.CliVaultClient
+import tech.arnav.twofac.cli.runtime.cliVaultSession
+import tech.arnav.twofac.cli.runtime.drainVaultEvents
 import tech.arnav.twofac.cli.storage.CliConfig
 import tech.arnav.twofac.cli.storage.CliConfigStore
 import tech.arnav.twofac.cli.theme.CliTheme
 import tech.arnav.twofac.cli.theme.CliThemeStyles
-import tech.arnav.twofac.lib.TwoFacLib
+import tech.arnav.twofac.lib.hub.DesktopHubDetectionState
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -19,221 +21,148 @@ class TuiApp(
     private val screens: Map<TuiScreenId, TuiScreen> = defaultScreens(),
     private val renderLoop: TuiRenderLoop = TuiRenderLoop(terminal),
 ) : KoinComponent {
-    private val twoFacLib: TwoFacLib by inject()
     private val styles: CliThemeStyles = CliTheme.styles(terminal)
+    private lateinit var client: CliVaultClient
 
     @OptIn(ExperimentalTime::class)
     fun run() {
-        val passkey = terminal.prompt("Enter passkey", hideInput = true).orEmpty()
-        if (passkey.isBlank()) {
-            terminal.println("Passkey cannot be blank")
-            return
-        }
-
-        val initialAccounts = runCatching {
-            runBlocking {
-                twoFacLib.unlock(passkey)
-                fetchOtpEntries()
+        val session = cliVaultSession()
+        try {
+            val resolved = runBlocking { session.resolve() }
+            client = resolved.client
+            runCatching {
+                runBlocking {
+                    client.unlock(null) { terminal.prompt("Enter passkey", hideInput = true) }
+                }
+            }.getOrElse { error ->
+                terminal.println("Failed to unlock vault: ${error.message}")
+                return
             }
-        }.getOrElse { error ->
-            terminal.println("Failed to unlock account store: ${error.message}")
-            return
-        }
 
-        val config = CliConfigStore.read()
-        val initialState = TuiAppState(
-            nowEpochSeconds = Clock.System.now().epochSeconds,
-            home = HomeScreenState(accounts = initialAccounts),
-            settings = SettingsScreenState(
-                backend = config.storageBackend,
-                issuerIconsEnabled = config.issuerIconsEnabled,
-            ),
-        )
-
-        terminal.println()
-        runCatching {
-            renderLoop.run(
-                initialState = initialState,
-                render = { state -> screenFor(state).render(state, styles) },
-                onKey = { event, state ->
-                    val action = screenFor(state).onKey(event, state)
-                    applyAction(state, action)
-                },
-                onTick = { state -> refreshHomeAccounts(state) },
+            val config = CliConfigStore.read()
+            val warning = if (!client.desktop && resolved.state == DesktopHubDetectionState.DESKTOP_RUNNING) {
+                "Desktop is running; standalone changes can compete with its session."
+            } else null
+            val initialState = TuiAppState(
+                nowEpochSeconds = Clock.System.now().epochSeconds,
+                home = HomeScreenState(accounts = runCatching { runBlocking { fetchOtpEntries() } }.getOrDefault(emptyList())),
+                settings = SettingsScreenState(config.storageBackend, config.issuerIconsEnabled),
+                activeBackend = if (client.desktop) "desktop" else "standalone",
+                endpoint = resolved.endpoint,
+                message = warning,
             )
-        }.onFailure { error ->
-            terminal.println("Failed to launch interactive mode: ${error.message}")
-        }
-    }
 
-    private fun screenFor(state: TuiAppState): TuiScreen {
-        return screens[state.navigator.current] ?: screens.getValue(TuiScreenId.HOME)
-    }
-
-    private fun applyAction(state: TuiAppState, action: TuiAction): TuiAppState {
-        return when (action) {
-            TuiAction.ConfirmRemoveSelectedAccount -> removeSelectedAccount(state)
-            TuiAction.ConfirmSelectedAccountColor -> updateSelectedAccountColor(state)
-            TuiAction.SubmitNewAccount -> submitNewAccount(state)
-            TuiAction.CycleStorageBackend,
-            TuiAction.ToggleIssuerIcons -> persistSettings(navigator.reduce(state, action))
-            else -> navigator.reduce(state, action)
-        }
-    }
-
-    private fun persistSettings(nextState: TuiAppState): TuiAppState {
-        return if (
-            !CliConfigStore.write(
-                CliConfig(
-                    storageBackend = nextState.settings.backend,
-                    issuerIconsEnabled = nextState.settings.issuerIconsEnabled,
+            terminal.println()
+            runCatching {
+                renderLoop.run(
+                    initialState = initialState,
+                    render = { state -> screenFor(state).render(state, styles) },
+                    onKey = { event, state -> applyAction(state, screenFor(state).onKey(event, state)) },
+                    onTick = ::onTick,
                 )
-            )
-        ) {
-            nextState.copy(message = "Failed to persist CLI settings")
-        } else {
-            nextState
+            }.onFailure { error -> terminal.println("Failed to run interactive mode: ${error.message}") }
+        } finally {
+            session.close()
         }
     }
+
+    private fun screenFor(state: TuiAppState) = screens[state.navigator.current] ?: screens.getValue(TuiScreenId.HOME)
+
+    private fun applyAction(state: TuiAppState, action: TuiAction): TuiAppState = when (action) {
+        TuiAction.LockVault -> lockVault(state)
+        TuiAction.UnlockVault -> unlockVault(state)
+        TuiAction.ConfirmRemoveSelectedAccount -> removeSelectedAccount(state)
+        TuiAction.ConfirmSelectedAccountColor -> updateSelectedAccountColor(state)
+        TuiAction.SubmitNewAccount -> submitNewAccount(state)
+        TuiAction.CycleStorageBackend, TuiAction.ToggleIssuerIcons -> persistSettings(navigator.reduce(state, action))
+        else -> navigator.reduce(state, action)
+    }
+
+    private fun lockVault(state: TuiAppState): TuiAppState = runCatching {
+        runBlocking { client.lock() }
+        clearSensitiveState(state, "Vault locked; press u to unlock")
+    }.getOrElse { state.copy(message = "Lock failed: ${it.message}") }
+
+    private fun unlockVault(state: TuiAppState): TuiAppState = runCatching {
+        runBlocking { client.unlock(null) { terminal.prompt("Enter passkey", hideInput = true) } }
+        refreshHomeAccounts(state.copy(isVaultUnlocked = true, message = "Vault unlocked"))
+    }.getOrElse { clearSensitiveState(state, "Unlock failed: ${it.message}") }
+
+    private fun persistSettings(state: TuiAppState): TuiAppState = if (
+        CliConfigStore.write(CliConfig(state.settings.backend, state.settings.issuerIconsEnabled))
+    ) state else state.copy(message = "Failed to persist CLI settings")
 
     private fun removeSelectedAccount(state: TuiAppState): TuiAppState {
-        val accountId = state.selectedAccountId
-            ?: return state.copy(
-                account = state.account.copy(
-                    isRemoveConfirmationActive = false,
-                    message = "No account selected",
-                ),
-            )
-
-        val removed = runCatching {
-            runBlocking { twoFacLib.deleteAccount(accountId) }
-        }.getOrElse { error ->
-            return state.copy(
-                account = state.account.copy(
-                    isRemoveConfirmationActive = false,
-                    message = "Remove failed: ${error.message}",
-                ),
-            )
-        }
-
-        if (!removed) {
-            return state.copy(
-                account = state.account.copy(
-                    isRemoveConfirmationActive = false,
-                    message = "Account not found",
-                ),
-            )
-        }
-
-        val refreshedState = refreshHomeAccounts(
-            state.copy(
-                selectedAccountId = null,
-                account = AccountScreenState(),
-                message = "Account removed successfully",
-            ),
+        val id = state.selectedAccountId ?: return state.copy(message = "No account selected")
+        val removed = runCatching { runBlocking { client.deleteAccount(id) } }
+            .getOrElse { return state.copy(message = "Remove failed: ${it.message}") }
+        if (!removed) return state.copy(message = "Account not found")
+        return navigator.reduce(
+            refreshHomeAccounts(state.copy(selectedAccountId = null, account = AccountScreenState(), message = "Account removed")),
+            TuiAction.Back,
         )
-        return navigator.reduce(refreshedState, TuiAction.Back)
     }
 
     private fun updateSelectedAccountColor(state: TuiAppState): TuiAppState {
-        val accountId = state.selectedAccountId
-            ?: return state.copy(
-                account = state.account.copy(
-                    isColorPickerActive = false,
-                    message = "No account selected",
-                ),
-            )
-        val color = state.account.selectedPendingColor
-
-        val updated = runCatching {
-            runBlocking { twoFacLib.updateAccountColor(accountId, color) }
-        }.getOrElse { error ->
-            return state.copy(
-                account = state.account.copy(
-                    isColorPickerActive = false,
-                    message = "Color update failed: ${error.message}",
-                ),
-            )
-        }
-
-        if (!updated) {
-            return state.copy(
-                account = state.account.copy(
-                    isColorPickerActive = false,
-                    message = "Account not found",
-                ),
-            )
-        }
-
-        return refreshHomeAccounts(
-            state.copy(
-                account = state.account.copy(
-                    isColorPickerActive = false,
-                    message = "Color set to ${color?.displayName ?: "default"}",
-                ),
-            )
-        )
+        val id = state.selectedAccountId ?: return state.copy(message = "No account selected")
+        val updated = runCatching { runBlocking { client.updateAccountColor(id, state.account.selectedPendingColor) } }
+            .getOrElse { return state.copy(message = "Color update failed: ${it.message}") }
+        if (!updated) return state.copy(message = "Account not found")
+        return refreshHomeAccounts(state.copy(account = state.account.copy(isColorPickerActive = false), message = "Account color updated"))
     }
 
     private fun submitNewAccount(state: TuiAppState): TuiAppState {
         val uri = state.addAccount.uriInput.trim()
-        if (uri.isBlank()) {
-            return state.copy(addAccount = state.addAccount.copy(message = "URI cannot be empty"))
-        }
-
-        val success = runCatching {
-            runBlocking { twoFacLib.addAccount(uri) }
-        }.getOrElse { error ->
-            return state.copy(addAccount = state.addAccount.copy(message = "Failed: ${error.message}"))
-        }
-
-        if (!success) {
-            return state.copy(addAccount = state.addAccount.copy(message = "Failed to add account. Storage returned false."))
-        }
-
-        val refreshedState = refreshHomeAccounts(
-            state.copy(
-                addAccount = AddAccountScreenState(),
-                message = "Account added successfully",
-            )
+        if (uri.isBlank()) return state.copy(addAccount = state.addAccount.copy(message = "URI cannot be empty"))
+        val added = runCatching { runBlocking { client.addAccount(uri) } }
+            .getOrElse { return state.copy(addAccount = state.addAccount.copy(message = "Failed: ${it.message}")) }
+        if (!added) return state.copy(addAccount = state.addAccount.copy(message = "Failed to add account"))
+        return navigator.reduce(
+            refreshHomeAccounts(state.copy(addAccount = AddAccountScreenState(), message = "Account added")),
+            TuiAction.Back,
         )
-        return navigator.reduce(refreshedState, TuiAction.Back)
     }
+
+    private fun onTick(state: TuiAppState): TuiAppState {
+        val events = client.events.drainVaultEvents()
+        if (events.clearSensitive) {
+            return clearSensitiveState(state, "Vault locked or disconnected; sensitive data cleared")
+        }
+        val next = if (events.unlocked) state.copy(isVaultUnlocked = true, message = "Vault unlocked") else state
+        return if (
+            next.isVaultUnlocked &&
+            (events.refreshAccounts || events.unlocked || next.nowEpochSeconds != next.lastRefreshEpochSeconds)
+        ) refreshHomeAccounts(next) else next
+    }
+
+    private fun clearSensitiveState(state: TuiAppState, message: String) = state.copy(
+        isVaultUnlocked = false,
+        home = HomeScreenState(),
+        account = AccountScreenState(),
+        addAccount = AddAccountScreenState(),
+        selectedAccountId = null,
+        navigator = TuiNavigatorState(),
+        message = message,
+    )
 
     private fun refreshHomeAccounts(state: TuiAppState): TuiAppState {
-        val accounts = runCatching {
-            runBlocking { fetchOtpEntries() }
-        }.getOrElse { error ->
-            return state.copy(message = "Refresh failed: ${error.message}")
-        }
-
-        return navigator.reduce(
-            state.copy(message = null),
-            TuiAction.RefreshHomeAccounts(accounts),
-        )
+        if (!state.isVaultUnlocked) return clearSensitiveState(state, "Vault is locked")
+        return runCatching {
+            val accounts = runBlocking { fetchOtpEntries() }
+            navigator.reduce(
+                state.copy(lastRefreshEpochSeconds = state.nowEpochSeconds),
+                TuiAction.RefreshHomeAccounts(accounts),
+            )
+        }.getOrElse { clearSensitiveState(state, "Refresh failed; sensitive data cleared") }
     }
 
-    private suspend fun fetchOtpEntries(): List<TuiOtpEntry> {
-        return twoFacLib.getAllAccountOTPs().map { (account, otp) ->
-            TuiOtpEntry(
-                accountId = account.accountID,
-                accountLabel = account.accountLabel,
-                issuer = account.issuer,
-                otp = otp,
-                nextCodeAt = account.nextCodeAt,
-                color = account.color,
-            )
-        }
+    private suspend fun fetchOtpEntries() = client.getAllAccountOTPs().map { (account, otp) ->
+        TuiOtpEntry(account.accountID, account.accountLabel, account.issuer, otp, account.nextCodeAt, account.color)
     }
 
     companion object {
-        fun defaultScreens(): Map<TuiScreenId, TuiScreen> {
-            return listOf(
-                HomeScreen(),
-                AccountScreen(),
-                SettingsScreen(),
-                AddAccountScreen(),
-            ).associateBy { it.id }
-        }
+        fun defaultScreens(): Map<TuiScreenId, TuiScreen> = listOf(
+            HomeScreen(), AccountScreen(), SettingsScreen(), AddAccountScreen(),
+        ).associateBy { it.id }
     }
 }

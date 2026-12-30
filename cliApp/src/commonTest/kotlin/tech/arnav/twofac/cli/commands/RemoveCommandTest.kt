@@ -47,6 +47,7 @@ class RemoveCommandTest {
 
         assertEquals(0, result.statusCode)
         assertContains(result.output, "Account removed successfully")
+        twoFacLib.unlock("test")
         assertEquals(0, twoFacLib.getAllAccounts().size)
     }
 

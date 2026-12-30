@@ -94,7 +94,7 @@ class TuiNavigatorTest {
 
         val next = navigator.reduce(state, TuiAction.CycleStorageBackend)
 
-        assertEquals(CliStorageBackend.COMMON, next.settings.backend)
+        assertEquals(CliStorageBackend.AUTO, next.settings.backend)
     }
 
     @Test
