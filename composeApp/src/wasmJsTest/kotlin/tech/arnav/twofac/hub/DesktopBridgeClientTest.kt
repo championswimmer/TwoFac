@@ -212,6 +212,84 @@ class DesktopBridgeClientTest {
     }
 
     @Test
+    fun reopenedImportedPreferenceRequiresExplicitReverification() = runTest {
+        val bridge = FakeDesktopBridge().apply { preferences["migration"] = "imported" }
+        val client = client(bridge, FakeMigration(hasAccounts = true, verifiedImport = false))
+
+        client.start()
+        runCurrent()
+
+        assertEquals(MigrationPhase.OFFER, client.state.value.migration)
+        assertEquals("imported", bridge.preferences["migration"])
+        assertFalse(client.state.value.failed)
+    }
+
+    @Test
+    fun existingVerifiedSnapshotDoesNotRepeatMigrationOffer() = runTest {
+        val bridge = FakeDesktopBridge().apply { preferences["migration"] = "imported" }
+        val client = client(bridge, FakeMigration(hasAccounts = true, verifiedImport = true))
+
+        client.start()
+        runCurrent()
+
+        assertEquals(MigrationPhase.VERIFIED, client.state.value.migration)
+    }
+
+    @Test
+    fun standalonePreferenceFailureLeavesConnectedStateAndPreferenceUntouched() = runTest {
+        val bridge = FakeDesktopBridge().apply {
+            preferences["mode"] = "auto"
+            failPreferenceWritesFor = setOf("mode")
+        }
+        val client = client(bridge)
+        client.start()
+        runCurrent()
+
+        client.standalone()
+        runCurrent()
+
+        assertEquals(DesktopPhase.CONNECTED, client.state.value.phase)
+        assertEquals("auto", bridge.preferences["mode"])
+        assertTrue(bridge.started)
+    }
+
+    @Test
+    fun autoPreferenceFailureLeavesStandaloneStateAndPreferenceUntouched() = runTest {
+        val bridge = FakeDesktopBridge().apply {
+            preferences["mode"] = "standalone"
+            failPreferenceWritesFor = setOf("mode")
+        }
+        val client = client(bridge)
+        client.start()
+        runCurrent()
+        assertEquals(DesktopPhase.STANDALONE, client.state.value.phase)
+
+        client.auto()
+        runCurrent()
+
+        assertEquals(DesktopPhase.STANDALONE, client.state.value.phase)
+        assertEquals("standalone", bridge.preferences["mode"])
+        assertFalse(bridge.started)
+    }
+
+    @Test
+    fun archivePreferenceFailureLeavesMigrationOfferAndPreferenceUntouched() = runTest {
+        val bridge = FakeDesktopBridge()
+        val client = client(bridge, FakeMigration(hasAccounts = true))
+        client.start()
+        runCurrent()
+        assertEquals("pending", bridge.preferences["migration"])
+        assertEquals(MigrationPhase.OFFER, client.state.value.migration)
+        bridge.failPreferenceWritesFor = setOf("migration")
+
+        client.archive()
+        runCurrent()
+
+        assertEquals(MigrationPhase.OFFER, client.state.value.migration)
+        assertEquals("pending", bridge.preferences["migration"])
+    }
+
+    @Test
     fun migrationPreferenceChangeClearsOfferInAnotherView() = runTest {
         val bridge = FakeDesktopBridge()
         val client = client(bridge, FakeMigration(hasAccounts = true))
@@ -235,11 +313,13 @@ class DesktopBridgeClientTest {
 
     private class FakeMigration(
         private val hasAccounts: Boolean = false,
+        private var verifiedImport: Boolean = false,
     ) : DesktopMigration {
         var sendWasUsed = false
         var wipeCount = 0
 
         override suspend fun hasAccounts(): Boolean = hasAccounts
+        override fun hasVerifiedImport(): Boolean = verifiedImport
 
         override suspend fun importAccounts(
             password: String,
@@ -249,6 +329,7 @@ class DesktopBridgeClientTest {
             val remoteIds = listIds()
             val account = HubAddAccountParams("otpauth://totp/TwoFac:test?secret=ABC")
             sendWasUsed = send(listOf(account)).changed && remoteIds.contains("account-1")
+            if (sendWasUsed) verifiedImport = true
             return sendWasUsed
         }
 
@@ -275,6 +356,7 @@ class DesktopBridgeClientTest {
         var statusGate: CompletableDeferred<Unit>? = null
         var otpResponse: (suspend () -> String)? = null
         var emitAccountChangeBeforeBatchReply = false
+        var failPreferenceWritesFor = emptySet<String>()
         var started = false
         var launchRequests = 0
         private var eventHandler: ((String) -> Unit)? = null
@@ -339,6 +421,7 @@ class DesktopBridgeClientTest {
         override suspend fun preference(key: String): String? = preferences[key]
 
         override suspend fun setPreference(key: String, value: String) {
+            if (key in failPreferenceWritesFor) error("preference write failed")
             preferences[key] = value
         }
 

@@ -103,6 +103,7 @@ internal class DesktopBridgeClient internal constructor(
     private var activeOperations = 0
     private var mode = MODE_AUTO
     private var migrationPreference: String? = null
+    private var suppressImportedOffer = false
     private var recoveryPhase = DesktopPhase.CONNECTING
 
     fun start() {
@@ -230,22 +231,23 @@ internal class DesktopBridgeClient internal constructor(
         )
         if (epoch != generation) return@runAction
         if (!imported) throw DesktopBridgeFailure("Browser account import could not be verified")
-        migrationPreference = MIGRATION_IMPORTED
         persistPreference(MIGRATION_KEY, MIGRATION_IMPORTED)
+        migrationPreference = MIGRATION_IMPORTED
+        suppressImportedOffer = false
         updateState(migration = MigrationPhase.VERIFIED)
         refreshStatus(epoch)
     }
 
     fun archive() = runAction {
-        migrationPreference = MIGRATION_ARCHIVED
         persistPreference(MIGRATION_KEY, MIGRATION_ARCHIVED)
+        migrationPreference = MIGRATION_ARCHIVED
         updateState(migration = MigrationPhase.NONE)
     }
 
     fun wipe() = runAction {
         if (!migration.wipe()) throw DesktopBridgeFailure("Unable to wipe archived browser accounts")
-        migrationPreference = MIGRATION_ARCHIVED
         persistPreference(MIGRATION_KEY, MIGRATION_ARCHIVED)
+        migrationPreference = MIGRATION_ARCHIVED
         updateState(migration = MigrationPhase.NONE)
     }
 
@@ -256,8 +258,9 @@ internal class DesktopBridgeClient internal constructor(
 
     fun requestImport() = runAction {
         if (!migration.hasAccounts()) return@runAction
-        migrationPreference = MIGRATION_PENDING
         persistPreference(MIGRATION_KEY, MIGRATION_PENDING)
+        migrationPreference = MIGRATION_PENDING
+        suppressImportedOffer = false
         updateState(migration = MigrationPhase.OFFER)
     }
 
@@ -395,13 +398,21 @@ internal class DesktopBridgeClient internal constructor(
     }
 
     private suspend fun offerMigrationIfNeeded(epoch: Int) {
-        if (migrationPreference == MIGRATION_ARCHIVED || migrationPreference == MIGRATION_IMPORTED) return
-        if (migrationPreference == null) {
-            if (!migration.hasAccounts()) return
-            migrationPreference = MIGRATION_PENDING
-            persistPreference(MIGRATION_KEY, MIGRATION_PENDING)
-        } else if (migrationPreference != MIGRATION_PENDING) {
-            return
+        if (migrationPreference == MIGRATION_ARCHIVED) return
+        if (!migration.hasAccounts()) return
+        when {
+            migrationPreference == MIGRATION_IMPORTED && migration.hasVerifiedImport() -> {
+                if (epoch == generation) updateState(migration = MigrationPhase.VERIFIED)
+                return
+            }
+            migrationPreference == MIGRATION_IMPORTED && suppressImportedOffer -> return
+            migrationPreference == null -> {
+                persistPreference(MIGRATION_KEY, MIGRATION_PENDING)
+                if (epoch != generation) return
+                migrationPreference = MIGRATION_PENDING
+            }
+            migrationPreference != MIGRATION_PENDING &&
+                migrationPreference != MIGRATION_IMPORTED -> return
         }
         if (epoch == generation && _state.value.migration != MigrationPhase.VERIFIED) {
             updateState(migration = MigrationPhase.OFFER)
@@ -433,6 +444,7 @@ internal class DesktopBridgeClient internal constructor(
         if ((migrationPreference == MIGRATION_ARCHIVED || migrationPreference == MIGRATION_IMPORTED) &&
             _state.value.migration == MigrationPhase.OFFER
         ) {
+            suppressImportedOffer = migrationPreference == MIGRATION_IMPORTED
             updateState(migration = MigrationPhase.NONE)
         }
         if (nextMode == MODE_STANDALONE) {
@@ -704,7 +716,13 @@ internal class DesktopBridgeClient internal constructor(
     }
 
     private suspend fun persistPreference(key: String, value: String) {
-        bridge.setPreference(key, value)
+        try {
+            bridge.setPreference(key, value)
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (_: Throwable) {
+            throw DesktopBridgeFailure("Unable to save extension preference", preference = true)
+        }
     }
 
     private fun runAction(block: suspend () -> Unit) {
@@ -727,7 +745,7 @@ internal class DesktopBridgeClient internal constructor(
     }
 
     private fun applyFailure(failure: DesktopBridgeFailure) {
-        if (failure.failureGeneration?.let { it != generation } == true) return
+        if (failure.preference || failure.failureGeneration?.let { it != generation } == true) return
         when {
             failure.unsupported -> enterUnsupported()
             failure.missing -> transitionDisconnected(DesktopPhase.MISSING)
@@ -784,6 +802,7 @@ internal class DesktopBridgeClient internal constructor(
         val locked: Boolean = false,
         val manual: Boolean = false,
         val failureGeneration: Int? = null,
+        val preference: Boolean = false,
     ) : IllegalStateException(message)
 
     companion object {
@@ -818,6 +837,7 @@ internal interface DesktopBridgeTransport {
 
 internal interface DesktopMigration {
     suspend fun hasAccounts(): Boolean
+    fun hasVerifiedImport(): Boolean
     suspend fun importAccounts(
         password: String,
         send: suspend (List<HubAddAccountParams>) -> HubMutationResult,
@@ -837,6 +857,7 @@ private class NativeBridgeTransport(private val bridge: NativeBridge) : DesktopB
 
 private class BrowserMigrationAdapter(private val migration: BrowserMigration) : DesktopMigration {
     override suspend fun hasAccounts(): Boolean = migration.hasAccounts()
+    override fun hasVerifiedImport(): Boolean = migration.hasVerifiedImport()
 
     override suspend fun importAccounts(
         password: String,
