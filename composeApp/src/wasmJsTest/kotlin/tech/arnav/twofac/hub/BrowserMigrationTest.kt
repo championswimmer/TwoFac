@@ -68,6 +68,7 @@ class BrowserMigrationTest {
         assertTrue(fixture.migration.wipe())
         assertTrue(fixture.storage.getAccountList().isEmpty())
         assertFalse(fixture.sharedVault.isUnlocked())
+        assertTrue(fixture.coordinator.state.value.isLocked)
         assertTrue(fixture.session.disabled)
         assertFalse(fixture.migration.wipe())
     }
@@ -149,6 +150,7 @@ class BrowserMigrationTest {
         return Fixture(
             storage = storage,
             sharedVault = sharedVault,
+            coordinator = coordinator,
             session = session,
             migration = BrowserMigration(
                 storage = storage,
@@ -162,6 +164,7 @@ class BrowserMigrationTest {
     private data class Fixture(
         val storage: MemoryStorage,
         val sharedVault: TwoFacLib,
+        val coordinator: VaultUnlockCoordinator,
         val session: FakeSessionManager,
         val migration: BrowserMigration,
     )
