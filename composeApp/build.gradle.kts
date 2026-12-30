@@ -8,6 +8,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.StandardCopyOption
 
 abstract class ValidateLocalizationResourcesTask : DefaultTask() {
@@ -129,6 +130,32 @@ abstract class NormalizeNativeHostPermissionsTask : DefaultTask() {
         }
         check(file.setReadable(true, false) && file.setExecutable(true, false)) {
             "Cannot make ${file.absolutePath} readable and executable by all users"
+        }
+    }
+}
+
+abstract class VerifyNativeHostBundleTask : DefaultTask() {
+    @get:InputFile
+    abstract val nativeHostExecutable: RegularFileProperty
+
+    @get:InputFile
+    abstract val applicationLauncher: RegularFileProperty
+
+    @TaskAction
+    fun verify() {
+        val launcher = applicationLauncher.asFile.get().toPath()
+        val helper = nativeHostExecutable.asFile.get().toPath()
+        check(Files.isRegularFile(launcher, LinkOption.NOFOLLOW_LINKS)) {
+            "Missing packaged application launcher: $launcher"
+        }
+        check(Files.isRegularFile(helper, LinkOption.NOFOLLOW_LINKS) && !Files.isSymbolicLink(helper)) {
+            "Missing packaged native messaging host: $helper"
+        }
+        check(helper.parent == launcher.parent) {
+            "Native messaging host must be packaged beside the application launcher: $helper"
+        }
+        check(Files.isExecutable(helper)) {
+            "Packaged native messaging host is not executable: $helper"
         }
     }
 }
@@ -348,6 +375,7 @@ val nativeHostTaskTarget = when (nativeHostTarget) {
 }
 val nativeHostSourceExtension = if (currentOperatingSystem.isWindows) ".exe" else ".kexe"
 val nativeHostInstalledName = if (currentOperatingSystem.isWindows) "twofac-native-host.exe" else "twofac-native-host"
+val desktopLauncherName = if (currentOperatingSystem.isWindows) "TwoFac.exe" else "TwoFac"
 fun nativeHostDistributableDirectory(buildType: String) = when {
     currentOperatingSystem.isLinux -> layout.buildDirectory.dir("compose/binaries/$buildType/app/TwoFac/bin")
     currentOperatingSystem.isMacOsX -> layout.buildDirectory.dir("compose/binaries/$buildType/app/TwoFac.app/Contents/MacOS")
@@ -487,6 +515,34 @@ bundleReleaseNativeHost.configure {
     finalizedBy(normalizeReleaseNativeHostPermissions)
 }
 
+fun registerNativeHostVerificationTask(
+    taskName: String,
+    buildType: String,
+    bundleTask: org.gradle.api.tasks.TaskProvider<InstallNativeHostTask>,
+    permissionTask: org.gradle.api.tasks.TaskProvider<NormalizeNativeHostPermissionsTask>,
+) = tasks.register<VerifyNativeHostBundleTask>(taskName) {
+    enabled = nativeHostTarget != null
+    dependsOn(bundleTask, permissionTask)
+    description = "Verifies the packaged native messaging host is executable and beside the launcher."
+    nativeHostExecutable.set(nativeHostDistributableDirectory(buildType).map { it.file(nativeHostInstalledName) })
+    applicationLauncher.set(nativeHostDistributableDirectory(buildType).map { it.file(desktopLauncherName) })
+}
+
+val verifyNativeHostBundle =
+    registerNativeHostVerificationTask(
+        "verifyNativeHostBundle",
+        "main",
+        bundleNativeHost,
+        normalizeNativeHostPermissions,
+    )
+val verifyReleaseNativeHostBundle =
+    registerNativeHostVerificationTask(
+        "verifyReleaseNativeHostBundle",
+        "main-release",
+        bundleReleaseNativeHost,
+        normalizeReleaseNativeHostPermissions,
+    )
+
 tasks.matching { it.name == "createDistributable" }.configureEach {
     finalizedBy(bundleNativeHost)
 }
@@ -572,10 +628,43 @@ val macAppBundlePath = layout.buildDirectory
 val macReleaseAppBundlePath = layout.buildDirectory
     .dir("compose/binaries/main-release/app/TwoFac.app")
     .get().asFile.absolutePath
+val macNativeHostPath = File(
+    nativeHostDistributableDirectory("main").get().asFile,
+    nativeHostInstalledName,
+).absolutePath
+val macReleaseNativeHostPath = File(
+    nativeHostDistributableDirectory("main-release").get().asFile,
+    nativeHostInstalledName,
+).absolutePath
+
+fun macExecutableSigningCommand(executablePath: String): List<String> {
+    val identity = macSigningIdentity.get()
+    val args = mutableListOf(
+        "codesign", "--force", "--sign", identity,
+        "--options", "runtime",
+    )
+    if (identity != "-") args += "--timestamp"
+    args += executablePath
+    return args
+}
+
+val signMacNativeHost by tasks.registering(Exec::class) {
+    onlyIf { org.gradle.internal.os.OperatingSystem.current().isMacOsX }
+    dependsOn("createDistributable", verifyNativeHostBundle)
+    description = "Signs the packaged native messaging host with the same identity as the app."
+    commandLine(macExecutableSigningCommand(macNativeHostPath))
+}
+
+val signMacReleaseNativeHost by tasks.registering(Exec::class) {
+    onlyIf { org.gradle.internal.os.OperatingSystem.current().isMacOsX }
+    dependsOn("createReleaseDistributable", verifyReleaseNativeHostBundle)
+    description = "Signs the packaged release native messaging host with the same identity as the app."
+    commandLine(macExecutableSigningCommand(macReleaseNativeHostPath))
+}
 
 val signMacAppBundle by tasks.registering(Exec::class) {
     onlyIf { org.gradle.internal.os.OperatingSystem.current().isMacOsX }
-    dependsOn("createDistributable", bundleNativeHost)
+    dependsOn("createDistributable", signMacNativeHost)
     description = "Re-signs the .app bundle with the local Apple Development cert for Keychain access."
 
     val entitlementsPath = project.file("macos.entitlements").absolutePath
@@ -594,7 +683,7 @@ val signMacAppBundle by tasks.registering(Exec::class) {
 // must happen before it runs (and after createDistributable).
 val signMacReleaseAppBundle by tasks.registering(Exec::class) {
     onlyIf { org.gradle.internal.os.OperatingSystem.current().isMacOsX }
-    dependsOn("createReleaseDistributable", bundleReleaseNativeHost)
+    dependsOn("createReleaseDistributable", signMacReleaseNativeHost)
     description = "Re-signs the release .app bundle with the local Apple Development cert for Keychain access."
 
     val entitlementsPath = project.file("macos.entitlements").absolutePath
@@ -622,13 +711,13 @@ tasks.matching { it.name == "packageReleaseDmg" }
 tasks.matching {
     it.name in setOf("packageDmg", "packageDeb", "packageMsi")
 }.configureEach {
-    dependsOn(bundleNativeHost)
+    dependsOn(verifyNativeHostBundle)
 }
 
 tasks.matching {
     it.name in setOf("packageReleaseDmg", "packageReleaseDeb", "packageReleaseMsi")
 }.configureEach {
-    dependsOn(bundleReleaseNativeHost)
+    dependsOn(verifyReleaseNativeHostBundle)
 }
 
 val normalizeDebugNativeHostPermissions by tasks.registering(NormalizeNativeHostPermissionsTask::class) {
