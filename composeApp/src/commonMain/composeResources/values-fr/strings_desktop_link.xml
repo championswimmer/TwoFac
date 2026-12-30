@@ -26,6 +26,7 @@
     <string name="desktop_link_action_auto">Auto (Desktop d’abord)</string>
     <string name="desktop_link_action_import">Importer les comptes du navigateur</string>
     <string name="desktop_link_action_keep_desktop">Conserver le coffre Desktop</string>
+    <string name="desktop_link_action_wipe_browser">Supprimer les comptes du navigateur</string>
     <string name="desktop_link_action_stay_standalone">Rester en mode autonome</string>
     <string name="desktop_link_password_title">Déverrouiller le coffre Desktop</string>
     <string name="desktop_link_password_body">Le mot de passe est envoyé directement à TwoFac Desktop et n’est jamais enregistré par l’extension du navigateur.</string>

@@ -26,6 +26,7 @@
     <string name="desktop_link_action_auto">Авто (сначала Desktop)</string>
     <string name="desktop_link_action_import">Импортировать аккаунты браузера</string>
     <string name="desktop_link_action_keep_desktop">Оставить хранилище Desktop</string>
+    <string name="desktop_link_action_wipe_browser">Удалить аккаунты из браузера</string>
     <string name="desktop_link_action_stay_standalone">Остаться в автономном режиме</string>
     <string name="desktop_link_password_title">Разблокировать хранилище Desktop</string>
     <string name="desktop_link_password_body">Пароль отправляется напрямую в TwoFac Desktop и никогда не сохраняется расширением браузера.</string>

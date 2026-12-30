@@ -26,6 +26,7 @@
     <string name="desktop_link_action_auto">Auto (Desktop primero)</string>
     <string name="desktop_link_action_import">Importar cuentas del navegador</string>
     <string name="desktop_link_action_keep_desktop">Conservar bóveda de Desktop</string>
+    <string name="desktop_link_action_wipe_browser">Borrar cuentas del navegador</string>
     <string name="desktop_link_action_stay_standalone">Permanecer en modo independiente</string>
     <string name="desktop_link_password_title">Desbloquear bóveda de Desktop</string>
     <string name="desktop_link_password_body">La contraseña se envía directamente a TwoFac Desktop y la extensión del navegador nunca la guarda.</string>

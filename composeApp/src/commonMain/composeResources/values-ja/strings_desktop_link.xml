@@ -26,6 +26,7 @@
     <string name="desktop_link_action_auto">自動（デスクトップ優先）</string>
     <string name="desktop_link_action_import">ブラウザアカウントをインポート</string>
     <string name="desktop_link_action_keep_desktop">デスクトップ保管庫を維持</string>
+    <string name="desktop_link_action_wipe_browser">ブラウザーのアカウントを消去</string>
     <string name="desktop_link_action_stay_standalone">スタンドアロンモードのままにする</string>
     <string name="desktop_link_password_title">デスクトップ保管庫のロックを解除</string>
     <string name="desktop_link_password_body">パスワードは TwoFac Desktop に直接送信され、ブラウザ拡張機能には保存されません。</string>

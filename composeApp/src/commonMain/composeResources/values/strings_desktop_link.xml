@@ -26,6 +26,7 @@
     <string name="desktop_link_action_auto">Auto (Desktop first)</string>
     <string name="desktop_link_action_import">Import browser accounts</string>
     <string name="desktop_link_action_keep_desktop">Keep Desktop vault</string>
+    <string name="desktop_link_action_wipe_browser">Wipe browser accounts</string>
     <string name="desktop_link_action_stay_standalone">Stay in Standalone mode</string>
     <string name="desktop_link_password_title">Unlock Desktop vault</string>
     <string name="desktop_link_password_body">The password is sent directly to TwoFac Desktop and is never saved by the browser extension.</string>
