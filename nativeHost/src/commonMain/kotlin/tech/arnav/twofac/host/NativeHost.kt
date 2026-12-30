@@ -271,6 +271,7 @@ internal fun hostError(message: String) {
 }
 
 fun main() {
+    hostError("native host entered main")
     try {
         runBlocking { runNativeHost() }
     } catch (failure: Throwable) {
