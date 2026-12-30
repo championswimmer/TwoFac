@@ -4,6 +4,9 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import tech.arnav.twofac.backup.LocalFileBackupTransport
 import tech.arnav.twofac.lib.backup.BackupTransport
+import tech.arnav.twofac.hub.BrowserMigration
+import tech.arnav.twofac.hub.DesktopBridgeClient
+import tech.arnav.twofac.hub.NativeBridge
 import tech.arnav.twofac.onboarding.PlatformOnboardingStepContributor
 import tech.arnav.twofac.onboarding.SecureUnlockOnboardingContributor
 import twofac.composeapp.generated.resources.Res
@@ -33,4 +36,10 @@ val wasmBackupModule = module {
 
 val wasmOnboardingModule = module {
     single<PlatformOnboardingStepContributor> { SecureUnlockOnboardingContributor(Res.string.onboarding_step_secure_unlock_wasm_description) }
+}
+
+val wasmDesktopBridgeModule = module {
+    single { NativeBridge() }
+    single { BrowserMigration(get(), get(), get(), get()) }
+    single { DesktopBridgeClient(get(), get()) }
 }
