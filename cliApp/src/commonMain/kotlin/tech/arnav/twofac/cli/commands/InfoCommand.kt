@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import org.koin.core.component.KoinComponent
 import tech.arnav.twofac.cli.getPlatform
 import tech.arnav.twofac.cli.runtime.cliVaultSession
+import tech.arnav.twofac.cli.storage.AppDirUtils
 import tech.arnav.twofac.cli.storage.CliConfigStore
 import tech.arnav.twofac.cli.theme.CliTheme
 import tech.arnav.twofac.lib.libPlatform
@@ -29,6 +30,7 @@ class InfoCommand : CliktCommand(name = "info"), KoinComponent {
                         row("Platform", getPlatform().name)
                         row("Library", libPlatform())
                         row("Data directory", getPlatform().appDirs.getUserDataDir())
+                        row("Storage file", AppDirUtils.getStorageFilePath())
                         row("Vault mode", if (resolved.client.desktop) "Desktop Hub" else "Standalone")
                         row("Desktop state", resolved.state.name)
                         row("Endpoint", resolved.endpoint ?: "local file")

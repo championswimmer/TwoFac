@@ -17,6 +17,7 @@ import tech.arnav.twofac.cli.commands.DisplayCommand
 import tech.arnav.twofac.cli.commands.InfoCommand
 import tech.arnav.twofac.cli.commands.LockCommand
 import tech.arnav.twofac.cli.commands.StorageCommand
+import tech.arnav.twofac.cli.hub.CliVaultException
 import tech.arnav.twofac.cli.di.appModule
 import tech.arnav.twofac.cli.di.storageModule
 import tech.arnav.twofac.cli.runtime.CliMode
@@ -25,6 +26,7 @@ import tech.arnav.twofac.cli.runtime.CliVaultSession
 import tech.arnav.twofac.cli.runtime.DefaultCliModeResolver
 import tech.arnav.twofac.cli.storage.CliStorageBackend
 import tech.arnav.twofac.cli.tui.TuiApp
+import kotlin.system.exitProcess
 
 class MainCommand(
     private val modeResolver: CliModeResolver = DefaultCliModeResolver,
@@ -83,11 +85,27 @@ fun main(args: Array<String>) {
         modules(storageModule, appModule)
     }
 
-    MainCommand().subcommands(
+    val command = MainCommand().subcommands(
         DisplayCommand(),
         InfoCommand(),
         AccountsCommand(),
         LockCommand(),
         StorageCommand(),
-    ).main(args)
+    )
+    val exitCode = runCliBoundary({ command.main(args) }) { println(it) }
+    if (exitCode != 0) exitProcess(exitCode)
+}
+
+internal fun runCliBoundary(
+    run: () -> Unit,
+    reportError: (String) -> Unit,
+): Int = try {
+    run()
+    0
+} catch (failure: CliVaultException) {
+    val message = (failure.message ?: "Vault operation failed")
+        .replace(Regex("[\\r\\n\\t]+"), " ")
+        .trim()
+    reportError("Error: ${message.ifBlank { "Vault operation failed" }}")
+    1
 }

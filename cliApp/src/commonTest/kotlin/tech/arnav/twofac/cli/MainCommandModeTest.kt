@@ -3,6 +3,7 @@ package tech.arnav.twofac.cli
 import com.github.ajalt.clikt.core.subcommands
 import com.github.ajalt.clikt.testing.test
 import com.github.ajalt.clikt.core.CliktCommand
+import tech.arnav.twofac.cli.hub.CliVaultException
 import tech.arnav.twofac.cli.runtime.CliMode
 import tech.arnav.twofac.cli.runtime.CliModeResolver
 import kotlin.test.Test
@@ -12,6 +13,18 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MainCommandModeTest {
+    @Test
+    fun cliVaultFailureReturnsNonzeroAndSanitizedMessage() {
+        val errors = mutableListOf<String>()
+
+        val exitCode = runCliBoundary(
+            run = { throw CliVaultException("Desktop Hub unavailable\nsecret details") },
+            reportError = errors::add,
+        )
+
+        assertEquals(1, exitCode)
+        assertEquals(listOf("Error: Desktop Hub unavailable secret details"), errors)
+    }
 
     @Test
     fun testNoSubcommandInteractiveRunsInteractiveMode() {
