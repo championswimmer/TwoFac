@@ -104,8 +104,8 @@ test("preference messages round trip and disconnecting the view is reusable", as
   const setting = bridge.setPreference("mode", "standalone");
   const setMessage = ports[0].sent.at(-1);
   assert.deepEqual({ key: setMessage.key, value: setMessage.value }, { key: "mode", value: "standalone" });
-  ports[0].onMessage.emit({ kind: "preference", requestId: setMessage.requestId, success: true });
-  await setting;
+  ports[0].onMessage.emit({ kind: "preference", requestId: setMessage.requestId, value: true });
+  assert.deepEqual(await setting, { success: true });
 
   bridge.disconnect();
   assert.equal(ports[0].disconnected, true);
@@ -114,6 +114,15 @@ test("preference messages round trip and disconnecting the view is reusable", as
   const message = ports[1].sent.at(-1);
   ports[1].onMessage.emit({ kind: "response", requestId: message.requestId, response: "HOST_NOT_FOUND" });
   assert.deepEqual(await second, { value: "HOST_NOT_FOUND" });
+});
+
+test("preference mutation propagates a false success result", async () => {
+  const ports = installRuntime();
+  bridge.start(() => {});
+  const setting = bridge.setPreference("migration", "imported");
+  const message = ports[0].sent.at(-1);
+  ports[0].onMessage.emit({ kind: "preference", requestId: message.requestId, value: false });
+  assert.deepEqual(await setting, { success: false });
 });
 
 test("background port loss resolves pending requests and reports DISCONNECTED", async () => {
