@@ -81,6 +81,7 @@ class NativeMessagingManifestRegistrarTest {
 
     @Test
     fun `manifest and directory are private and replacement leaves no temporary file`() {
+        if (isWindows()) return
         val home = Files.createTempDirectory("twofac-private-")
         Files.createDirectories(home.resolve(".config/google-chrome"))
         val registrar = registrar(linuxPaths(home), packagedHelper(home.resolve("app/bin")))
@@ -217,6 +218,7 @@ class NativeMessagingManifestRegistrarTest {
 
     @Test
     fun `existing browser shared manifest directory is not chmoded or removed`() {
+        if (isWindows()) return
         val home = Files.createTempDirectory("twofac-shared-dir-")
         val shared = home.resolve(".config/google-chrome/NativeMessagingHosts")
         Files.createDirectories(shared)
@@ -234,6 +236,7 @@ class NativeMessagingManifestRegistrarTest {
 
     @Test
     fun `group or world writable existing manifest directory is rejected without chmod`() {
+        if (isWindows()) return
         val home = Files.createTempDirectory("twofac-unsafe-dir-")
         val shared = home.resolve(".config/google-chrome/NativeMessagingHosts")
         Files.createDirectories(shared)
@@ -263,6 +266,7 @@ class NativeMessagingManifestRegistrarTest {
 
     @Test
     fun `unsafe and symlink helpers are rejected`() {
+        if (isWindows()) return
         val home = Files.createTempDirectory("twofac-helper-")
         val helper = executableHelper(home.resolve("app/twofac-native-host"))
         Files.setPosixFilePermissions(helper, setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE, PosixFilePermission.OTHERS_WRITE))
@@ -354,10 +358,14 @@ class NativeMessagingManifestRegistrarTest {
     private fun executableHelper(path: Path): Path {
         Files.createDirectories(path.parent)
         Files.writeString(path, "helper")
-        Files.setPosixFilePermissions(path, PosixFilePermissions.fromString("rwx------"))
+        if (path.fileSystem.supportedFileAttributeViews().contains("posix")) {
+            Files.setPosixFilePermissions(path, PosixFilePermissions.fromString("rwx------"))
+        }
         return path
     }
 }
+
+private fun isWindows(): Boolean = System.getProperty("os.name").lowercase().contains("windows")
 
 private class RecordingRegistry : NativeMessagingWindowsRegistry {
     val values = mutableMapOf<String, String>()
