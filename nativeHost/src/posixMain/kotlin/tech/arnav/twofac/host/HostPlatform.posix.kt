@@ -110,22 +110,26 @@ internal actual object HostPlatform {
         PosixHostConnection(fd)
     }
 
-    actual fun desktopPath(): String? {
-        val helper = posixCurrentExecutablePath()?.let(::canonicalPath) ?: return null
-        val name = helper.substringAfterLast('/')
-        if ((name != "twofac-native-host" && name != "twofac-native-host.kexe") ||
-            !isTrustedExecutable(helper)
-        ) {
-            return null
-        }
-        val sibling = "${parentPath(helper) ?: return null}/TwoFac"
-        if (!isTrustedExecutable(sibling)) return null
-        val desktop = canonicalPath(sibling) ?: return null
-        return desktop.takeIf { it == sibling && sameOwner(helper, it) }
-    }
+    actual fun desktopPath(): String? = desktopSibling(
+        setOf("twofac-native-host", "twofac-native-host.kexe"),
+    )
+
+    actual fun cliDesktopPath(): String? = desktopSibling(setOf("2fac", "2fac.kexe"))
 
     actual fun launchDesktop(path: String): Boolean =
         path == desktopPath() && twofac_launch_desktop(path) != 0
+
+    actual fun launchCliDesktop(path: String): Boolean =
+        path == cliDesktopPath() && twofac_launch_desktop(path) != 0
+
+    private fun desktopSibling(names: Set<String>): String? {
+        val executable = posixCurrentExecutablePath()?.let(::canonicalPath) ?: return null
+        if (executable.substringAfterLast('/') !in names || !isTrustedExecutable(executable)) return null
+        val sibling = "${parentPath(executable) ?: return null}/TwoFac"
+        if (!isTrustedExecutable(sibling)) return null
+        val desktop = canonicalPath(sibling) ?: return null
+        return desktop.takeIf { it == sibling && sameOwner(executable, it) }
+    }
 }
 
 @OptIn(ExperimentalForeignApi::class, ExperimentalAtomicApi::class)

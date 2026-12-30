@@ -28,5 +28,10 @@ internal expect object HostPlatform {
 
     fun desktopPath(): String?
 
+    /** Same trusted sibling lookup, but for an installed CLI executable. */
+    fun cliDesktopPath(): String?
+
     fun launchDesktop(path: String): Boolean
+
+    fun launchCliDesktop(path: String): Boolean
 }
