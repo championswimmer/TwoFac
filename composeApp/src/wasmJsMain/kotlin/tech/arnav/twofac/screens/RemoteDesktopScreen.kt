@@ -170,8 +170,9 @@ internal fun RemoteDesktopScreen(
             onPrimary = client::pair,
             secondaryLabel = stringResource(Res.string.desktop_link_action_open_desktop),
             onSecondary = client::launchDesktop,
-            tertiaryLabel = stringResource(Res.string.desktop_link_action_retry),
-            onTertiary = client::retry,
+            tertiaryLabel = stringResource(Res.string.desktop_link_action_standalone),
+            onTertiary = client::standalone,
+            tertiaryAlwaysEnabled = true,
         )
 
         DesktopPhase.LOCKED,
@@ -326,6 +327,7 @@ private fun RemoteStatusScreen(
     onSecondary: (() -> Unit)? = null,
     tertiaryLabel: String? = null,
     onTertiary: (() -> Unit)? = null,
+    tertiaryAlwaysEnabled: Boolean = false,
 ) {
     Column(
         modifier = Modifier
@@ -362,7 +364,10 @@ private fun RemoteStatusScreen(
             ) { Text(secondaryLabel) }
         }
         if (tertiaryLabel != null && onTertiary != null) {
-            TextButton(onClick = onTertiary, enabled = !busy) { Text(tertiaryLabel) }
+            TextButton(
+                onClick = onTertiary,
+                enabled = tertiaryAlwaysEnabled || !busy,
+            ) { Text(tertiaryLabel) }
         }
     }
 }
