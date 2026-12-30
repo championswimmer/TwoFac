@@ -2,13 +2,20 @@ package tech.arnav.twofac.settings
 
 import io.github.xxfast.kstore.Codec
 import io.github.xxfast.kstore.storeOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import tech.arnav.twofac.hub.BrowserIntegrationManifestRegistrar
 import tech.arnav.twofac.hub.NativeMessagingRegistrationResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class DesktopSettingsBrowserRegistrationTest {
     @Test
@@ -38,6 +45,46 @@ class DesktopSettingsBrowserRegistrationTest {
     }
 
     @Test
+    fun `queued startup synchronization rereads latest setting under registration mutex`() = runBlocking {
+        val entered = CompletableDeferred<Unit>()
+        val release = CountDownLatch(1)
+        val registrar = GatedManifestRegistrar(entered, release)
+        val codec = MemoryDesktopSettingsCodec(DesktopSettings(browserIntegrationEnabled = true))
+        val manager = DesktopSettingsManager(
+            store = storeOf(codec = codec, default = DesktopSettings()),
+            browserManifestRegistrar = registrar,
+        )
+
+        val initialSync = launch(start = CoroutineStart.UNDISPATCHED) {
+            manager.synchronizeBrowserIntegrationRegistration()
+        }
+        entered.await()
+        val queuedStartup = launch { manager.synchronizeBrowserIntegrationRegistration() }
+        yield()
+        val disable = launch { manager.setBrowserIntegrationEnabled(false) }
+        while (codec.current?.browserIntegrationEnabled != false) yield()
+        release.countDown()
+        initialSync.join()
+        queuedStartup.join()
+        disable.join()
+
+        assertEquals(listOf(true, false, false), registrar.enabledValues)
+    }
+
+    @Test
+    fun `startup store read failure performs safe disabled cleanup instead of crashing`() = runTest {
+        val registrar = RecordingManifestRegistrar()
+        val manager = DesktopSettingsManager(
+            store = storeOf(codec = FailingRegistrationSettingsCodec(), default = DesktopSettings()),
+            browserManifestRegistrar = registrar,
+        )
+
+        manager.synchronizeBrowserIntegrationRegistration()
+
+        assertEquals(listOf(false), registrar.enabledValues)
+    }
+
+    @Test
     fun `registration fault does not fail or roll back the browser setting`() = runTest {
         val registrar = RecordingManifestRegistrar(failure = IllegalStateException("registry unavailable"))
         val manager = manager(initialEnabled = false, registrar = registrar)
@@ -63,13 +110,33 @@ class DesktopSettingsBrowserRegistrationTest {
 }
 
 private class MemoryDesktopSettingsCodec(initial: DesktopSettings) : Codec<DesktopSettings> {
-    var current: DesktopSettings? = initial
+    @Volatile var current: DesktopSettings? = initial
 
     override suspend fun encode(value: DesktopSettings?) {
         current = value
     }
 
     override suspend fun decode(): DesktopSettings? = current
+}
+
+private class FailingRegistrationSettingsCodec : Codec<DesktopSettings> {
+    override suspend fun encode(value: DesktopSettings?) = Unit
+
+    override suspend fun decode(): DesktopSettings? = throw IllegalStateException("settings unavailable")
+}
+
+private class GatedManifestRegistrar(
+    private val entered: CompletableDeferred<Unit>,
+    private val release: CountDownLatch,
+) : BrowserIntegrationManifestRegistrar {
+    val enabledValues = mutableListOf<Boolean>()
+
+    override fun synchronize(enabled: Boolean): NativeMessagingRegistrationResult {
+        enabledValues += enabled
+        entered.complete(Unit)
+        check(release.await(5, TimeUnit.SECONDS)) { "timed out waiting to release registrar" }
+        return NativeMessagingRegistrationResult()
+    }
 }
 
 private class RecordingManifestRegistrar(

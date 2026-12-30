@@ -233,6 +233,22 @@ class NativeMessagingManifestRegistrarTest {
     }
 
     @Test
+    fun `group or world writable existing manifest directory is rejected without chmod`() {
+        val home = Files.createTempDirectory("twofac-unsafe-dir-")
+        val shared = home.resolve(".config/google-chrome/NativeMessagingHosts")
+        Files.createDirectories(shared)
+        val unsafe = PosixFilePermissions.fromString("rwxrwx---")
+        Files.setPosixFilePermissions(shared, unsafe)
+
+        val result = registrar(linuxPaths(home), packagedHelper(home.resolve("app/bin"))).synchronize(true)
+
+        assertFalse(result.isSuccessful)
+        assertTrue(result.failures.any { it.contains("writable by another user") })
+        assertFalse(Files.exists(shared.resolve("$NATIVE_MESSAGING_HOST_NAME.json")))
+        assertEquals(unsafe, Files.getPosixFilePermissions(shared))
+    }
+
+    @Test
     fun `registration fault for one browser does not block another`() {
         val home = Files.createTempDirectory("twofac-fault-")
         Files.createDirectories(home.resolve(".config/google-chrome"))

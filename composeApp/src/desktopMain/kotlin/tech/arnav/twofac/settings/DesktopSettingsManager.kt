@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -109,6 +111,8 @@ class DesktopSettingsManager internal constructor(
     private val browserManifestRegistrar: BrowserIntegrationManifestRegistrar? = null,
 ) {
 
+    private val browserManifestMutex = Mutex()
+
     private val _accessInvalidations = MutableSharedFlow<DesktopClientAccessInvalidation>(
         extraBufferCapacity = 64,
     )
@@ -199,18 +203,21 @@ class DesktopSettingsManager internal constructor(
                 _accessInvalidations.tryEmit(DesktopClientAccessInvalidation(clientType = it))
             }
         }
-        synchronizeBrowserManifest(enabled)
+        synchronizeBrowserManifest()
     }
 
     internal suspend fun synchronizeBrowserIntegrationRegistration() {
-        synchronizeBrowserManifest(currentSettings().browserIntegrationEnabled)
+        synchronizeBrowserManifest()
     }
 
-    private suspend fun synchronizeBrowserManifest(enabled: Boolean) {
+    private suspend fun synchronizeBrowserManifest() {
         val registrar = browserManifestRegistrar ?: return
         try {
-            withContext(Dispatchers.IO) {
-                registrar.synchronize(enabled)
+            browserManifestMutex.withLock {
+                val enabled = currentSettings().browserIntegrationEnabled
+                withContext(Dispatchers.IO) {
+                    registrar.synchronize(enabled)
+                }
             }
         } catch (failure: Throwable) {
             if (failure is CancellationException) throw failure

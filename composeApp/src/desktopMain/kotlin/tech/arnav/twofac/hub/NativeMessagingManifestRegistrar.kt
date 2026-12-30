@@ -1,7 +1,11 @@
 package tech.arnav.twofac.hub
 
+import com.sun.jna.platform.win32.Advapi32
 import com.sun.jna.platform.win32.Advapi32Util
+import com.sun.jna.platform.win32.Kernel32
+import com.sun.jna.platform.win32.WinNT
 import com.sun.jna.platform.win32.WinReg
+import com.sun.jna.ptr.IntByReference
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.LinkOption
@@ -436,6 +440,19 @@ private fun ensurePrivateDirectory(directory: Path) {
         check(Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS) && !Files.isSymbolicLink(directory)) {
             "Manifest directory is not a safe directory"
         }
+        val posix = Files.getFileAttributeView(
+            directory,
+            PosixFileAttributeView::class.java,
+            LinkOption.NOFOLLOW_LINKS,
+        )?.readAttributes()
+        if (posix != null) {
+            check(isTrustedPosixOwner(posix.owner())) {
+                "Manifest directory is owned by another user"
+            }
+            check(PosixFilePermission.GROUP_WRITE !in posix.permissions() && PosixFilePermission.OTHERS_WRITE !in posix.permissions()) {
+                "Manifest directory is writable by another user"
+            }
+        }
         return
     }
     if (supportsPosixAttributes()) {
@@ -477,24 +494,57 @@ internal val WINDOWS_WRITE_PERMISSIONS: Set<AclEntryPermission> = setOf(
 private fun validatePrivateAcl(path: Path) {
     val view = Files.getFileAttributeView(path, AclFileAttributeView::class.java, LinkOption.NOFOLLOW_LINKS)
         ?: error("Native host security attributes are unavailable")
-    check(isTrustedWindowsPrincipal(view.owner)) { "Native host file is owned by another user" }
+    check(WindowsSecurityIdentity.isTrusted(view.owner)) { "Native host file is owned by another user" }
     val unsafe = view.acl.any { entry ->
         entry.type() == AclEntryType.ALLOW &&
             entry.permissions().any { it in WINDOWS_WRITE_PERMISSIONS } &&
-            !isTrustedWindowsPrincipal(entry.principal())
+            !WindowsSecurityIdentity.isTrusted(entry.principal())
     }
     check(!unsafe) { "Native host file is writable by another user" }
 }
 
-private fun isTrustedWindowsPrincipal(principal: UserPrincipal): Boolean {
-    val name = principal.name.substringAfterLast('\\').lowercase()
-    val current = System.getProperty("user.name").substringAfterLast('\\').lowercase()
-    return name == current ||
-        name == "system" ||
-        name == "administrators" ||
-        name == "trustedinstaller" ||
-        name == "creator owner" ||
-        name == "owner rights"
+private object WindowsSecurityIdentity {
+    private val trustedSids: Set<String> by lazy {
+        setOf(
+            currentProcessUserSid(),
+            wellKnownSid(WinNT.WELL_KNOWN_SID_TYPE.WinLocalSystemSid),
+            wellKnownSid(WinNT.WELL_KNOWN_SID_TYPE.WinBuiltinAdministratorsSid),
+        )
+    }
+
+    fun isTrusted(principal: UserPrincipal): Boolean = sidOf(principal) in trustedSids
+
+    private fun sidOf(principal: UserPrincipal): String {
+        val name = principal.name
+        return if (name.startsWith("S-", ignoreCase = true)) {
+            name.uppercase()
+        } else {
+            Advapi32Util.getAccountByName(name).sidString.uppercase()
+        }
+    }
+
+    private fun currentProcessUserSid(): String {
+        val token = WinNT.HANDLEByReference()
+        check(Advapi32.INSTANCE.OpenProcessToken(
+            Kernel32.INSTANCE.GetCurrentProcess(),
+            WinNT.TOKEN_QUERY,
+            token,
+        )) { "Unable to inspect the current process token" }
+        return try {
+            Advapi32Util.getTokenAccount(token.value).sidString.uppercase()
+        } finally {
+            Kernel32.INSTANCE.CloseHandle(token.value)
+        }
+    }
+
+    private fun wellKnownSid(sidType: Int): String {
+        val sid = WinNT.PSID(WinNT.SECURITY_MAX_SID_SIZE)
+        val size = IntByReference(WinNT.SECURITY_MAX_SID_SIZE)
+        check(Advapi32.INSTANCE.CreateWellKnownSid(sidType, null, sid, size)) {
+            "Unable to resolve a trusted Windows SID"
+        }
+        return sid.sidString.uppercase()
+    }
 }
 
 private fun restrictPrivateAcl(path: Path) {
