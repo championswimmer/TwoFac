@@ -442,13 +442,9 @@ private fun readSynchronous(handle: HANDLE?, reportErrors: Boolean = false): Byt
         }
         when {
             success != 0 -> if (count.value == 0u) {
-                if (reportErrors) hostError("stdin reached EOF")
                 null
             } else buffer.copyOf(count.value.toInt())
-            GetLastError() == ERROR_BROKEN_PIPE.toUInt() -> {
-                if (reportErrors) hostError("stdin pipe closed")
-                null
-            }
+            GetLastError() == ERROR_BROKEN_PIPE.toUInt() -> null
             else -> {
                 if (reportErrors) hostError("stdin read failed with Windows error ${GetLastError()}")
                 null
