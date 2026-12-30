@@ -16,7 +16,16 @@ import tech.arnav.twofac.session.MacOSKeychainBackend
 import tech.arnav.twofac.session.SecureSessionManager
 import tech.arnav.twofac.session.SessionManager
 import tech.arnav.twofac.session.UnsupportedDesktopSecureUnlockBackend
+import tech.arnav.twofac.session.VaultEventBus
+import tech.arnav.twofac.session.VaultUnlockCoordinator
 import tech.arnav.twofac.settings.DesktopSettingsManager
+import tech.arnav.twofac.hub.DesktopHubDiscoveryWriter
+import tech.arnav.twofac.hub.DesktopHubEndpoint
+import tech.arnav.twofac.hub.DesktopHubPaths
+import tech.arnav.twofac.hub.DesktopHubServer
+import tech.arnav.twofac.hub.DesktopHubUiEvents
+import tech.arnav.twofac.hub.DesktopHubVaultService
+import tech.arnav.twofac.hub.createHubTransport
 
 val desktopBackupModule = module {
     single<BackupTransport>(named("local")) {
@@ -35,6 +44,45 @@ val desktopSettingsModule = module {
 val desktopOnboardingModule = module {
     single<PlatformOnboardingStepContributor> { DesktopOnboardingContributor() }
 }
+
+val desktopHubModule = module {
+    single { DesktopHubPaths.forCurrentOs() }
+    single { DesktopHubUiEvents() }
+    single {
+        val endpoint = get<DesktopHubEndpoint>()
+        DesktopHubDiscoveryWriter(
+            directory = endpoint.discoveryDirectory,
+            endpoint = endpoint.endpoint,
+            desktopVersion = desktopVersion(),
+        )
+    }
+    single {
+        DesktopHubVaultService(
+            twoFacLib = get(),
+            vaultUnlockCoordinator = get(),
+            biometricSessionManager = get(),
+            accountsViewModel = get(),
+            operationGate = get(),
+            eventBus = get(),
+            desktopVersion = desktopVersion(),
+        )
+    }
+    single {
+        DesktopHubServer(
+            transport = createHubTransport(get()),
+            discoveryWriter = get(),
+            requestHandler = get<DesktopHubVaultService>(),
+            vaultEvents = get<VaultUnlockCoordinator>().events,
+            accountEvents = get<VaultEventBus>().accountsChanged,
+            uiEvents = get(),
+        )
+    }
+}
+
+private fun desktopVersion(): String =
+    System.getProperty("jpackage.app-version")
+        ?: DesktopHubServer::class.java.`package`?.implementationVersion
+        ?: "dev"
 
 val desktopSessionModule = module {
     val osName = System.getProperty("os.name")?.lowercase() ?: ""

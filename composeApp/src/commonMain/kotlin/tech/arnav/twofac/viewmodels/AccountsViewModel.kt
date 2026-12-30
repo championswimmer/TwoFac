@@ -26,6 +26,8 @@ import tech.arnav.twofac.qr.CameraQRCodeReader
 import tech.arnav.twofac.qr.ClipboardQRCodeReader
 import tech.arnav.twofac.session.SecureSessionManager
 import tech.arnav.twofac.session.SessionManager
+import tech.arnav.twofac.session.VaultEventBus
+import tech.arnav.twofac.session.VaultOperationGate
 import tech.arnav.twofac.session.VaultUnlockCoordinator
 import tech.arnav.twofac.session.VaultUnlockGateState
 import tech.arnav.twofac.session.VaultUnlockResult
@@ -39,6 +41,8 @@ class AccountsViewModel(
     private val sessionManager: SessionManager? = null,
     val cameraQRCodeReader: CameraQRCodeReader? = null,
     val clipboardQRCodeReader: ClipboardQRCodeReader? = null,
+    private val vaultOperationGate: VaultOperationGate = VaultOperationGate(),
+    private val vaultEventBus: VaultEventBus = VaultEventBus(),
 ) : ViewModel() {
 
 
@@ -198,8 +202,9 @@ class AccountsViewModel(
                     onComplete(false)
                     return@launch
                 }
-                val success = twoFacLib.addAccount(uri)
+                val success = vaultOperationGate.transact { twoFacLib.addAccount(uri) }
                 if (success) {
+                    vaultEventBus.notifyAccountsChanged()
                     companionSyncCoordinator?.onAccountsChanged()
                     val accountOtpList = twoFacLib.getAllAccountOTPs()
                     _accountOtps.value = accountOtpList
@@ -250,7 +255,8 @@ class AccountsViewModel(
                 } else if (!access.isAccessAllowed) {
                     error(vaultAccessError(access))
                 }
-                val result = twoFacLib.addAccounts(uris)
+                val result = vaultOperationGate.transact { twoFacLib.addAccounts(uris) }
+                if (result.importedIndices.isNotEmpty()) vaultEventBus.notifyAccountsChanged()
                 // Refresh even after partial persistence. A sync/refresh failure must not
                 // turn already-saved records into retry candidates.
                 try {
@@ -288,8 +294,11 @@ class AccountsViewModel(
                     return@launch
                 }
 
-                val success = twoFacLib.updateAccountColor(accountId, color)
+                val success = vaultOperationGate.transact {
+                    twoFacLib.updateAccountColor(accountId, color)
+                }
                 if (success) {
+                    vaultEventBus.notifyAccountsChanged()
                     val accountOtpList = twoFacLib.getAllAccountOTPs()
                     _accountOtps.value = accountOtpList
                     _accounts.value = accountOtpList.map { it.first }
@@ -319,8 +328,9 @@ class AccountsViewModel(
                     return@launch
                 }
 
-                val success = twoFacLib.deleteAccount(accountId)
+                val success = vaultOperationGate.transact { twoFacLib.deleteAccount(accountId) }
                 if (success) {
+                    vaultEventBus.notifyAccountsChanged()
                     val accountOtpList = twoFacLib.getAllAccountOTPs()
                     _accountOtps.value = accountOtpList
                     _accounts.value = accountOtpList.map { it.first }
