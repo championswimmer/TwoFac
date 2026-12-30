@@ -10,8 +10,9 @@ class HostPlatformMingwTest {
     @Test
     fun formatsSidFromWindowsBinaryRepresentation() {
         val sid = byteArrayOf(
-            1, 4,
+            1, 5,
             0, 0, 0, 0, 0, 5,
+            0x15, 0, 0, 0,
             0xe8.toByte(), 0x03, 0, 0,
             0xd0.toByte(), 0x07, 0, 0,
             0xb8.toByte(), 0x0b, 0, 0,
