@@ -1,5 +1,7 @@
 package tech.arnav.twofac.host
 
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import ca.gosyer.appdirs.AppDirs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -53,6 +55,7 @@ internal object NativeHostPaths {
     fun descriptorPath(): String = "${dataDirectory().trimEnd('/', '\\')}/desktop-hub.json"
 }
 
+@OptIn(ExperimentalAtomicApi::class)
 internal class NativeHostSession(
     private val scope: CoroutineScope,
     private val io: NativeHostIo = PlatformHostIo,
@@ -63,7 +66,7 @@ internal class NativeHostSession(
     private val stdoutMutex = Mutex()
     private var connection: HostConnection? = null
     private var readerJob: Job? = null
-    private var closed = false
+    private val closed = AtomicBoolean(false)
 
     suspend fun handle(payload: ByteArray) {
         when (val envelope = HostMessageCodec.decodeBrowserRequest(payload)) {
@@ -94,7 +97,7 @@ internal class NativeHostSession(
 
     private suspend fun ensureConnected(launchIfNeeded: Boolean = false): Boolean =
         connectionMutex.withLock {
-            if (closed) return@withLock false
+            if (closed.load()) return@withLock false
             if (connection != null) return@withLock true
 
             var descriptor = readDescriptor()
@@ -125,8 +128,19 @@ internal class NativeHostSession(
         val newConnection = descriptor?.let {
             withContext(Dispatchers.IO) { io.connect(it) }
         } ?: return false
+        if (closed.load()) {
+            newConnection.close()
+            return false
+        }
         connection = newConnection
-        readerJob = scope.launch(Dispatchers.IO) { relayDesktop(newConnection) }
+        val relay = scope.launch(Dispatchers.IO) { relayDesktop(newConnection) }
+        readerJob = relay
+        if (closed.load()) {
+            if (connection === newConnection) connection = null
+            relay.cancel()
+            newConnection.close()
+            return false
+        }
         return true
     }
 
@@ -179,7 +193,7 @@ internal class NativeHostSession(
     }
 
     private suspend fun currentConnection(): HostConnection? = connectionMutex.withLock {
-        connection?.takeUnless { closed }
+        connection?.takeUnless { closed.load() }
     }
 
     private suspend fun closeConnection() {
@@ -192,10 +206,10 @@ internal class NativeHostSession(
     }
 
     override fun close() {
-        closed = true
+        if (!closed.compareAndSet(expectedValue = false, newValue = true)) return
+        readerJob?.cancel()
         connection?.close()
         connection = null
-        readerJob?.cancel()
     }
 
     private companion object {

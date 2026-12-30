@@ -14,6 +14,7 @@ import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.reinterpret
 import platform.posix.EINTR
 import platform.posix.O_NOFOLLOW
+import platform.posix.O_NONBLOCK
 import platform.posix.O_RDONLY
 import platform.posix.S_IFMT
 import platform.posix.S_IFREG
@@ -44,7 +45,7 @@ internal actual object HostPlatform {
     actual fun writeStdout(bytes: ByteArray): Boolean = writeFd(STDOUT_FILENO, bytes)
 
     actual fun readDescriptor(path: String): ByteArray? = memScoped {
-        val fd = open(path, O_RDONLY or O_NOFOLLOW)
+        val fd = open(path, O_RDONLY or O_NOFOLLOW or O_NONBLOCK)
         if (fd < 0) return@memScoped null
         try {
             val metadata = alloc<stat>()

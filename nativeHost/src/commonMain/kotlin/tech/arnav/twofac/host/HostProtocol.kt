@@ -56,7 +56,9 @@ internal object HostMessageCodec {
         if (method == HOST_LAUNCH_METHOD) {
             val request = json.decodeFromString(HostLaunchRequest.serializer(), bytes.decodeToString())
             validateLaunch(request)
-            return BrowserEnvelope.Launch(request)
+            return BrowserEnvelope.Launch(
+                request.copy(clientType = request.clientType ?: HubClientType.CHROME_EXTENSION),
+            )
         }
 
         val request = HubProtocolCodec.decodeRequest(bytes)
