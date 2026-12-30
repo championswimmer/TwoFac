@@ -63,7 +63,8 @@ class DesktopHubBatchMigrationTest {
 
     @Test
     fun `seed is not enough when OTP generation parameters differ`() = runTest {
-        val library = TwoFacLib.initialise(MemoryStorage(), passKey = "password")
+        val library = TwoFacLib.initialise(MemoryStorage())
+        library.unlock("password")
 
         val result = addAccountsIdempotently(
             library,
@@ -82,7 +83,8 @@ class DesktopHubBatchMigrationTest {
     @Test
     fun `partial persistence failure returns no account IDs`() = runTest {
         val storage = FailNthSaveStorage(failingWrite = 2)
-        val library = TwoFacLib.initialise(storage, passKey = "password")
+        val library = TwoFacLib.initialise(storage)
+        library.unlock("password")
 
         val result = addAccountsIdempotently(
             library,
