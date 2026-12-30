@@ -13,13 +13,12 @@ import com.github.ajalt.mordant.widgets.ProgressBar
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.koin.core.component.KoinComponent
-import tech.arnav.twofac.cli.hub.CliVaultClient
 import tech.arnav.twofac.cli.runtime.cliVaultSession
+import tech.arnav.twofac.cli.runtime.drainVaultEvents
 import tech.arnav.twofac.cli.storage.CliConfigStore
 import tech.arnav.twofac.cli.theme.CliIssuerIcons
 import tech.arnav.twofac.cli.theme.CliTheme
 import tech.arnav.twofac.cli.theme.CliThemeStyles
-import tech.arnav.twofac.lib.hub.HubMethod
 import tech.arnav.twofac.lib.otp.OtpCodes
 import tech.arnav.twofac.lib.storage.StoredAccount
 import tech.arnav.twofac.lib.theme.timerStateByRemainingProgress
@@ -59,20 +58,13 @@ class DisplayCommand : CliktCommand(), KoinComponent {
                     var accounts = displayAccounts
                     animation.update(accounts)
                     var endedByVault = false
-                    for (iteration in 0 until 2.minutes.inWholeSeconds.toInt()) {
-                        if (client.consumeSecurityEvents()) {
+                    for (_ in 0 until 2.minutes.inWholeSeconds.toInt()) {
+                        val events = client.events.drainVaultEvents()
+                        if (events.clearSensitive) {
                             animation.update(emptyList())
                             echo(styles.danger("Vault locked or Desktop Hub disconnected; OTPs cleared."))
                             endedByVault = true
                             break
-                        }
-                        if (client.consumeAccountRefreshEvent()) {
-                            accounts = runCatching { client.getAllAccountOTPs() }.getOrElse {
-                                animation.update(emptyList())
-                                echo(styles.danger("Desktop Hub disconnected; OTPs cleared."))
-                                endedByVault = true
-                                emptyList()
-                            }
                         }
                         if (!endedByVault) {
                             accounts = runCatching { client.getAllAccountOTPs() }.getOrElse {
@@ -145,26 +137,5 @@ class DisplayCommand : CliktCommand(), KoinComponent {
             style = styles.footer
             row("Press Ctrl-C key to exit")
         }
-    }
-}
-
-private fun CliVaultClient.consumeSecurityEvents(): Boolean {
-    var securityEvent = false
-    while (true) {
-        val result = events.tryReceive()
-        if (!result.isSuccess) return securityEvent || result.isClosed
-        securityEvent = securityEvent || when (result.getOrNull()) {
-            HubMethod.VAULT_LOCKED, HubMethod.HUB_SHUTTING_DOWN -> true
-            else -> false
-        }
-    }
-}
-
-private fun CliVaultClient.consumeAccountRefreshEvent(): Boolean {
-    var refresh = false
-    while (true) {
-        val result = events.tryReceive()
-        if (!result.isSuccess) return refresh
-        refresh = refresh || result.getOrNull() == HubMethod.ACCOUNTS_CHANGED
     }
 }

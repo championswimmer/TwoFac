@@ -58,6 +58,7 @@ curl -fsSL https://twofac.app/install.sh | bash -s --
 - **Getting started:** [twofac.app/getting-started](https://twofac.app/getting-started)
 - **FAQ:** [twofac.app/faq](https://twofac.app/faq)
 - **Import guide:** [docs/IMPORTING.md](docs/IMPORTING.md)
+- **CLI commands and Desktop Hub mode:** [docs/CLI.md](docs/CLI.md)
 
 ## Development
 

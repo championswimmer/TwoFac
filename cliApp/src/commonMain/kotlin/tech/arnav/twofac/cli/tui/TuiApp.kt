@@ -6,12 +6,12 @@ import kotlinx.coroutines.runBlocking
 import org.koin.core.component.KoinComponent
 import tech.arnav.twofac.cli.hub.CliVaultClient
 import tech.arnav.twofac.cli.runtime.cliVaultSession
+import tech.arnav.twofac.cli.runtime.drainVaultEvents
 import tech.arnav.twofac.cli.storage.CliConfig
 import tech.arnav.twofac.cli.storage.CliConfigStore
 import tech.arnav.twofac.cli.theme.CliTheme
 import tech.arnav.twofac.cli.theme.CliThemeStyles
 import tech.arnav.twofac.lib.hub.DesktopHubDetectionState
-import tech.arnav.twofac.lib.hub.HubMethod
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -124,25 +124,14 @@ class TuiApp(
     }
 
     private fun onTick(state: TuiAppState): TuiAppState {
-        var next = state
-        var accountChanged = false
-        while (true) {
-            val result = client.events.tryReceive()
-            if (!result.isSuccess) {
-                if (result.isClosed) return clearSensitiveState(next, "Vault connection closed; sensitive data cleared")
-                break
-            }
-            when (result.getOrNull()) {
-                HubMethod.VAULT_LOCKED, HubMethod.HUB_SHUTTING_DOWN ->
-                    return clearSensitiveState(next, "Vault locked or Desktop stopped; sensitive data cleared")
-                HubMethod.VAULT_UNLOCKED -> next = next.copy(isVaultUnlocked = true, message = "Vault unlocked")
-                HubMethod.ACCOUNTS_CHANGED -> accountChanged = true
-                else -> Unit
-            }
+        val events = client.events.drainVaultEvents()
+        if (events.clearSensitive) {
+            return clearSensitiveState(state, "Vault locked or disconnected; sensitive data cleared")
         }
+        val next = if (events.unlocked) state.copy(isVaultUnlocked = true, message = "Vault unlocked") else state
         return if (
             next.isVaultUnlocked &&
-            (accountChanged || next.nowEpochSeconds != next.lastRefreshEpochSeconds)
+            (events.refreshAccounts || events.unlocked || next.nowEpochSeconds != next.lastRefreshEpochSeconds)
         ) refreshHomeAccounts(next) else next
     }
 
