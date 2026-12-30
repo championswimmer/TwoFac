@@ -37,8 +37,11 @@ internal actual suspend fun <T> withStorageFileLock(
     return try {
         block()
     } finally {
-        updateLock(descriptor, F_UNLCK, "release", lockPath)
-        close(descriptor)
+        try {
+            updateLock(descriptor, F_UNLCK, "release", lockPath)
+        } finally {
+            close(descriptor)
+        }
     }
 }
 
@@ -50,10 +53,10 @@ internal actual fun createPrivateStorageTemp(path: Path) {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun updateLock(descriptor: Int, lockType: Short, operation: String, lockPath: Path) {
+private fun updateLock(descriptor: Int, lockType: Int, operation: String, lockPath: Path) {
     val result = memScoped {
         val record = alloc<flock>()
-        record.l_type = lockType
+        record.l_type = lockType.toShort()
         record.l_whence = SEEK_SET.toShort()
         record.l_start = 0
         record.l_len = 0

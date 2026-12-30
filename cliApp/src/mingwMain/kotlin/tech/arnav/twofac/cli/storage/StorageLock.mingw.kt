@@ -4,6 +4,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.sizeOf
 import kotlinx.io.files.Path
 import platform.windows.CREATE_NEW
 import platform.windows.CloseHandle
@@ -20,6 +21,7 @@ import platform.windows.LockFileEx
 import platform.windows.OPEN_ALWAYS
 import platform.windows.OVERLAPPED
 import platform.windows.UnlockFileEx
+import platform.posix.memset
 
 @OptIn(ExperimentalForeignApi::class)
 internal actual suspend fun <T> withStorageFileLock(
@@ -39,6 +41,7 @@ internal actual suspend fun <T> withStorageFileLock(
 
     memScoped {
         val overlapped = alloc<OVERLAPPED>()
+        memset(overlapped.ptr, 0, sizeOf<OVERLAPPED>().toULong())
         if (LockFileEx(handle, LOCKFILE_EXCLUSIVE_LOCK.toUInt(), 0u, UInt.MAX_VALUE, 0u, overlapped.ptr) == 0) {
             CloseHandle(handle)
             error("Unable to acquire storage lock $lockPath")
@@ -47,8 +50,15 @@ internal actual suspend fun <T> withStorageFileLock(
     return try {
         block()
     } finally {
-        memScoped { UnlockFileEx(handle, 0u, UInt.MAX_VALUE, 0u, alloc<OVERLAPPED>().ptr) }
-        CloseHandle(handle)
+        try {
+            memScoped {
+                val overlapped = alloc<OVERLAPPED>()
+                memset(overlapped.ptr, 0, sizeOf<OVERLAPPED>().toULong())
+                UnlockFileEx(handle, 0u, UInt.MAX_VALUE, 0u, overlapped.ptr)
+            }
+        } finally {
+            CloseHandle(handle)
+        }
     }
 }
 

@@ -36,8 +36,11 @@ internal actual suspend fun <T> withStorageFileLock(
     return try {
         block()
     } finally {
-        updateLock(descriptor, F_UNLCK, "release", lockPath)
-        close(descriptor)
+        try {
+            updateLock(descriptor, F_UNLCK, "release", lockPath)
+        } finally {
+            close(descriptor)
+        }
     }
 }
 
