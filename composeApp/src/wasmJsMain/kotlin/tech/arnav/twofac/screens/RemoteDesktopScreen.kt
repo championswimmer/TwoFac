@@ -91,6 +91,7 @@ import twofac.composeapp.generated.resources.desktop_link_action_standalone
 import twofac.composeapp.generated.resources.desktop_link_action_stay_standalone
 import twofac.composeapp.generated.resources.desktop_link_action_unlock_desktop
 import twofac.composeapp.generated.resources.desktop_link_action_unlock_password
+import twofac.composeapp.generated.resources.desktop_link_action_wipe_browser
 import twofac.composeapp.generated.resources.desktop_link_add_title
 import twofac.composeapp.generated.resources.desktop_link_add_uri_label
 import twofac.composeapp.generated.resources.desktop_link_add_uri_placeholder
@@ -165,10 +166,10 @@ internal fun RemoteDesktopScreen(
             title = stringResource(Res.string.desktop_link_pairing_title),
             body = stringResource(Res.string.desktop_link_pairing_body),
             busy = state.busy,
-            primaryLabel = stringResource(Res.string.desktop_link_action_open_desktop),
-            onPrimary = client::launchDesktop,
-            secondaryLabel = stringResource(Res.string.desktop_link_action_standalone),
-            onSecondary = client::standalone,
+            primaryLabel = stringResource(Res.string.desktop_link_action_pair),
+            onPrimary = client::pair,
+            secondaryLabel = stringResource(Res.string.desktop_link_action_open_desktop),
+            onSecondary = client::launchDesktop,
             tertiaryLabel = stringResource(Res.string.desktop_link_action_retry),
             onTertiary = client::retry,
         )
@@ -286,6 +287,7 @@ internal fun RemoteDesktopScreen(
         onPasswordModeChange = { passwordMode = it },
         onImport = client::importAccounts,
         onArchive = client::archive,
+        onWipe = client::wipe,
         onStandalone = client::standalone,
     )
 
@@ -669,6 +671,7 @@ private fun DesktopMigrationDialogs(
     onPasswordModeChange: (RemotePasswordMode) -> Unit,
     onImport: (String) -> Unit,
     onArchive: () -> Unit,
+    onWipe: () -> Unit,
     onStandalone: () -> Unit,
 ) {
     when (phase) {
@@ -717,8 +720,13 @@ private fun DesktopMigrationDialogs(
                 }
             },
             dismissButton = {
-                TextButton(onClick = onStandalone, enabled = !busy) {
-                    Text(stringResource(Res.string.desktop_link_action_stay_standalone))
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(onClick = onWipe, enabled = !busy) {
+                        Text(stringResource(Res.string.desktop_link_action_wipe_browser))
+                    }
+                    TextButton(onClick = onStandalone, enabled = !busy) {
+                        Text(stringResource(Res.string.desktop_link_action_stay_standalone))
+                    }
                 }
             },
         )

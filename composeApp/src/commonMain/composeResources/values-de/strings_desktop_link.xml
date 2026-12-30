@@ -26,6 +26,7 @@
     <string name="desktop_link_action_auto">Automatisch (Desktop zuerst)</string>
     <string name="desktop_link_action_import">Browserkonten importieren</string>
     <string name="desktop_link_action_keep_desktop">Desktop-Tresor behalten</string>
+    <string name="desktop_link_action_wipe_browser">Browserkonten löschen</string>
     <string name="desktop_link_action_stay_standalone">Im eigenständigen Modus bleiben</string>
     <string name="desktop_link_password_title">Desktop-Tresor entsperren</string>
     <string name="desktop_link_password_body">Das Kennwort wird direkt an TwoFac Desktop gesendet und nie von der Browsererweiterung gespeichert.</string>
