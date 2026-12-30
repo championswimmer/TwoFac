@@ -15,6 +15,62 @@ final enum class tech.arnav.twofac.lib.backup/BackupRestoreDecison : kotlin/Enum
     enum entry REQUIRES_USER_CONFIRMATION // tech.arnav.twofac.lib.backup/BackupRestoreDecison.REQUIRES_USER_CONFIRMATION|null[0]
 }
 
+final enum class tech.arnav.twofac.lib.hub/DesktopHubDetectionState : kotlin/Enum<tech.arnav.twofac.lib.hub/DesktopHubDetectionState> { // tech.arnav.twofac.lib.hub/DesktopHubDetectionState|null[0]
+    enum entry DESKTOP_INSTALLED_NOT_RUNNING // tech.arnav.twofac.lib.hub/DesktopHubDetectionState.DESKTOP_INSTALLED_NOT_RUNNING|null[0]
+    enum entry DESKTOP_NOT_INSTALLED // tech.arnav.twofac.lib.hub/DesktopHubDetectionState.DESKTOP_NOT_INSTALLED|null[0]
+    enum entry DESKTOP_RUNNING // tech.arnav.twofac.lib.hub/DesktopHubDetectionState.DESKTOP_RUNNING|null[0]
+}
+
+final enum class tech.arnav.twofac.lib.hub/HubErrorCode : kotlin/Enum<tech.arnav.twofac.lib.hub/HubErrorCode> { // tech.arnav.twofac.lib.hub/HubErrorCode|null[0]
+    enum entry HUB_LOCKED // tech.arnav.twofac.lib.hub/HubErrorCode.HUB_LOCKED|null[0]
+    enum entry INTERNAL_ERROR // tech.arnav.twofac.lib.hub/HubErrorCode.INTERNAL_ERROR|null[0]
+    enum entry INVALID_PARAMS // tech.arnav.twofac.lib.hub/HubErrorCode.INVALID_PARAMS|null[0]
+    enum entry MANUAL_REAUTH_REQUIRED // tech.arnav.twofac.lib.hub/HubErrorCode.MANUAL_REAUTH_REQUIRED|null[0]
+    enum entry NOT_FOUND // tech.arnav.twofac.lib.hub/HubErrorCode.NOT_FOUND|null[0]
+    enum entry PAIRING_REQUIRED // tech.arnav.twofac.lib.hub/HubErrorCode.PAIRING_REQUIRED|null[0]
+    enum entry PROTOCOL_MISMATCH // tech.arnav.twofac.lib.hub/HubErrorCode.PROTOCOL_MISMATCH|null[0]
+    enum entry STORAGE_ERROR // tech.arnav.twofac.lib.hub/HubErrorCode.STORAGE_ERROR|null[0]
+    enum entry UNAUTHORIZED_CLIENT // tech.arnav.twofac.lib.hub/HubErrorCode.UNAUTHORIZED_CLIENT|null[0]
+}
+
+final enum class tech.arnav.twofac.lib.hub/HubMessageType : kotlin/Enum<tech.arnav.twofac.lib.hub/HubMessageType> { // tech.arnav.twofac.lib.hub/HubMessageType|null[0]
+    enum entry EVENT // tech.arnav.twofac.lib.hub/HubMessageType.EVENT|null[0]
+    enum entry REQUEST // tech.arnav.twofac.lib.hub/HubMessageType.REQUEST|null[0]
+    enum entry RESPONSE // tech.arnav.twofac.lib.hub/HubMessageType.RESPONSE|null[0]
+}
+
+final enum class tech.arnav.twofac.lib.hub/HubMethod : kotlin/Enum<tech.arnav.twofac.lib.hub/HubMethod> { // tech.arnav.twofac.lib.hub/HubMethod|null[0]
+    enum entry ACCOUNTS_CHANGED // tech.arnav.twofac.lib.hub/HubMethod.ACCOUNTS_CHANGED|null[0]
+    enum entry ADD_ACCOUNT // tech.arnav.twofac.lib.hub/HubMethod.ADD_ACCOUNT|null[0]
+    enum entry ADD_ACCOUNTS_BATCH // tech.arnav.twofac.lib.hub/HubMethod.ADD_ACCOUNTS_BATCH|null[0]
+    enum entry DELETE_ACCOUNT // tech.arnav.twofac.lib.hub/HubMethod.DELETE_ACCOUNT|null[0]
+    enum entry GET_OTPS // tech.arnav.twofac.lib.hub/HubMethod.GET_OTPS|null[0]
+    enum entry GET_STATUS // tech.arnav.twofac.lib.hub/HubMethod.GET_STATUS|null[0]
+    enum entry HUB_SHUTTING_DOWN // tech.arnav.twofac.lib.hub/HubMethod.HUB_SHUTTING_DOWN|null[0]
+    enum entry LIST_ACCOUNTS // tech.arnav.twofac.lib.hub/HubMethod.LIST_ACCOUNTS|null[0]
+    enum entry LOCK // tech.arnav.twofac.lib.hub/HubMethod.LOCK|null[0]
+    enum entry PING // tech.arnav.twofac.lib.hub/HubMethod.PING|null[0]
+    enum entry SUBSCRIBE // tech.arnav.twofac.lib.hub/HubMethod.SUBSCRIBE|null[0]
+    enum entry UNLOCK_BIOMETRIC // tech.arnav.twofac.lib.hub/HubMethod.UNLOCK_BIOMETRIC|null[0]
+    enum entry UNLOCK_MANUAL // tech.arnav.twofac.lib.hub/HubMethod.UNLOCK_MANUAL|null[0]
+    enum entry UPDATE_ACCOUNT_COLOR // tech.arnav.twofac.lib.hub/HubMethod.UPDATE_ACCOUNT_COLOR|null[0]
+    enum entry VAULT_LOCKED // tech.arnav.twofac.lib.hub/HubMethod.VAULT_LOCKED|null[0]
+    enum entry VAULT_UNLOCKED // tech.arnav.twofac.lib.hub/HubMethod.VAULT_UNLOCKED|null[0]
+}
+
+final enum class tech.arnav.twofac.lib.hub/HubPairingStatus : kotlin/Enum<tech.arnav.twofac.lib.hub/HubPairingStatus> { // tech.arnav.twofac.lib.hub/HubPairingStatus|null[0]
+    enum entry NOT_APPLICABLE // tech.arnav.twofac.lib.hub/HubPairingStatus.NOT_APPLICABLE|null[0]
+    enum entry PAIRED // tech.arnav.twofac.lib.hub/HubPairingStatus.PAIRED|null[0]
+    enum entry PAIRING_REQUIRED // tech.arnav.twofac.lib.hub/HubPairingStatus.PAIRING_REQUIRED|null[0]
+}
+
+final enum class tech.arnav.twofac.lib.hub/HubVaultState : kotlin/Enum<tech.arnav.twofac.lib.hub/HubVaultState> { // tech.arnav.twofac.lib.hub/HubVaultState|null[0]
+    enum entry EMPTY // tech.arnav.twofac.lib.hub/HubVaultState.EMPTY|null[0]
+    enum entry LOCKED // tech.arnav.twofac.lib.hub/HubVaultState.LOCKED|null[0]
+    enum entry MANUAL_REAUTH_REQUIRED // tech.arnav.twofac.lib.hub/HubVaultState.MANUAL_REAUTH_REQUIRED|null[0]
+    enum entry UNLOCKED // tech.arnav.twofac.lib.hub/HubVaultState.UNLOCKED|null[0]
+}
+
 final enum class tech.arnav.twofac.lib.security/PasswordReauthenticationInterval : kotlin/Enum<tech.arnav.twofac.lib.security/PasswordReauthenticationInterval> { // tech.arnav.twofac.lib.security/PasswordReauthenticationInterval|null[0]
     enum entry FIFTEEN_DAYS // tech.arnav.twofac.lib.security/PasswordReauthenticationInterval.FIFTEEN_DAYS|null[0]
     enum entry NINETY_DAYS // tech.arnav.twofac.lib.security/PasswordReauthenticationInterval.NINETY_DAYS|null[0]
@@ -87,6 +143,52 @@ final class tech.arnav.twofac.lib.backup/EncryptedAccountEntry // tech.arnav.two
 
 final class tech.arnav.twofac.lib.backup/PlaintextAccountEntry // tech.arnav.twofac.lib.backup/PlaintextAccountEntry|null[0]
 
+final class tech.arnav.twofac.lib.hub/DesktopHubDescriptor // tech.arnav.twofac.lib.hub/DesktopHubDescriptor|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubAccountsChangedEvent // tech.arnav.twofac.lib.hub/HubAccountsChangedEvent|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubAccountsListResult // tech.arnav.twofac.lib.hub/HubAccountsListResult|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubAddAccountParams // tech.arnav.twofac.lib.hub/HubAddAccountParams|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubAddAccountsBatchParams // tech.arnav.twofac.lib.hub/HubAddAccountsBatchParams|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubDeleteAccountParams // tech.arnav.twofac.lib.hub/HubDeleteAccountParams|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubDisplayAccount // tech.arnav.twofac.lib.hub/HubDisplayAccount|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubError // tech.arnav.twofac.lib.hub/HubError|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubEvent // tech.arnav.twofac.lib.hub/HubEvent|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubFrameDecoder // tech.arnav.twofac.lib.hub/HubFrameDecoder|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubGetOtpsParams // tech.arnav.twofac.lib.hub/HubGetOtpsParams|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubMutationResult // tech.arnav.twofac.lib.hub/HubMutationResult|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubOtpCodes // tech.arnav.twofac.lib.hub/HubOtpCodes|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubOtpResult // tech.arnav.twofac.lib.hub/HubOtpResult|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubPingResult // tech.arnav.twofac.lib.hub/HubPingResult|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubProtocolException : kotlin/IllegalArgumentException // tech.arnav.twofac.lib.hub/HubProtocolException|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubRequest // tech.arnav.twofac.lib.hub/HubRequest|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubResponse // tech.arnav.twofac.lib.hub/HubResponse|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubStatusResult // tech.arnav.twofac.lib.hub/HubStatusResult|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubSubscribeParams // tech.arnav.twofac.lib.hub/HubSubscribeParams|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubUnlockManualParams // tech.arnav.twofac.lib.hub/HubUnlockManualParams|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubUpdateAccountColorParams // tech.arnav.twofac.lib.hub/HubUpdateAccountColorParams|null[0]
+
+final class tech.arnav.twofac.lib.hub/HubVaultStateChangedEvent // tech.arnav.twofac.lib.hub/HubVaultStateChangedEvent|null[0]
+
 final class tech.arnav.twofac.lib.importer.adapters/AuthyImportAdapter : tech.arnav.twofac.lib.importer/ImportAdapter // tech.arnav.twofac.lib.importer.adapters/AuthyImportAdapter|null[0]
 
 final class tech.arnav.twofac.lib.importer.adapters/EnteImportAdapter : tech.arnav.twofac.lib.importer/ImportAdapter // tech.arnav.twofac.lib.importer.adapters/EnteImportAdapter|null[0]
@@ -124,6 +226,16 @@ final object tech.arnav.twofac.lib.backup/BackupPayloadCodec // tech.arnav.twofa
 final object tech.arnav.twofac.lib.backup/BackupProviderIds // tech.arnav.twofac.lib.backup/BackupProviderIds|null[0]
 
 final object tech.arnav.twofac.lib.backup/BackupRestorePolicy // tech.arnav.twofac.lib.backup/BackupRestorePolicy|null[0]
+
+final object tech.arnav.twofac.lib.hub/DesktopHubDescriptorCodec // tech.arnav.twofac.lib.hub/DesktopHubDescriptorCodec|null[0]
+
+final object tech.arnav.twofac.lib.hub/DesktopHubDiscovery // tech.arnav.twofac.lib.hub/DesktopHubDiscovery|null[0]
+
+final object tech.arnav.twofac.lib.hub/HubFrameCodec // tech.arnav.twofac.lib.hub/HubFrameCodec|null[0]
+
+final object tech.arnav.twofac.lib.hub/HubProtocol // tech.arnav.twofac.lib.hub/HubProtocol|null[0]
+
+final object tech.arnav.twofac.lib.hub/HubProtocolCodec // tech.arnav.twofac.lib.hub/HubProtocolCodec|null[0]
 
 final object tech.arnav.twofac.lib.importer.google/GoogleAuthenticatorMigrationDecoder // tech.arnav.twofac.lib.importer.google/GoogleAuthenticatorMigrationDecoder|null[0]
 
