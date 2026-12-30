@@ -15,8 +15,11 @@ import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.serialization.Serializable
+import tech.arnav.twofac.hub.BrowserIntegrationManifestRegistrar
 import tech.arnav.twofac.lib.hub.HubClientType
 import tech.arnav.twofac.lib.security.PasswordReauthenticationPolicy
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.nio.file.Files
 import java.nio.file.Paths
 
@@ -103,6 +106,7 @@ private fun ensureDesktopSettingsFileExists(filePath: Path) {
 
 class DesktopSettingsManager internal constructor(
     private val store: KStore<DesktopSettings>? = DesktopSettingsStore.store,
+    private val browserManifestRegistrar: BrowserIntegrationManifestRegistrar? = null,
 ) {
 
     private val _accessInvalidations = MutableSharedFlow<DesktopClientAccessInvalidation>(
@@ -194,6 +198,23 @@ class DesktopSettingsManager internal constructor(
             ).forEach {
                 _accessInvalidations.tryEmit(DesktopClientAccessInvalidation(clientType = it))
             }
+        }
+        synchronizeBrowserManifest(enabled)
+    }
+
+    internal suspend fun synchronizeBrowserIntegrationRegistration() {
+        synchronizeBrowserManifest(currentSettings().browserIntegrationEnabled)
+    }
+
+    private suspend fun synchronizeBrowserManifest(enabled: Boolean) {
+        val registrar = browserManifestRegistrar ?: return
+        try {
+            withContext(Dispatchers.IO) {
+                registrar.synchronize(enabled)
+            }
+        } catch (failure: Throwable) {
+            if (failure is CancellationException) throw failure
+            println("Failed to synchronize native messaging manifests: ${failure.message}")
         }
     }
 

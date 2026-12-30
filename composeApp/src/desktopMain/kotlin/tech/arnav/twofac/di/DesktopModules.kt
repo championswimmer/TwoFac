@@ -19,7 +19,9 @@ import tech.arnav.twofac.session.UnsupportedDesktopSecureUnlockBackend
 import tech.arnav.twofac.session.VaultEventBus
 import tech.arnav.twofac.session.VaultUnlockCoordinator
 import tech.arnav.twofac.settings.DesktopSettingsManager
+import tech.arnav.twofac.hub.BrowserIntegrationManifestRegistrar
 import tech.arnav.twofac.hub.DesktopHubDiscoveryWriter
+import tech.arnav.twofac.hub.DesktopNativeMessagingManifestRegistrar
 import tech.arnav.twofac.hub.DesktopHubEndpoint
 import tech.arnav.twofac.hub.DesktopHubPaths
 import tech.arnav.twofac.hub.DesktopHubServer
@@ -40,7 +42,8 @@ val desktopQrModule = module {
 }
 
 val desktopSettingsModule = module {
-    single<DesktopSettingsManager> { DesktopSettingsManager() }
+    single<BrowserIntegrationManifestRegistrar> { DesktopNativeMessagingManifestRegistrar() }
+    single<DesktopSettingsManager> { DesktopSettingsManager(browserManifestRegistrar = get()) }
 }
 
 val desktopOnboardingModule = module {

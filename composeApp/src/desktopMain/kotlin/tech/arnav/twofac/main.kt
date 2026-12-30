@@ -72,6 +72,7 @@ fun main(args: Array<String>) = runBlocking {
         )
     }
     val settingsManager = koinApp.koin.get<DesktopSettingsManager>()
+    settingsManager.synchronizeBrowserIntegrationRegistration()
     val vaultLifecycle = VaultLifecycleController(koinApp.koin.get<VaultUnlockCoordinator>())
     vaultLifecycle.onApplicationStart()
     val hubServer = koinApp.koin.get<DesktopHubServer>()
