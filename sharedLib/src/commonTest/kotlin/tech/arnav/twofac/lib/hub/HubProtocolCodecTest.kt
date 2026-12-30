@@ -35,6 +35,27 @@ class HubProtocolCodecTest {
     }
 
     @Test
+    fun wireNamesMatchTheDesktopHubContract() {
+        val request = HubProtocolCodec.encodeRequest(
+            HubRequest(id = "manual", method = HubMethod.UNLOCK_MANUAL),
+        ).decodeToString()
+        val response = HubProtocolCodec.encodeResponse(
+            HubResponse(
+                id = "failure",
+                method = HubMethod.UNLOCK_MANUAL,
+                error = HubError(HubErrorCode.MANUAL_REAUTH_REQUIRED, "Password required"),
+            ),
+        ).decodeToString()
+        val event = HubProtocolCodec.encodeEvent(
+            HubEvent(id = "shutdown", method = HubMethod.HUB_SHUTTING_DOWN),
+        ).decodeToString()
+
+        assertTrue(request.contains("\"method\":\"vault.unlockManual\""))
+        assertTrue(response.contains("\"code\":\"MANUAL_REAUTH_REQUIRED\""))
+        assertTrue(event.contains("\"method\":\"hub.shuttingDown\""))
+    }
+
+    @Test
     fun responseAndEventRoundTrip() {
         val status = HubStatusResult(
             desktopVersion = "1.2.3",

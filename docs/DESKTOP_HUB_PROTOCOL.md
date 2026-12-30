@@ -4,7 +4,7 @@ The KMP source of truth is `tech.arnav.twofac.lib.hub`. Messages are JSON serial
 
 ## Wire format
 
-Each message is a UTF-8 JSON `request`, `response`, or `event` envelope. The message contains `protocolVersion`, correlation `id`, `type`, `method`, and the operation's `params`, `result`, or structured `error`. Requests can contain `clientId` and a session `token`; credentials are never echoed in response models.
+Each message is a UTF-8 JSON `request`, `response`, or `event` envelope. The message contains `protocolVersion`, correlation `id`, `type`, `method`, and the operation's `params`, `result`, or structured `error`. Requests can contain `clientId` and a `sessionToken`; credentials are never echoed in response models.
 
 A frame is a 4-byte little-endian unsigned payload length followed by the JSON bytes. Empty frames and payloads over 1 MiB are invalid. A decoder accepts fragmented headers, fragmented payloads, and multiple complete frames in one chunk.
 

@@ -49,7 +49,7 @@ object HubProtocolCodec {
         return event
     }
 
-    /** Determine the envelope kind without accepting request-, response-, or event-specific unknown fields. */
+    /** Determine the envelope kind; callers must then use the matching strict decoder. */
     fun decodeType(bytes: ByteArray): HubMessageType {
         val root = json.parseToJsonElement(decode(bytes)).jsonObject
         val type = root["type"] ?: throw HubProtocolException("Missing hub message type")
