@@ -1,9 +1,11 @@
 package tech.arnav.twofac.hub
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import tech.arnav.twofac.lib.TwoFacLib
+import tech.arnav.twofac.lib.crypto.Encoding
 import tech.arnav.twofac.lib.hub.HubAccountsListResult
 import tech.arnav.twofac.lib.hub.HubAddAccountParams
 import tech.arnav.twofac.lib.hub.HubAddAccountsBatchParams
@@ -27,8 +29,12 @@ import tech.arnav.twofac.lib.hub.HubStatusResult
 import tech.arnav.twofac.lib.hub.HubUnlockManualParams
 import tech.arnav.twofac.lib.hub.HubUpdateAccountColorParams
 import tech.arnav.twofac.lib.hub.HubVaultState
+import tech.arnav.twofac.lib.otp.HOTP
+import tech.arnav.twofac.lib.otp.OTP
+import tech.arnav.twofac.lib.otp.TOTP
 import tech.arnav.twofac.lib.security.VaultUnlockSource
 import tech.arnav.twofac.lib.storage.StoredAccount
+import tech.arnav.twofac.lib.uri.OtpAuthURI
 import tech.arnav.twofac.session.DesktopBiometricSessionManager
 import tech.arnav.twofac.session.VaultEventBus
 import tech.arnav.twofac.session.VaultOperationGate
@@ -136,15 +142,24 @@ class DesktopHubVaultService(
             }
             ensureVaultAccess()
             val result = operationGate.transact {
-                params.accounts.map {
-                    runCatching { twoFacLib.addAccount(it.otpAuthUri, it.color) }.getOrDefault(false)
-                }
+                addAccountsIdempotently(twoFacLib, params.accounts)
             }
-            val added = result.count { it }
-            mutationCompleted(
-                changed = added > 0,
-                accountId = null,
-                accountIds = emptyList(),
+            if (result.addedAccountCount > 0) {
+                accountsViewModel.reloadAccounts()
+                eventBus.notifyAccountsChanged()
+            }
+            if (!result.isComplete) {
+                throw HubRequestFailure(
+                    HubErrorCode.STORAGE_ERROR,
+                    "Account batch was not fully persisted",
+                )
+            }
+            encoded(
+                HubMutationResult(
+                    changed = result.addedAccountCount > 0,
+                    accountIds = result.accountIds,
+                ),
+                HubMutationResult.serializer(),
             )
         }
         HubMethod.UPDATE_ACCOUNT_COLOR -> {
@@ -278,6 +293,109 @@ class DesktopHubVaultService(
         if (failure is Error) throw failure
         throw HubRequestFailure(HubErrorCode.INVALID_PARAMS, "Invalid request parameters")
     }
+}
+
+internal data class DesktopHubBatchResult(
+    val isComplete: Boolean,
+    val addedAccountCount: Int,
+    val accountIds: List<String>,
+)
+
+internal suspend fun addAccountsIdempotently(
+    twoFacLib: TwoFacLib,
+    accounts: List<HubAddAccountParams>,
+): DesktopHubBatchResult {
+    val parsedAccounts = try {
+        accounts.map { it to OtpAuthURI.parse(it.otpAuthUri).desktopHubIdentity() }
+    } catch (_: IllegalArgumentException) {
+        return DesktopHubBatchResult(false, 0, emptyList())
+    }
+
+    val existingIdsByIdentity = mutableMapOf<DesktopHubOtpIdentity, String>()
+    try {
+        twoFacLib.getAllAccounts().forEach { account ->
+            val uri = twoFacLib.getDecryptedUriForAccount(account.accountID)
+                ?: return DesktopHubBatchResult(false, 0, emptyList())
+            existingIdsByIdentity.putIfAbsent(
+                OtpAuthURI.parse(uri).desktopHubIdentity(),
+                account.accountID,
+            )
+        }
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (failure: Throwable) {
+        if (failure is Error) throw failure
+        return DesktopHubBatchResult(false, 0, emptyList())
+    }
+
+    val accountIds = mutableListOf<String>()
+    var addedAccountCount = 0
+    parsedAccounts.forEach { (params, identity) ->
+        existingIdsByIdentity[identity]?.let {
+            accountIds += it
+            return@forEach
+        }
+
+        val persisted = try {
+            twoFacLib.addAccount(params.otpAuthUri, params.color)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (failure: Throwable) {
+            if (failure is Error) throw failure
+            return DesktopHubBatchResult(false, addedAccountCount, emptyList())
+        }
+        if (!persisted) {
+            return DesktopHubBatchResult(false, addedAccountCount, emptyList())
+        }
+        addedAccountCount++
+
+        val addedAccount = try {
+            twoFacLib.getAllAccounts().firstOrNull { account ->
+                twoFacLib.getDecryptedUriForAccount(account.accountID)
+                    ?.let { OtpAuthURI.parse(it).desktopHubIdentity() == identity } == true
+            }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (failure: Throwable) {
+            if (failure is Error) throw failure
+            return DesktopHubBatchResult(false, addedAccountCount, emptyList())
+        } ?: return DesktopHubBatchResult(false, addedAccountCount, emptyList())
+
+        existingIdsByIdentity[identity] = addedAccount.accountID
+        accountIds += addedAccount.accountID
+    }
+    return DesktopHubBatchResult(true, addedAccountCount, accountIds)
+}
+
+private enum class DesktopHubOtpKind { TOTP, HOTP }
+
+private data class DesktopHubOtpIdentity(
+    val kind: DesktopHubOtpKind,
+    val algorithm: String,
+    val digits: Int,
+    val seedBytes: List<Byte>,
+    val period: Long?,
+    val counter: Long?,
+)
+
+private fun OTP.desktopHubIdentity(): DesktopHubOtpIdentity = when (this) {
+    is TOTP -> DesktopHubOtpIdentity(
+        kind = DesktopHubOtpKind.TOTP,
+        algorithm = algorithm.name,
+        digits = digits,
+        seedBytes = Encoding.decodeBase32(secret).toList(),
+        period = timeInterval,
+        counter = null,
+    )
+    is HOTP -> DesktopHubOtpIdentity(
+        kind = DesktopHubOtpKind.HOTP,
+        algorithm = algorithm.name,
+        digits = digits,
+        seedBytes = Encoding.decodeBase32(secret).toList(),
+        period = null,
+        counter = initialCounter,
+    )
+    else -> error("Unsupported OTP type: ${this::class.simpleName}")
 }
 
 private class HubRequestFailure(
