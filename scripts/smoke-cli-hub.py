@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import errno
+import fcntl
 import json
 import os
 import pty
@@ -15,6 +16,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import termios
 import threading
 import time
 from pathlib import Path
@@ -25,6 +27,8 @@ FRAME_LIMIT = 1_048_576
 COMMAND_TIMEOUT = 8.0
 DISPLAY_TIMEOUT = 8.0
 EVENT_CLEAR_TIMEOUT = 2.0
+PTY_ROWS = 30
+PTY_COLUMNS = 100
 EVENT_METHODS = ("vault.locked", "hub.shuttingDown")
 OTP = "481592"
 ACCOUNT = {
@@ -319,6 +323,8 @@ def run_interactive(
     hub: FixtureHub,
 ) -> tuple[int, bytes, bytes]:
     master, slave = pty.openpty()
+    terminal_size = struct.pack("HHHH", PTY_ROWS, PTY_COLUMNS, 0, 0)
+    fcntl.ioctl(slave, termios.TIOCSWINSZ, terminal_size)
     process = subprocess.Popen(
         [str(binary), *arguments],
         cwd=cwd,
@@ -379,16 +385,16 @@ def assert_mode_info(binary: Path, root: Path, env: dict[str, str], hub: Fixture
     standalone = run_command(binary, ["--standalone", "info"], env, root / "cwd")
     standalone_text = output_text(standalone).lower()
     assert standalone.returncode == 0, standalone_text
-    assert "standalone" in standalone_text, standalone_text
+    assert "vault mode" in standalone_text and "standalone" in standalone_text, standalone_text
     assert len(hub.methods()) == before, "--standalone info contacted the Desktop Hub"
 
     automatic = run_command(binary, ["info"], env, root / "cwd")
     automatic_text = output_text(automatic).lower()
     assert automatic.returncode == 0, automatic_text
-    assert "desktop" in automatic_text, automatic_text
-    assert "connected" in automatic_text or "running" in automatic_text, automatic_text
+    assert "vault mode" in automatic_text and "desktop hub" in automatic_text, automatic_text
+    assert "desktop state" in automatic_text and "desktop_running" in automatic_text, automatic_text
     methods = hub.methods()[before:]
-    assert "hub.ping" in methods and "hub.subscribe" in methods, methods
+    assert methods[:2] == ["hub.ping", "hub.subscribe"], methods
 
 
 def assert_session_reuse(binary: Path, root: Path, env: dict[str, str], event: str) -> None:
@@ -401,8 +407,13 @@ def assert_session_reuse(binary: Path, root: Path, env: dict[str, str], event: s
         assert time.monotonic() - hub.event_sent_at <= EVENT_CLEAR_TIMEOUT, f"display did not clear promptly after {event}"
         assert code == 0, text
         assert "enter passkey" not in text.lower() and "password" not in text.lower(), text
-        assert "vault.unlockManual" not in hub.methods(), hub.methods()
+        methods = hub.methods()
+        assert methods[:2] == ["hub.ping", "hub.subscribe"], methods
+        assert {"hub.getStatus", "accounts.list", "accounts.getOtps"} <= set(methods), methods
+        assert "vault.unlockManual" not in methods, methods
         assert ACCOUNT["accountLabel"].encode() in output, output
+        assert " ".join(OTP).encode() in output, output
+        assert "otps cleared" in text.lower(), text
         assert b"\x1b[" in tail, f"display was not cleared after {event}: {output!r}"
     finally:
         hub.stop()
@@ -430,6 +441,7 @@ def assert_destructive_guard(binary: Path, root: Path, env: dict[str, str], hub:
     before = storage.read_bytes()
     result = run_command(binary, ["storage", "clean", "--yes"], env, root / "cwd")
     text = output_text(result).lower()
+    assert result.returncode != 0, f"desktop mode allowed destructive storage operation: {text}"
     assert storage.read_bytes() == before, f"desktop mode changed local vault: {text}"
     assert "desktop" in text or "hub" in text or "guard" in text or "not allowed" in text, text
 
