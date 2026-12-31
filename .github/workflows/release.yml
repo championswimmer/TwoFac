@@ -218,9 +218,14 @@ jobs:
           }
           $extracted = Join-Path $env:RUNNER_TEMP "twofac-msi"
           New-Item -ItemType Directory -Force -Path $extracted | Out-Null
-          & msiexec.exe /a $packages[0].FullName /qn "TARGETDIR=$extracted"
-          if ($LASTEXITCODE -ne 0) {
-              throw "Administrative extraction of $($packages[0].Name) failed with exit code $LASTEXITCODE"
+          $process = Start-Process -FilePath "msiexec.exe" -ArgumentList @(
+              "/a"
+              "`"$($packages[0].FullName)`""
+              "/qn"
+              "TARGETDIR=`"$extracted`""
+          ) -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+              throw "Administrative extraction of $($packages[0].Name) failed with exit code $($process.ExitCode)"
           }
           $hosts = @(Get-ChildItem $extracted -Recurse -Filter twofac-native-host.exe -File)
           $launchers = @(Get-ChildItem $extracted -Recurse -Filter TwoFac.exe -File)
