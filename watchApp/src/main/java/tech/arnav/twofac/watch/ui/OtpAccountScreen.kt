@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,10 +18,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,7 +67,7 @@ fun OtpAccountScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp),
+                .padding(start = 22.dp, end = 22.dp, top = 26.dp, bottom = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -79,6 +85,7 @@ fun OtpAccountScreen(
                 color = MaterialTheme.colors.onBackground.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             if (!issuer.isNullOrBlank()) {
                 Text(
@@ -87,6 +94,7 @@ fun OtpAccountScreen(
                     color = MaterialTheme.colors.onBackground.copy(alpha = 0.5f),
                     textAlign = TextAlign.Center,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -99,15 +107,27 @@ fun OtpAccountScreen(
                     } else {
                         code
                     }
-                    Text(
+                    BasicText(
                         text = formattedCode,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colors.primary,
-                        fontFamily = FontFamily.Monospace,
-                        textAlign = TextAlign.Center,
-                        letterSpacing = 2.sp,
-                        modifier = Modifier.padding(top = 4.dp),
+                        style = TextStyle(
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colors.primary,
+                            fontFamily = FontFamily.Monospace,
+                            textAlign = TextAlign.Center,
+                            letterSpacing = 1.5.sp,
+                        ),
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = 16.sp,
+                            maxFontSize = 28.sp,
+                            stepSize = 1.sp,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
+                            .testTag("watch_otp_code"),
                     )
                 }
 
@@ -117,6 +137,8 @@ fun OtpAccountScreen(
                         fontSize = 18.sp,
                         color = TwofacTheme.tokens.danger.toComposeColor(),
                         textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }
@@ -166,6 +188,28 @@ private fun CountdownArc(
                 size = arcSize,
             )
         }
+    }
+}
+
+@Preview(device = WearDevices.SMALL_ROUND, showSystemUi = true, fontScale = 1.3f)
+@Composable
+private fun OtpAccountScreenLargeFontPreview() {
+    TwofacTheme {
+        OtpAccountScreen(
+            entry = WatchOtpEntry.Valid(
+                account = StoredAccount.DisplayAccount(
+                    accountID = "preview-account-large-font",
+                    accountLabel = "very.long.email.address@example.com",
+                    issuer = "Very Long Issuer Name",
+                    color = AccountColorTag.PURPLE,
+                ),
+                issuer = "Very Long Issuer Name",
+                otpCode = "123456",
+                nextRefreshAtEpochSec = 1_762_304_840L,
+                periodSec = 30L,
+            ),
+            currentEpochMillis = 1_762_304_820_000L,
+        )
     }
 }
 
