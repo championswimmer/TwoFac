@@ -17,9 +17,9 @@
     <key>CFBundlePackageType</key>
     <string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
     <key>CFBundleShortVersionString</key>
-    <string>3.2.0</string>
+    <string>3.2.1</string>
     <key>CFBundleVersion</key>
-    <string>302000021</string>
+    <string>302010021</string>
     <key>WKApplication</key>
     <true />
     <key>WKCompanionAppBundleIdentifier</key>

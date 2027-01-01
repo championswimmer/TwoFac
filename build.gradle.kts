@@ -23,8 +23,8 @@ plugins {
 //     50 = macOS CLI,     51 = macOS Desktop
 //     60 = Web PWA,       61 = Chrome Extension, 62 = Firefox Extension
 //     (remaining 00..99 slots open for future targets)
-extra["appVersionCode"] = 302000000 // 03 02 00 00 00 (3.2.0 base; dd=00)
-extra["appVersionName"] = "3.2.0"
+extra["appVersionCode"] = 302010000 // 03 02 01 00 00 (3.2.1 base; dd=00)
+extra["appVersionName"] = "3.2.1"
 
 val appDeviceVariants = mapOf(
     "androidPhone" to 10,
