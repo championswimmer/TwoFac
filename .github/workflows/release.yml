@@ -77,8 +77,17 @@ jobs:
           echo "$ANDROID_SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/android-keystore.jks"
           echo "ANDROID_SIGNING_STORE_FILE=$RUNNER_TEMP/android-keystore.jks" >> "$GITHUB_ENV"
 
-      - name: Build Android APKs
-        run: ./gradlew :androidApp:assembleRelease :watchApp:assembleRelease
+      - name: Build Android APKs and Play bundles
+        run: ./gradlew :androidApp:assembleRelease :watchApp:assembleRelease :androidApp:bundleRelease :watchApp:bundleRelease
+
+      - name: Upload signed Play bundles
+        uses: actions/upload-artifact@v7
+        with:
+          name: play-bundles
+          path: |
+            androidApp/build/outputs/bundle/release/*.aab
+            watchApp/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
 
       - name: Build Linux Desktop (Deb)
         run: ./gradlew :composeApp:packageDeb
@@ -568,3 +577,55 @@ jobs:
           CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
           CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
         run: bash .github/scripts/submit-chrome.sh "twofac-chrome-extension-universal-$RELEASE_VERSION.zip"
+
+  publish-play:
+    name: Release phone and Wear OS to Google Play production
+    if: github.repository == 'championswimmer/TwoFac'
+    needs: [ validate-release-version, release ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: twofac-play-production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: play-bundles
+          path: play-bundles
+
+      - name: Locate the signed phone and Wear OS bundles
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          phone=(play-bundles/androidApp/build/outputs/bundle/release/*.aab)
+          wear=(play-bundles/watchApp/build/outputs/bundle/release/*.aab)
+          [[ ${#phone[@]} == 1 && ${#wear[@]} == 1 ]]
+          echo "PHONE_AAB=$PWD/${phone[0]}" >> "$GITHUB_ENV"
+          echo "WEAR_AAB=$PWD/${wear[0]}" >> "$GITHUB_ENV"
+
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        id: google
+        with:
+          workload_identity_provider: ${{ secrets.PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
+          create_credentials_file: false
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+
+      - name: Submit both production tracks for full rollout
+        env:
+          RELEASE_VERSION: ${{ needs.validate-release-version.outputs.version }}
+          PLAY_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          FASTLANE_OPT_OUT: '1'
+          FASTLANE_SKIP_DOCS: '1'
+        run: bundle exec fastlane play

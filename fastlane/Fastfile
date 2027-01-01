@@ -1,0 +1,65 @@
+require "supply"
+require "digest"
+require "json"
+
+desc "Submit both signed TwoFac bundles together for full production rollout"
+lane :play do
+  version = ENV.fetch("RELEASE_VERSION")
+  bundles = {
+    "production" => ENV.fetch("PHONE_AAB"),
+    "wear:production" => ENV.fetch("WEAR_AAB")
+  }
+
+  # Supply normally commits each track separately. Use one Play edit so a
+  # failure on the second bundle cannot submit a phone-only release.
+  package = "tech.arnav.twofac.app"
+  Supply.config = FastlaneCore::Configuration.create(Supply::Options.available_options, { package_name: package })
+  auth = Signet::OAuth2::Client.new(access_token: ENV.fetch("PLAY_ACCESS_TOKEN"))
+  play = Supply::Client.new(auth_client: auth, params: Supply.config)
+  play.begin_edit(package_name: package)
+  begin
+    tracks = play.tracks(*bundles.keys).to_h { |track| [track.track, track] }
+    edit_id = play.current_edit.id
+    existing = play.client.list_edit_bundles(package, edit_id).bundles || []
+    changed = false
+    bundles.each do |name, path|
+      track = tracks.fetch(name)
+      digest = Digest::SHA256.file(path).hexdigest
+      code = existing.find { |bundle| bundle.sha256 == digest }&.version_code
+      code ||= play.upload_bundle(path)
+      releases = track.releases || []
+      current = releases.flat_map { |release| release.version_codes || [] }.map(&:to_i)
+      UI.user_error!("Refusing to downgrade #{name}") if current.any? { |old| old > code.to_i }
+      if releases.any? { |release| release.status == "completed" && Array(release.version_codes).map(&:to_i).include?(code.to_i) }
+        UI.message("#{name} already has version code #{code}")
+        next
+      end
+
+      track.releases = [AndroidPublisher::TrackRelease.new(
+        name: version, version_codes: [code], status: "completed"
+      )]
+      play.update_track(name, track)
+      UI.message("Prepared #{name} version code #{code} for 100% rollout")
+      changed = true
+    end
+    if changed
+      # Play validates both tracks on commit. Handle a rejected update explicitly
+      # so CI can distinguish a saved edit from a submission sent for review.
+      manual_review = false
+      begin
+        play.client.commit_edit(package, edit_id)
+      rescue Google::Apis::ClientError => error
+        message = JSON.parse(error.body).dig("error", "message").to_s
+        UI.user_error!(message) unless message.include?("changesNotSentForReview to true")
+
+        play.client.commit_edit(package, edit_id, changes_not_sent_for_review: true)
+        manual_review = true
+      end
+      play.current_edit = nil
+      UI.user_error!("Google Play saved both releases. Submit them for review in Publishing overview.") if manual_review
+      UI.success("Committed TwoFac #{version} to Google Play")
+    end
+  ensure
+    play.abort_current_edit if play.current_edit
+  end
+end
