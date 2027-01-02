@@ -46,6 +46,20 @@ It is designed to be practical and privacy-friendly: local code generation, biom
 
 macOS desktop and CLI releases support Apple Silicon (arm64).
 
+### Homebrew (macOS & Linux)
+
+Install via [`championswimmer/homebrew-tap`](https://github.com/championswimmer/homebrew-tap) (formula `twofac`) on macOS (Apple Silicon / arm64) and Linux (x86_64):
+
+```bash
+# Install GUI + CLI (macOS Apple Silicon & Linux x86_64)
+brew install championswimmer/tap/twofac
+
+# Install CLI only
+brew install championswimmer/tap/twofac --cli-only
+```
+
+By default, this installs both the desktop GUI (`TwoFac.app` / `twofac-gui`) and the CLI (`2fac` / `twofac`). Pass `--cli-only` to install only the CLI binaries.
+
 For macOS and Linux, the CLI can also be installed with:
 
 ```bash
